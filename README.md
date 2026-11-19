@@ -38,6 +38,9 @@ El registro público está cerrado por defecto. Activa `ALLOW_SIGN_UP="true"` ú
 | `npm run typecheck` | TypeScript estricto sin emitir archivos |
 | `npm test` | Pruebas unitarias deterministas |
 | `npm run db:generate` | Genera Prisma Client |
+| `npm run db:local:start` | Inicia la instancia local aislada en Windows |
+| `npm run db:local:stop` | Detiene la instancia local aislada en Windows |
+| `npm run db:local:status` | Consulta el estado de la instancia local |
 | `npm run db:migrate` | Crea y aplica migraciones de desarrollo |
 | `npm run db:seed` | Reconstruye únicamente el ámbito demo |
 | `npm run db:verify` | Concilia operaciones, MSI, desgloses y transferencias |
@@ -47,6 +50,8 @@ El registro público está cerrado por defecto. Activa `ALLOW_SIGN_UP="true"` ú
 El seed usa el usuario reservado `demo@radar-financiero.local`. Reconstruye solamente ese ámbito dentro de una transacción, por lo que no elimina usuarios ni datos personales. `DEMO_REFERENCE_DATE` fija la fecha de referencia y hace reproducibles los tres meses generados.
 
 Incluye 120 operaciones, cinco cuentas, dos tarjetas, ingresos, efectivo, compras, gastos hormiga, suscripciones, compras MSI, centavos residuales, devolución parcial, transferencia, pago de tarjeta y compra desglosada.
+
+La instalación de desarrollo de Windows puede usar un clúster PostgreSQL 18 aislado en `.local/postgres-data` y el puerto `5433`. Ese directorio, sus logs y las credenciales de `.env` no se versionan. El servidor PostgreSQL del sistema en `5432` permanece independiente.
 
 ## Contratos Fundamentales
 

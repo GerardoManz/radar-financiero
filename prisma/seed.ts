@@ -132,8 +132,8 @@ async function main() {
       cash: await tx.financialAccount.create({ data: { id: "demo-cash", userId: DEMO_USER_ID, name: "Efectivo", type: AccountType.CASH, openingBalanceMinor: 150000n } }),
       bank: await tx.financialAccount.create({ data: { id: "demo-bank", userId: DEMO_USER_ID, name: "Cuenta principal", type: AccountType.CHECKING, institution: "Banco Demo", lastFour: "1042", openingBalanceMinor: 850000n } }),
       savings: await tx.financialAccount.create({ data: { id: "demo-savings", userId: DEMO_USER_ID, name: "Ahorro", type: AccountType.SAVINGS, institution: "Banco Demo", lastFour: "7781", openingBalanceMinor: 1200000n } }),
-      cardA: await tx.financialAccount.create({ data: { id: "demo-card-a", userId: DEMO_USER_ID, name: "Tarjeta Esmeralda", type: AccountType.CREDIT_CARD, institution: "Banco Demo", lastFour: "4242", openingBalanceMinor: -320000n, creditCard: { create: { userId: DEMO_USER_ID, statementDay: 8, paymentDueDay: 28, creditLimitMinor: 5000000n } } } }),
-      cardB: await tx.financialAccount.create({ data: { id: "demo-card-b", userId: DEMO_USER_ID, name: "Tarjeta Ámbar", type: AccountType.CREDIT_CARD, institution: "Banco Demo", lastFour: "1818", openingBalanceMinor: -175000n, creditCard: { create: { userId: DEMO_USER_ID, statementDay: 20, paymentDueDay: 10, creditLimitMinor: 3000000n } } } }),
+      cardA: await tx.financialAccount.create({ data: { id: "demo-card-a", userId: DEMO_USER_ID, name: "Tarjeta Esmeralda", type: AccountType.CREDIT_CARD, institution: "Banco Demo", lastFour: "4242", openingBalanceMinor: -320000n, creditCard: { create: { statementDay: 8, paymentDueDay: 28, creditLimitMinor: 5000000n } } } }),
+      cardB: await tx.financialAccount.create({ data: { id: "demo-card-b", userId: DEMO_USER_ID, name: "Tarjeta Ámbar", type: AccountType.CREDIT_CARD, institution: "Banco Demo", lastFour: "1818", openingBalanceMinor: -175000n, creditCard: { create: { statementDay: 20, paymentDueDay: 10, creditLimitMinor: 3000000n } } } }),
     };
 
     const categoryByName = new Map<string, string>();
@@ -201,7 +201,7 @@ async function main() {
               id, userId: DEMO_USER_ID, createdByUserId: DEMO_USER_ID,
               type: OperationType.INCOME, concept: index === 0 ? "Nómina" : "Ingreso adicional",
               amountMinor, civilDate: dbDate(civil), occurredAt: instantAtNoon(civil), postedAt: instantAtNoon(civil),
-              movements: { create: { userId: DEMO_USER_ID, accountId: accounts.bank.id, kind: MovementKind.CASH_IN, amountMinor } },
+              movements: { create: { accountId: accounts.bank.id, kind: MovementKind.CASH_IN, amountMinor } },
             },
           });
           continue;
@@ -215,8 +215,8 @@ async function main() {
               type: OperationType.TRANSFER, concept: "Aportación a ahorro", amountMinor,
               civilDate: dbDate(civil), occurredAt: instantAtNoon(civil), postedAt: instantAtNoon(civil),
               movements: { create: [
-                { userId: DEMO_USER_ID, accountId: accounts.bank.id, kind: MovementKind.TRANSFER_OUT, amountMinor: -amountMinor },
-                { userId: DEMO_USER_ID, accountId: accounts.savings.id, kind: MovementKind.TRANSFER_IN, amountMinor },
+                { accountId: accounts.bank.id, kind: MovementKind.TRANSFER_OUT, amountMinor: -amountMinor },
+                { accountId: accounts.savings.id, kind: MovementKind.TRANSFER_IN, amountMinor },
               ] },
             },
           });
@@ -231,11 +231,11 @@ async function main() {
               type: OperationType.CARD_PAYMENT, concept: "Pago de tarjeta", amountMinor,
               civilDate: dbDate(civil), occurredAt: instantAtNoon(civil), postedAt: instantAtNoon(civil),
               movements: { create: [
-                { userId: DEMO_USER_ID, accountId: accounts.bank.id, kind: MovementKind.CASH_OUT, amountMinor: -amountMinor },
-                { userId: DEMO_USER_ID, accountId: accounts.cardA.id, kind: MovementKind.CREDIT_PAYMENT, amountMinor },
+                { accountId: accounts.bank.id, kind: MovementKind.CASH_OUT, amountMinor: -amountMinor },
+                { accountId: accounts.cardA.id, kind: MovementKind.CREDIT_PAYMENT, amountMinor },
               ] },
               payment: { create: {
-                id: `demo-payment-${monthIndex + 1}`, userId: DEMO_USER_ID,
+                id: `demo-payment-${monthIndex + 1}`,
                 creditAccountId: accounts.cardA.id, amountMinor, paidAt: instantAtNoon(civil),
               } },
             },
@@ -251,8 +251,8 @@ async function main() {
               id, userId: DEMO_USER_ID, createdByUserId: DEMO_USER_ID,
               type: OperationType.REFUND, concept: "Devolución parcial", amountMinor,
               sourceOperationId: originalOperationId, civilDate: dbDate(civil), occurredAt: instantAtNoon(civil), postedAt: instantAtNoon(civil),
-              movements: { create: { userId: DEMO_USER_ID, accountId: accounts.cardA.id, kind: MovementKind.REFUND, amountMinor } },
-              refundAsRefund: { create: { userId: DEMO_USER_ID, originalOperationId, amountMinor } },
+              movements: { create: { accountId: accounts.cardA.id, kind: MovementKind.REFUND, amountMinor } },
+              refundAsRefund: { create: { originalOperationId, amountMinor } },
             },
           });
           continue;
@@ -277,12 +277,11 @@ async function main() {
             type: OperationType.PURCHASE, concept, amountMinor,
             civilDate: dbDate(civil), occurredAt: instantAtNoon(civil), postedAt: instantAtNoon(civil),
             movements: { create: {
-              userId: DEMO_USER_ID, accountId: account.id,
+              accountId: account.id,
               kind: account.type === AccountType.CREDIT_CARD ? MovementKind.CREDIT_CHARGE : MovementKind.CASH_OUT,
               amountMinor: -amountMinor,
             } },
             purchaseDetail: { create: {
-              userId: DEMO_USER_ID,
               categoryId: categoryByName.get(categoryName), subcategoryId: subcategoryByName.get(subcategoryName),
               merchantId: merchantByName.get(merchantName), necessity,
               recurrence: ["Netflix", "Spotify", "Google One"].includes(merchantName) ? RecurrenceKind.RECURRING : RecurrenceKind.ONE_TIME,
@@ -305,7 +304,7 @@ async function main() {
         creditAccountId: accounts.cardA.id, principalMinor: 100001n, installmentCount: 3,
         firstInstallmentDate: dbDate(monthStarts[1].add({ months: 1 }).with({ day: 28 })),
         installments: { create: residualAmounts.map((principalMinor, index) => ({
-          userId: DEMO_USER_ID, installmentNo: index + 1,
+          installmentNo: index + 1,
           dueDate: dbDate(monthStarts[1].add({ months: index + 1 }).with({ day: 28 })), principalMinor,
         })) },
       },
@@ -318,7 +317,7 @@ async function main() {
         creditAccountId: accounts.cardA.id, principalMinor: 600000n, installmentCount: 6,
         firstInstallmentDate: dbDate(monthStarts[2].add({ months: 1 }).with({ day: 28 })), scheduleEstimated: true,
         installments: { create: allocateMinorUnits(600000n, 6).map((principalMinor, index) => ({
-          userId: DEMO_USER_ID, installmentNo: index + 1,
+          installmentNo: index + 1,
           dueDate: dbDate(monthStarts[2].add({ months: index + 1 }).with({ day: 28 })), principalMinor,
         })) },
       },
@@ -363,7 +362,7 @@ async function main() {
           subcategoryId: subcategoryByName.get(subcategoryName), paymentAccountId: accounts.cardB.id,
           amountMinor, frequency, nextChargeDate: dbDate(nextDate), status,
           canceledAt: status === SubscriptionStatus.CANCELED ? instantAtNoon(monthStarts[1].with({ day: 17 })) : null,
-          priceHistory: { create: { userId: DEMO_USER_ID, amountMinor, effectiveFrom: dbDate(monthStarts[0]) } },
+          priceHistory: { create: { amountMinor, effectiveFrom: dbDate(monthStarts[0]) } },
         },
       });
       await tx.subscriptionOccurrence.create({

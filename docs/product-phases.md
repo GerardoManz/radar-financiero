@@ -12,7 +12,7 @@ Las fases son límites de alcance. Una fase no comienza hasta que la anterior cu
 - Pantalla de salud sin exposición de detalles internos.
 - Generación, verificación de base, pruebas, lint, tipos y build exitosos.
 
-Estado: en desarrollo hasta ejecutar la migración y `db:verify` contra una base PostgreSQL desechable.
+Estado: completada localmente. Las migraciones, el seed repetido, la conciliación financiera y el aislamiento multiusuario fueron verificados contra PostgreSQL 18 el 18 de noviembre de 2026.
 
 ## Fase 2: Captura Financiera Segura
 

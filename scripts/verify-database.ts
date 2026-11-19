@@ -2,7 +2,7 @@ import "dotenv/config";
 
 import { PrismaPg } from "@prisma/adapter-pg";
 
-import { PrismaClient } from "../src/generated/prisma/client";
+import { Prisma, PrismaClient } from "../src/generated/prisma/client";
 import {
   AccountType,
   InstallmentStatus,
@@ -274,6 +274,8 @@ async function verify() {
 
   if (errors.length > 0) throw new Error(errors.join("\n"));
 
+  await verifyOwnershipIsolation();
+
   console.log(JSON.stringify({
     ok: true,
     operationCount: operations.length,
@@ -282,7 +284,58 @@ async function verify() {
     balancedTransfers: countType(OperationType.TRANSFER),
     reconciledPayments: payments.length,
     reconciledRefunds: refunds.length,
+    ownershipIsolation: true,
   }, null, 2));
+}
+
+async function verifyOwnershipIsolation() {
+  const ownerA = "verification-owner-a";
+  const ownerB = "verification-owner-b";
+  let rejectedByOwnershipConstraint = false;
+
+  try {
+    await db.$transaction(async (tx) => {
+      await tx.user.createMany({ data: [
+        { id: ownerA, name: "Verification A", email: "verification-a@radar-financiero.local" },
+        { id: ownerB, name: "Verification B", email: "verification-b@radar-financiero.local" },
+      ] });
+      const category = await tx.category.create({
+        data: { userId: ownerA, name: "Verification", slug: "verification" },
+      });
+      const operation = await tx.financialOperation.create({
+        data: {
+          id: "verification-operation-b",
+          userId: ownerB,
+          createdByUserId: ownerB,
+          type: OperationType.PURCHASE,
+          concept: "Synthetic ownership check",
+          amountMinor: 1n,
+          occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+          civilDate: new Date("2026-01-01T00:00:00.000Z"),
+        },
+      });
+
+      await tx.purchaseDetail.create({
+        data: {
+          operationId: operation.id,
+          userId: ownerB,
+          categoryId: category.id,
+        },
+      });
+    });
+  } catch (error) {
+    rejectedByOwnershipConstraint =
+      error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003";
+  }
+
+  if (!rejectedByOwnershipConstraint) {
+    throw new Error("La base no rechazó una relación financiera entre usuarios distintos.");
+  }
+
+  const leftovers = await db.user.count({ where: { id: { in: [ownerA, ownerB] } } });
+  if (leftovers !== 0) {
+    throw new Error("La verificación de propiedad dejó datos sintéticos persistidos.");
+  }
 }
 
 verify()
