@@ -1,0 +1,714 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Currency {
+  MXN
+}
+
+enum AccountType {
+  CASH
+  CHECKING
+  SAVINGS
+  CREDIT_CARD
+  INVESTMENT
+}
+
+enum AccountStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum OperationType {
+  INCOME
+  PURCHASE
+  TRANSFER
+  CARD_PAYMENT
+  SAVINGS_CONTRIBUTION
+  OPENING_BALANCE
+  RECONCILIATION_ADJUSTMENT
+  REFUND
+  REVERSAL
+}
+
+enum OperationStatus {
+  PENDING
+  POSTED
+  VOIDED
+  REVERSED
+}
+
+enum MovementKind {
+  CASH_IN
+  CASH_OUT
+  TRANSFER_IN
+  TRANSFER_OUT
+  CREDIT_CHARGE
+  CREDIT_PAYMENT
+  REFUND
+  ADJUSTMENT
+  OPENING_BALANCE
+}
+
+enum Necessity {
+  NEED
+  WANT
+  SAVING_INVESTMENT
+  PENDING_CLASSIFICATION
+}
+
+enum RecurrenceKind {
+  ONE_TIME
+  RECURRING
+  PENDING_CLASSIFICATION
+}
+
+enum FinancingMode {
+  CASH
+  DEBIT
+  CREDIT_SINGLE_PAYMENT
+  MSI
+  PENDING_CLASSIFICATION
+}
+
+enum SubscriptionFrequency {
+  MONTHLY
+  ANNUAL
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELED
+}
+
+enum OccurrenceStatus {
+  FORECAST
+  CONFIRMED
+  RECONCILED
+  SKIPPED
+  CANCELED
+}
+
+enum InstallmentStatus {
+  SCHEDULED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELED
+}
+
+enum PaymentStatus {
+  PENDING
+  POSTED
+  VOIDED
+}
+
+enum BudgetPeriod {
+  MONTHLY
+  ANNUAL
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  CANCELED
+}
+
+enum CloseStatus {
+  CLOSED
+  SUPERSEDED
+}
+
+enum IdempotencyStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id            String        @id @default(cuid())
+  name          String
+  email         String        @unique
+  emailVerified Boolean       @default(false)
+  image         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  sessions      Session[]
+  authAccounts  Account[]
+  settings      UserSettings?
+
+  financialAccounts       FinancialAccount[]
+  categories              Category[]
+  subcategories           Subcategory[]
+  merchants               Merchant[]
+  operations              FinancialOperation[]     @relation("FinancialOperationOwner")
+  createdOperations       FinancialOperation[]     @relation("FinancialOperationCreator")
+  movements               AccountMovement[]
+  splits                  PurchaseSplit[]
+  tags                    Tag[]
+  subscriptions           Subscription[]
+  subscriptionOccurrences SubscriptionOccurrence[]
+  installmentPlans        InstallmentPlan[]
+  installments            Installment[]
+  payments                Payment[]
+  paymentApplications     PaymentApplication[]
+  refunds                 Refund[]
+  budgets                 Budget[]
+  goals                   Goal[]
+  monthlyCloses           MonthlyClose[]           @relation("MonthlyCloseOwner")
+  closedMonthlyCloses     MonthlyClose[]           @relation("MonthlyCloseActor")
+  auditEvents             AuditEvent[]             @relation("AuditEventOwner")
+  actedAuditEvents        AuditEvent[]             @relation("AuditEventActor")
+  idempotencyRecords      IdempotencyRecord[]
+  demoSeedRuns            DemoSeedRun[]
+  creditCardConfigs       CreditCardConfig[]
+  purchaseDetails         PurchaseDetail[]
+  operationTags           OperationTag[]
+  subscriptionPrices      SubscriptionPrice[]
+  monthlyCloseOperations  MonthlyCloseOperation[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model UserSettings {
+  userId                   String   @id
+  timezone                 String   @default("America/Mexico_City")
+  functionalCurrency       Currency @default(MXN)
+  antExpenseThresholdMinor BigInt   @default(15000)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+  user                     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FinancialAccount {
+  id                  String            @id @default(cuid())
+  userId              String
+  name                String
+  type                AccountType
+  institution         String?
+  lastFour            String?
+  currency            Currency          @default(MXN)
+  status              AccountStatus     @default(ACTIVE)
+  openingBalanceMinor BigInt            @default(0)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  user                User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  creditCard          CreditCardConfig?
+  movements           AccountMovement[]
+  subscriptions       Subscription[]
+  installmentPlans    InstallmentPlan[]
+  payments            Payment[]
+
+  @@unique([id, userId])
+  @@unique([userId, name])
+  @@index([userId, status])
+}
+
+model CreditCardConfig {
+  accountId            String           @id
+  userId               String
+  statementDay         Int
+  paymentDueDay        Int
+  creditLimitMinor     BigInt?
+  firstInstallmentRule String           @default("NEXT_STATEMENT")
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  account              FinancialAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  user                 User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+}
+
+model Category {
+  id              String           @id @default(cuid())
+  userId          String
+  name            String
+  slug            String
+  isSystem        Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  subcategories   Subcategory[]
+  purchaseDetails PurchaseDetail[]
+  subscriptions   Subscription[]
+  budgets         Budget[]
+  purchaseSplits  PurchaseSplit[]
+
+  @@unique([id, userId])
+  @@unique([userId, slug])
+}
+
+model Subcategory {
+  id              String           @id @default(cuid())
+  userId          String
+  categoryId      String
+  name            String
+  slug            String
+  isSystem        Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  purchaseDetails PurchaseDetail[]
+  subscriptions   Subscription[]
+  budgets         Budget[]
+  purchaseSplits  PurchaseSplit[]
+
+  @@unique([id, userId])
+  @@unique([categoryId, slug])
+  @@index([userId, categoryId])
+}
+
+model Merchant {
+  id              String           @id @default(cuid())
+  userId          String
+  name            String
+  normalizedName  String
+  isUnspecified   Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  purchaseDetails PurchaseDetail[]
+  subscriptions   Subscription[]
+
+  @@unique([id, userId])
+  @@unique([userId, normalizedName])
+}
+
+model FinancialOperation {
+  id                     String                  @id @default(cuid())
+  userId                 String
+  type                   OperationType
+  status                 OperationStatus         @default(POSTED)
+  concept                String
+  amountMinor            BigInt
+  currency               Currency                @default(MXN)
+  occurredAt             DateTime
+  postedAt               DateTime?
+  civilDate              DateTime                @db.Date
+  notes                  String?
+  sourceOperationId      String?
+  createdByUserId        String
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  user                   User                    @relation("FinancialOperationOwner", fields: [userId], references: [id], onDelete: Restrict)
+  createdByUser          User                    @relation("FinancialOperationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  sourceOperation        FinancialOperation?     @relation("OperationRevisions", fields: [sourceOperationId], references: [id], onDelete: Restrict)
+  derivedOperations      FinancialOperation[]    @relation("OperationRevisions")
+  movements              AccountMovement[]
+  purchaseDetail         PurchaseDetail?
+  tags                   OperationTag[]
+  installmentPlan        InstallmentPlan?
+  payment                Payment?
+  refundAsOriginal       Refund[]                @relation("RefundOriginal")
+  refundAsRefund         Refund?                 @relation("RefundOperation")
+  subscriptionOccurrence SubscriptionOccurrence?
+  closeSnapshots         MonthlyCloseOperation[]
+  auditEvents            AuditEvent[]
+
+  @@unique([id, userId])
+  @@index([userId, civilDate, type, status])
+  @@index([userId, occurredAt])
+  @@index([sourceOperationId])
+}
+
+model AccountMovement {
+  id          String             @id @default(cuid())
+  userId      String
+  operationId String
+  accountId   String
+  kind        MovementKind
+  amountMinor BigInt
+  currency    Currency           @default(MXN)
+  createdAt   DateTime           @default(now())
+  user        User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  operation   FinancialOperation @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  account     FinancialAccount   @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@unique([operationId, accountId, kind])
+  @@index([userId, accountId])
+  @@index([userId, operationId])
+}
+
+model PurchaseDetail {
+  operationId           String             @id
+  userId                String
+  categoryId            String?
+  subcategoryId         String?
+  merchantId            String?
+  necessity             Necessity          @default(PENDING_CLASSIFICATION)
+  recurrence            RecurrenceKind     @default(PENDING_CLASSIFICATION)
+  financingMode         FinancingMode      @default(PENDING_CLASSIFICATION)
+  isAntExpenseCandidate Boolean            @default(false)
+  antExpenseConfirmed   Boolean?
+  antExpenseReason      String?
+  classificationPending Boolean            @default(true)
+  operation             FinancialOperation @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  user                  User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  category              Category?          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  subcategory           Subcategory?       @relation(fields: [subcategoryId], references: [id], onDelete: Restrict)
+  merchant              Merchant?          @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  splits                PurchaseSplit[]
+
+  @@unique([operationId, userId])
+}
+
+model PurchaseSplit {
+  id            String         @id @default(cuid())
+  userId        String
+  operationId   String
+  description   String
+  amountMinor   BigInt
+  categoryId    String?
+  subcategoryId String?
+  createdAt     DateTime       @default(now())
+  user          User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  purchase      PurchaseDetail @relation(fields: [operationId], references: [operationId], onDelete: Restrict)
+  category      Category?      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  subcategory   Subcategory?   @relation(fields: [subcategoryId], references: [id], onDelete: Restrict)
+
+  @@index([userId, operationId])
+}
+
+model Tag {
+  id         String         @id @default(cuid())
+  userId     String
+  name       String
+  createdAt  DateTime       @default(now())
+  user       User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  operations OperationTag[]
+
+  @@unique([id, userId])
+  @@unique([userId, name])
+}
+
+model OperationTag {
+  userId      String
+  operationId String
+  tagId       String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  operation   FinancialOperation @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  tag         Tag                @relation(fields: [tagId], references: [id], onDelete: Restrict)
+
+  @@id([operationId, tagId])
+  @@index([userId])
+}
+
+model Subscription {
+  id               String                   @id @default(cuid())
+  userId           String
+  merchantId       String
+  categoryId       String
+  subcategoryId    String?
+  paymentAccountId String
+  name             String
+  amountMinor      BigInt
+  currency         Currency                 @default(MXN)
+  frequency        SubscriptionFrequency
+  nextChargeDate   DateTime                 @db.Date
+  status           SubscriptionStatus       @default(ACTIVE)
+  canceledAt       DateTime?
+  reportedUsage    String?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+  user             User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  merchant         Merchant                 @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  category         Category                 @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  subcategory      Subcategory?             @relation(fields: [subcategoryId], references: [id], onDelete: Restrict)
+  paymentAccount   FinancialAccount         @relation(fields: [paymentAccountId], references: [id], onDelete: Restrict)
+  occurrences      SubscriptionOccurrence[]
+  priceHistory     SubscriptionPrice[]
+
+  @@unique([id, userId])
+  @@unique([userId, name])
+  @@index([userId, status, nextChargeDate])
+}
+
+model SubscriptionPrice {
+  id             String       @id @default(cuid())
+  userId         String
+  subscriptionId String
+  amountMinor    BigInt
+  effectiveFrom  DateTime     @db.Date
+  effectiveTo    DateTime?    @db.Date
+  createdAt      DateTime     @default(now())
+  user           User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@unique([subscriptionId, effectiveFrom])
+  @@index([userId, subscriptionId])
+}
+
+model SubscriptionOccurrence {
+  id             String              @id @default(cuid())
+  userId         String
+  subscriptionId String
+  periodKey      String
+  dueDate        DateTime            @db.Date
+  amountMinor    BigInt
+  status         OccurrenceStatus    @default(FORECAST)
+  operationId    String?             @unique
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  user           User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  subscription   Subscription        @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  operation      FinancialOperation? @relation(fields: [operationId], references: [id], onDelete: Restrict)
+
+  @@unique([subscriptionId, periodKey])
+  @@index([userId, dueDate, status])
+}
+
+model InstallmentPlan {
+  id                       String             @id @default(cuid())
+  userId                   String
+  purchaseOperationId      String             @unique
+  creditAccountId          String
+  principalMinor           BigInt
+  installmentCount         Int
+  firstInstallmentDate     DateTime           @db.Date
+  scheduleEstimated        Boolean            @default(false)
+  residualAllocationPolicy String             @default("EARLIEST_INSTALLMENTS")
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
+  user                     User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  purchaseOperation        FinancialOperation @relation(fields: [purchaseOperationId], references: [id], onDelete: Restrict)
+  creditAccount            FinancialAccount   @relation(fields: [creditAccountId], references: [id], onDelete: Restrict)
+  installments             Installment[]
+
+  @@unique([id, userId])
+  @@index([userId, creditAccountId])
+}
+
+model Installment {
+  id             String               @id @default(cuid())
+  userId         String
+  planId         String
+  installmentNo  Int
+  dueDate        DateTime             @db.Date
+  principalMinor BigInt
+  paidMinor      BigInt               @default(0)
+  status         InstallmentStatus    @default(SCHEDULED)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  plan           InstallmentPlan      @relation(fields: [planId], references: [id], onDelete: Restrict)
+  applications   PaymentApplication[]
+
+  @@unique([planId, installmentNo])
+  @@unique([id, userId])
+  @@index([userId, dueDate, status])
+}
+
+model Payment {
+  id              String               @id @default(cuid())
+  userId          String
+  operationId     String               @unique
+  creditAccountId String
+  amountMinor     BigInt
+  paidAt          DateTime
+  status          PaymentStatus        @default(POSTED)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  operation       FinancialOperation   @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  creditAccount   FinancialAccount     @relation(fields: [creditAccountId], references: [id], onDelete: Restrict)
+  applications    PaymentApplication[]
+
+  @@unique([id, userId])
+  @@index([userId, paidAt])
+}
+
+model PaymentApplication {
+  id            String      @id @default(cuid())
+  userId        String
+  paymentId     String
+  installmentId String
+  amountMinor   BigInt
+  createdAt     DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payment       Payment     @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  installment   Installment @relation(fields: [installmentId], references: [id], onDelete: Restrict)
+
+  @@unique([paymentId, installmentId])
+  @@index([userId, installmentId])
+}
+
+model Refund {
+  id                  String             @id @default(cuid())
+  userId              String
+  originalOperationId String
+  refundOperationId   String             @unique
+  amountMinor         BigInt
+  createdAt           DateTime           @default(now())
+  user                User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  originalOperation   FinancialOperation @relation("RefundOriginal", fields: [originalOperationId], references: [id], onDelete: Restrict)
+  refundOperation     FinancialOperation @relation("RefundOperation", fields: [refundOperationId], references: [id], onDelete: Restrict)
+
+  @@index([userId, originalOperationId])
+}
+
+model Budget {
+  id            String       @id @default(cuid())
+  userId        String
+  name          String
+  period        BudgetPeriod @default(MONTHLY)
+  categoryId    String?
+  subcategoryId String?
+  limitMinor    BigInt
+  startsOn      DateTime     @db.Date
+  endsOn        DateTime?    @db.Date
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  user          User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  category      Category?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  subcategory   Subcategory? @relation(fields: [subcategoryId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, name, startsOn])
+}
+
+model Goal {
+  id               String     @id @default(cuid())
+  userId           String
+  name             String
+  targetMinor      BigInt
+  contributedMinor BigInt     @default(0)
+  targetDate       DateTime?  @db.Date
+  status           GoalStatus @default(ACTIVE)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  user             User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, name])
+}
+
+model MonthlyClose {
+  id             String                  @id @default(cuid())
+  userId         String
+  periodKey      String
+  version        Int
+  status         CloseStatus             @default(CLOSED)
+  rulesVersion   String
+  snapshot       Json
+  closedByUserId String
+  closedAt       DateTime                @default(now())
+  createdAt      DateTime                @default(now())
+  user           User                    @relation("MonthlyCloseOwner", fields: [userId], references: [id], onDelete: Restrict)
+  closedByUser   User                    @relation("MonthlyCloseActor", fields: [closedByUserId], references: [id], onDelete: Restrict)
+  operations     MonthlyCloseOperation[]
+
+  @@unique([userId, periodKey, version])
+  @@unique([id, userId])
+  @@index([userId, periodKey, status])
+}
+
+model MonthlyCloseOperation {
+  closeId     String
+  operationId String
+  userId      String
+  snapshot    Json
+  user        User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  close       MonthlyClose       @relation(fields: [closeId], references: [id], onDelete: Restrict)
+  operation   FinancialOperation @relation(fields: [operationId], references: [id], onDelete: Restrict)
+
+  @@id([closeId, operationId])
+  @@index([userId, operationId])
+}
+
+model AuditEvent {
+  id          String              @id @default(cuid())
+  userId      String
+  actorUserId String
+  operationId String?
+  entityType  String
+  entityId    String
+  action      String
+  before      Json?
+  after       Json?
+  reason      String?
+  occurredAt  DateTime            @default(now())
+  user        User                @relation("AuditEventOwner", fields: [userId], references: [id], onDelete: Restrict)
+  actorUser   User                @relation("AuditEventActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+  operation   FinancialOperation? @relation(fields: [operationId], references: [id], onDelete: Restrict)
+
+  @@index([userId, entityType, entityId, occurredAt])
+}
+
+model IdempotencyRecord {
+  id          String            @id @default(cuid())
+  userId      String
+  scope       String
+  key         String
+  requestHash String
+  status      IdempotencyStatus @default(PROCESSING)
+  response    Json?
+  expiresAt   DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  user        User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, scope, key])
+  @@index([expiresAt])
+}
+
+model DemoSeedRun {
+  id             String   @id @default(cuid())
+  userId         String
+  seedKey        String
+  referenceDate  DateTime @db.Date
+  operationCount Int
+  controlTotals  Json
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, seedKey])
+}
