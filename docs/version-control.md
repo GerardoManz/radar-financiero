@@ -11,7 +11,7 @@ El repositorio usa Git con `main` como rama principal. Los commits, remotos y pu
 - Aplicar migraciones primero sobre una base desechable y conservar cada migración aplicada.
 - No reescribir historial compartido ni hacer `force push`.
 
-`.github/workflows/ci.yml` ejecuta generación de Prisma, pruebas, lint, tipos y build. Usa una URL sintáctica de PostgreSQL solo para inicializar configuración durante la compilación; no representa una base ni contiene credenciales reales. Las migraciones conectadas requieren un entorno de integración separado.
+`.github/workflows/ci.yml` levanta PostgreSQL 18 efímero, aplica migraciones desde cero y ejecuta el seed determinista, la conciliación, el aislamiento multiusuario, la concurrencia e idempotencia de repositorios antes de las pruebas unitarias, lint, tipos y build. La URL y credenciales de validación existen solo dentro del job aislado y no representan secretos ni una base persistente.
 
 ## Cortes
 

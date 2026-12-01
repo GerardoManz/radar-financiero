@@ -1,9 +1,16 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
-
 import { Prisma } from "@/generated/prisma/client";
+import { recordAudit } from "@/data/audit-events";
+import { requireActiveAccounts } from "@/data/account-access";
+import {
+  completeIdempotency,
+  recoverCompletedIdempotency,
+  reserveIdempotency,
+  withSerializableRetry,
+} from "@/data/idempotency";
 import { civilDateAtNoon, civilDateToDatabase } from "@/lib/dates";
+import { FinancialAccountAccessError } from "@/lib/financial-account";
 import {
   buildBasicOperation,
   buildCardPayment,
@@ -11,6 +18,7 @@ import {
   type BasicOperationType,
 } from "@/lib/financial-operation";
 import { db } from "@/lib/db";
+import { hashCanonicalRequest } from "@/lib/idempotency";
 import { formatMxn } from "@/lib/money";
 
 export type BasicOperationRequest = {
@@ -69,25 +77,26 @@ export async function createBasicFinancialOperation(
   requestId: string,
   request: BasicOperationRequest,
 ): Promise<string> {
-  const requestHash = createHash("sha256").update(JSON.stringify(request)).digest("hex");
+  const scope = "financial-operation:create";
+  const idempotencyKey = { userId, scope, key: requestId };
+  let requestHash: string | undefined;
 
   try {
-    return await db.$transaction(async (tx) => {
-      const previous = await tx.idempotencyRecord.findUnique({
-        where: { userId_scope_key: { userId, scope: "financial-operation:create", key: requestId } },
-      });
-      if (previous) return completedOperationId(previous.requestHash, requestHash, previous.response);
-
-      const account = await tx.financialAccount.findFirst({
-        where: { id: request.accountId, userId, status: "ACTIVE" },
-        select: { id: true, type: true },
-      });
-      if (!account) throw new Error("La cuenta no existe o no pertenece al usuario.");
+    return await withSerializableRetry(async (tx) => {
+      const [account] = await requireActiveAccounts(tx, userId, [request.accountId]);
 
       const operation = buildBasicOperation({ ...request, accountType: account.type });
-      await tx.idempotencyRecord.create({
-        data: { userId, scope: "financial-operation:create", key: requestId, requestHash },
+      requestHash = hashCanonicalRequest({
+        type: operation.type,
+        concept: operation.concept,
+        amountMinor: operation.amountMinor,
+        civilDate: operation.civilDate,
+        accountId: operation.accountId,
+        accountType: account.type,
       });
+      const reservation = await reserveIdempotency(tx, { ...idempotencyKey, requestHash });
+      if (reservation.reused) return completedOperationId(reservation.response);
+
       const created = await tx.financialOperation.create({
         data: {
           userId,
@@ -110,19 +119,31 @@ export async function createBasicFinancialOperation(
             : undefined,
         },
       });
-      await tx.idempotencyRecord.update({
-        where: { userId_scope_key: { userId, scope: "financial-operation:create", key: requestId } },
-        data: { status: "COMPLETED", response: { operationId: created.id } },
+      await recordAudit(tx, {
+        userId,
+        operationId: created.id,
+        entityType: "FinancialOperation",
+        entityId: created.id,
+        action: "CREATE",
+        after: {
+          operationType: operation.type,
+          status: created.status,
+          movementKinds: [operation.movement.kind],
+          hasPurchaseDetail: operation.purchase !== null,
+        },
       });
+      await completeIdempotency(tx, idempotencyKey, { operationId: created.id });
       return created.id;
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-  } catch (error) {
-    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
-    const previous = await db.idempotencyRecord.findUnique({
-      where: { userId_scope_key: { userId, scope: "financial-operation:create", key: requestId } },
     });
-    if (!previous) throw error;
-    return completedOperationId(previous.requestHash, requestHash, previous.response);
+  } catch (error) {
+    if (
+      !requestHash ||
+      !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+      error.code !== "P2002"
+    ) throw error;
+    const response = await recoverCompletedIdempotency(idempotencyKey, requestHash);
+    if (response === undefined) throw error;
+    return completedOperationId(response);
   }
 }
 
@@ -131,35 +152,37 @@ export async function createTransferOperation(
   requestId: string,
   request: TransferRequest,
 ): Promise<string> {
-  const requestHash = createHash("sha256").update(JSON.stringify(request)).digest("hex");
+  const scope = "financial-transfer:create";
+  const idempotencyKey = { userId, scope, key: requestId };
+  let requestHash: string | undefined;
 
   try {
-    return await db.$transaction(async (tx) => {
-      const previous = await tx.idempotencyRecord.findUnique({
-        where: { userId_scope_key: { userId, scope: "financial-transfer:create", key: requestId } },
-      });
-      if (previous) return completedOperationId(previous.requestHash, requestHash, previous.response);
-
-      const accounts = await tx.financialAccount.findMany({
-        where: {
-          id: { in: [request.sourceAccountId, request.destinationAccountId] },
-          userId,
-          status: "ACTIVE",
-        },
-        select: { id: true, type: true },
-      });
+    return await withSerializableRetry(async (tx) => {
+      const accounts = await requireActiveAccounts(tx, userId, [
+        request.sourceAccountId,
+        request.destinationAccountId,
+      ]);
       const source = accounts.find((account) => account.id === request.sourceAccountId);
       const destination = accounts.find((account) => account.id === request.destinationAccountId);
-      if (!source || !destination) throw new Error("Una cuenta no existe o no pertenece al usuario.");
+      if (!source || !destination) throw new FinancialAccountAccessError("NOT_FOUND");
 
       const transfer = buildTransfer({
         ...request,
         sourceAccountType: source.type,
         destinationAccountType: destination.type,
       });
-      await tx.idempotencyRecord.create({
-        data: { userId, scope: "financial-transfer:create", key: requestId, requestHash },
+      requestHash = hashCanonicalRequest({
+        concept: transfer.concept,
+        amountMinor: transfer.amountMinor,
+        civilDate: transfer.civilDate,
+        sourceAccountId: request.sourceAccountId,
+        sourceAccountType: source.type,
+        destinationAccountId: request.destinationAccountId,
+        destinationAccountType: destination.type,
       });
+      const reservation = await reserveIdempotency(tx, { ...idempotencyKey, requestHash });
+      if (reservation.reused) return completedOperationId(reservation.response);
+
       const created = await tx.financialOperation.create({
         data: {
           userId,
@@ -173,19 +196,31 @@ export async function createTransferOperation(
           movements: { create: transfer.movements },
         },
       });
-      await tx.idempotencyRecord.update({
-        where: { userId_scope_key: { userId, scope: "financial-transfer:create", key: requestId } },
-        data: { status: "COMPLETED", response: { operationId: created.id } },
+      await recordAudit(tx, {
+        userId,
+        operationId: created.id,
+        entityType: "FinancialOperation",
+        entityId: created.id,
+        action: "CREATE",
+        after: {
+          operationType: created.type,
+          status: created.status,
+          movementKinds: transfer.movements.map((movement) => movement.kind),
+          hasPurchaseDetail: false,
+        },
       });
+      await completeIdempotency(tx, idempotencyKey, { operationId: created.id });
       return created.id;
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-  } catch (error) {
-    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
-    const previous = await db.idempotencyRecord.findUnique({
-      where: { userId_scope_key: { userId, scope: "financial-transfer:create", key: requestId } },
     });
-    if (!previous) throw error;
-    return completedOperationId(previous.requestHash, requestHash, previous.response);
+  } catch (error) {
+    if (
+      !requestHash ||
+      !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+      error.code !== "P2002"
+    ) throw error;
+    const response = await recoverCompletedIdempotency(idempotencyKey, requestHash);
+    if (response === undefined) throw error;
+    return completedOperationId(response);
   }
 }
 
@@ -194,30 +229,37 @@ export async function createCardPaymentOperation(
   requestId: string,
   request: CardPaymentRequest,
 ): Promise<string> {
-  const requestHash = createHash("sha256").update(JSON.stringify(request)).digest("hex");
   const scope = "card-payment:create";
+  const idempotencyKey = { userId, scope, key: requestId };
+  let requestHash: string | undefined;
 
   try {
-    return await db.$transaction(async (tx) => {
-      const previous = await tx.idempotencyRecord.findUnique({
-        where: { userId_scope_key: { userId, scope, key: requestId } },
-      });
-      if (previous) return completedOperationId(previous.requestHash, requestHash, previous.response);
-
-      const accounts = await tx.financialAccount.findMany({
-        where: { id: { in: [request.sourceAccountId, request.creditAccountId] }, userId, status: "ACTIVE" },
-        select: { id: true, type: true },
-      });
+    return await withSerializableRetry(async (tx) => {
+      const accounts = await requireActiveAccounts(tx, userId, [
+        request.sourceAccountId,
+        request.creditAccountId,
+      ]);
       const source = accounts.find((account) => account.id === request.sourceAccountId);
       const credit = accounts.find((account) => account.id === request.creditAccountId);
-      if (!source || !credit) throw new Error("Una cuenta no existe o no pertenece al usuario.");
+      if (!source || !credit) throw new FinancialAccountAccessError("NOT_FOUND");
 
       const payment = buildCardPayment({
         ...request,
         sourceAccountType: source.type,
         creditAccountType: credit.type,
       });
-      await tx.idempotencyRecord.create({ data: { userId, scope, key: requestId, requestHash } });
+      requestHash = hashCanonicalRequest({
+        concept: payment.concept,
+        amountMinor: payment.amountMinor,
+        civilDate: payment.civilDate,
+        sourceAccountId: request.sourceAccountId,
+        sourceAccountType: source.type,
+        creditAccountId: payment.creditAccountId,
+        creditAccountType: credit.type,
+      });
+      const reservation = await reserveIdempotency(tx, { ...idempotencyKey, requestHash });
+      if (reservation.reused) return completedOperationId(reservation.response);
+
       const paidAt = civilDateAtNoon(payment.civilDate);
       const created = await tx.financialOperation.create({
         data: {
@@ -239,24 +281,35 @@ export async function createCardPaymentOperation(
           },
         },
       });
-      await tx.idempotencyRecord.update({
-        where: { userId_scope_key: { userId, scope, key: requestId } },
-        data: { status: "COMPLETED", response: { operationId: created.id } },
+      await recordAudit(tx, {
+        userId,
+        operationId: created.id,
+        entityType: "FinancialOperation",
+        entityId: created.id,
+        action: "CREATE",
+        after: {
+          operationType: created.type,
+          status: created.status,
+          movementKinds: payment.movements.map((movement) => movement.kind),
+          hasPaymentDetail: true,
+        },
       });
+      await completeIdempotency(tx, idempotencyKey, { operationId: created.id });
       return created.id;
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-  } catch (error) {
-    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
-    const previous = await db.idempotencyRecord.findUnique({
-      where: { userId_scope_key: { userId, scope, key: requestId } },
     });
-    if (!previous) throw error;
-    return completedOperationId(previous.requestHash, requestHash, previous.response);
+  } catch (error) {
+    if (
+      !requestHash ||
+      !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+      error.code !== "P2002"
+    ) throw error;
+    const response = await recoverCompletedIdempotency(idempotencyKey, requestHash);
+    if (response === undefined) throw error;
+    return completedOperationId(response);
   }
 }
 
-function completedOperationId(storedHash: string, requestHash: string, response: Prisma.JsonValue | null): string {
-  if (storedHash !== requestHash) throw new Error("La clave de idempotencia ya fue usada con otros datos.");
+function completedOperationId(response: Prisma.JsonValue | null): string {
   if (!response || typeof response !== "object" || Array.isArray(response)) {
     throw new Error("La solicitud idempotente todavía no está completa.");
   }

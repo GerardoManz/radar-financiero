@@ -67,7 +67,7 @@ export function LoginForm() {
             type="password"
             autoComplete="current-password"
             required
-            minLength={8}
+            minLength={12}
             disabled={isPending}
             className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15 disabled:opacity-60"
           />

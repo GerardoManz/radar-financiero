@@ -53,3 +53,9 @@ Una transferencia solo admite dos cuentas activas, distintas, no crediticias y d
 ## ADR-013: Pagos Sin Doble Consumo
 
 Un pago de tarjeta exige una cuenta de origen no crediticia y una tarjeta del mismo propietario. Crea `CASH_OUT`, `CREDIT_PAYMENT` y el detalle `Payment` por el mismo importe en una transacción serializable e idempotente. No crea `PurchaseDetail` ni vuelve a reconocer consumo.
+
+## ADR-014: Ciclo De Vida Por Archivado
+
+Las cuentas con historial no se borran: se archivan. `ACTIVE` admite operaciones y edición de metadatos; `ARCHIVED` es de solo lectura y conserva saldos, movimientos y auditoría. La autorización se resuelve por `id + userId` y distingue tres rechazos: cuenta inexistente o ajena (`NOT_FOUND`), cuenta archivada (`ARCHIVED`) y archivado repetido (`ALREADY_ARCHIVED`).
+
+Solo cambian alias, institución y últimos cuatro. El tipo se cambia únicamente cuando no existen movimientos, pagos, suscripciones ni planes; la configuración de tarjeta se crea o elimina junto con el tipo. Archivar y editar comparten clave de idempotencia, aislamiento `Serializable` y un `AuditEvent` por mutación, de modo que una carrera de archivado produce exactamente una transición.

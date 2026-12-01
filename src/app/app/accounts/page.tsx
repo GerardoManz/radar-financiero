@@ -1,25 +1,20 @@
 import { randomUUID } from "node:crypto";
 
-import { ArrowLeft, CreditCard, Landmark, WalletCards } from "lucide-react";
+import { ArrowLeft, WalletCards } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { listFinancialAccounts } from "@/data/financial-accounts";
 import { requireCurrentUser } from "@/data/session";
 
+import { AccountCard } from "./account-card";
 import { AccountForm } from "./account-form";
-
-const typeLabels = {
-  CASH: "Efectivo",
-  CHECKING: "Cuenta bancaria",
-  SAVINGS: "Ahorro",
-  CREDIT_CARD: "Tarjeta de crédito",
-  INVESTMENT: "Inversión",
-} as const;
 
 async function AccountsContent() {
   const user = await requireCurrentUser();
-  const accounts = await listFinancialAccounts(user.id);
+  const accounts = await listFinancialAccounts(user.id, { includeArchived: true });
+  const activeAccounts = accounts.filter((account) => account.status === "ACTIVE");
+  const archivedAccounts = accounts.filter((account) => account.status === "ARCHIVED");
   const requestId = randomUUID();
 
   return (
@@ -36,33 +31,45 @@ async function AccountsContent() {
         </header>
 
         <section className="py-8">
-          {accounts.length === 0 ? (
+          {activeAccounts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-white/15 p-6 text-center">
               <WalletCards aria-hidden="true" className="mx-auto size-7 text-emerald-300" />
-              <p className="mt-3 font-medium text-white">Todavía no hay cuentas personales</p>
+              <p className="mt-3 font-medium text-white">Todavía no hay cuentas activas</p>
               <p className="mt-1 text-sm text-zinc-400">El usuario demo permanece separado de tu información.</p>
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
-              {accounts.map((account) => {
-                const Icon = account.type === "CREDIT_CARD" ? CreditCard : Landmark;
+              {activeAccounts.map((account) => {
+                const editRequestId = randomUUID();
                 return (
-                  <article key={account.id} className="rounded-2xl border border-white/10 bg-white/[0.045] p-5">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="font-semibold text-white">{account.name}</p>
-                        <p className="mt-1 text-xs text-zinc-400">{typeLabels[account.type]}{account.lastFour ? ` · •••• ${account.lastFour}` : ""}</p>
-                      </div>
-                      <Icon aria-hidden="true" className="size-5 shrink-0 text-emerald-300" />
-                    </div>
-                    <p className="mt-6 font-mono text-lg font-semibold tabular-nums text-white">{account.openingBalance}</p>
-                    {account.creditLimit ? <p className="mt-1 text-xs text-zinc-400">Límite: {account.creditLimit}</p> : null}
-                  </article>
+                  <AccountCard
+                    key={`${account.id}:${editRequestId}`}
+                    account={account}
+                    editRequestId={editRequestId}
+                    archiveRequestId={randomUUID()}
+                  />
                 );
               })}
             </div>
           )}
         </section>
+
+        {archivedAccounts.length > 0 ? (
+          <section aria-labelledby="archived-accounts-title" className="border-t border-white/10 pt-8">
+            <h2 id="archived-accounts-title" className="text-lg font-semibold text-white">Cuentas archivadas</h2>
+            <p className="mt-1 text-sm text-zinc-400">Conservan su historial completo y ya no aceptan operaciones nuevas.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {archivedAccounts.map((account) => (
+                <AccountCard
+                  key={account.id}
+                  account={account}
+                  editRequestId={randomUUID()}
+                  archiveRequestId={randomUUID()}
+                />
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <AccountForm requestId={requestId} />
       </div>

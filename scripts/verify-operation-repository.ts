@@ -2,20 +2,25 @@ import "dotenv/config";
 
 import { createBasicFinancialOperation, createCardPaymentOperation, createTransferOperation } from "../src/data/financial-operations";
 import { db } from "../src/lib/db";
+import { hashCanonicalRequest, idempotencyExpiresAt } from "../src/lib/idempotency";
+import { decimalToMinor } from "../src/lib/money";
 
 const ownerId = "verification-operation-owner";
 const otherId = "verification-operation-other";
 
 async function cleanup() {
   const userIds = [ownerId, otherId];
-  await db.payment.deleteMany({ where: { userId: { in: userIds } } });
-  await db.purchaseDetail.deleteMany({ where: { userId: { in: userIds } } });
-  await db.accountMovement.deleteMany({ where: { userId: { in: userIds } } });
-  await db.financialOperation.deleteMany({ where: { userId: { in: userIds } } });
-  await db.idempotencyRecord.deleteMany({ where: { userId: { in: userIds } } });
-  await db.creditCardConfig.deleteMany({ where: { userId: { in: userIds } } });
-  await db.financialAccount.deleteMany({ where: { userId: { in: userIds } } });
-  await db.user.deleteMany({ where: { id: { in: userIds } } });
+  await db.$transaction(async (tx) => {
+    await tx.auditEvent.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.payment.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.purchaseDetail.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.accountMovement.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.financialOperation.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.idempotencyRecord.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.creditCardConfig.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.financialAccount.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.user.deleteMany({ where: { id: { in: userIds } } });
+  });
 }
 
 async function verify() {
@@ -54,7 +59,11 @@ async function verify() {
       accountId: bank.id,
     };
     const incomeId = await createBasicFinancialOperation(ownerId, "income-request", incomeRequest);
-    const repeatedIncomeId = await createBasicFinancialOperation(ownerId, "income-request", incomeRequest);
+    const repeatedIncomeId = await createBasicFinancialOperation(ownerId, "income-request", {
+      ...incomeRequest,
+      concept: " Ingreso sintético ",
+      amount: "1000.010",
+    });
     const purchaseId = await createBasicFinancialOperation(ownerId, "purchase-request", {
       type: "PURCHASE",
       concept: "Compra sintética",
@@ -80,6 +89,72 @@ async function verify() {
     };
     const paymentId = await createCardPaymentOperation(ownerId, "payment-request", paymentRequest);
     const repeatedPaymentId = await createCardPaymentOperation(ownerId, "payment-request", paymentRequest);
+    const concurrentRequest = {
+      type: "INCOME" as const,
+      concept: "Ingreso concurrente",
+      amount: "25.01",
+      civilDate: "2026-11-18",
+      accountId: bank.id,
+    };
+    const [concurrentFirstId, concurrentSecondId] = await Promise.all([
+      createBasicFinancialOperation(ownerId, "concurrent-request", concurrentRequest),
+      createBasicFinancialOperation(ownerId, "concurrent-request", concurrentRequest),
+    ]);
+    const expiredFirstId = await createBasicFinancialOperation(ownerId, "expired-request", {
+      ...concurrentRequest,
+      concept: "Solicitud expirada original",
+    });
+    await db.idempotencyRecord.update({
+      where: {
+        userId_scope_key: {
+          userId: ownerId,
+          scope: "financial-operation:create",
+          key: "expired-request",
+        },
+      },
+      data: { expiresAt: new Date("2020-01-01T00:00:00.000Z") },
+    });
+    const expiredSecondId = await createBasicFinancialOperation(ownerId, "expired-request", {
+      ...concurrentRequest,
+      concept: "Solicitud reutilizada después de expirar",
+      amount: "30",
+    });
+    const failedRequest = {
+      ...concurrentRequest,
+      concept: "Solicitud fallida recuperable",
+      amount: "40",
+    };
+    await db.idempotencyRecord.create({
+      data: {
+        userId: ownerId,
+        scope: "financial-operation:create",
+        key: "failed-request",
+        requestHash: canonicalBasicOperationHash(failedRequest, "CHECKING"),
+        status: "FAILED",
+        expiresAt: idempotencyExpiresAt(),
+      },
+    });
+    const recoveredFailedId = await createBasicFinancialOperation(ownerId, "failed-request", failedRequest);
+    const processingRequest = {
+      ...concurrentRequest,
+      concept: "Solicitud todavía en proceso",
+      amount: "50",
+    };
+    await db.idempotencyRecord.create({
+      data: {
+        userId: ownerId,
+        scope: "financial-operation:create",
+        key: "processing-request",
+        requestHash: canonicalBasicOperationHash(processingRequest, "CHECKING"),
+        expiresAt: idempotencyExpiresAt(),
+      },
+    });
+    let processingRequestRejected = false;
+    try {
+      await createBasicFinancialOperation(ownerId, "processing-request", processingRequest);
+    } catch {
+      processingRequestRejected = true;
+    }
 
     let foreignAccountRejected = false;
     try {
@@ -94,19 +169,36 @@ async function verify() {
       foreignAccountRejected = true;
     }
 
-    const [income, purchase, transfer, payment, operationCount] = await Promise.all([
+    const [income, purchase, transfer, payment, operationCount, auditEvents, idempotencyRecords] = await Promise.all([
       db.financialOperation.findUniqueOrThrow({ where: { id: incomeId }, include: { movements: true } }),
       db.financialOperation.findUniqueOrThrow({ where: { id: purchaseId }, include: { movements: true, purchaseDetail: true } }),
       db.financialOperation.findUniqueOrThrow({ where: { id: transferId }, include: { movements: true } }),
       db.financialOperation.findUniqueOrThrow({ where: { id: paymentId }, include: { movements: true, payment: true } }),
       db.financialOperation.count({ where: { userId: ownerId } }),
+      db.auditEvent.findMany({ where: { userId: ownerId }, orderBy: { occurredAt: "asc" } }),
+      db.idempotencyRecord.findMany({ where: { userId: ownerId } }),
     ]);
 
     if (
       incomeId !== repeatedIncomeId ||
       transferId !== repeatedTransferId ||
       paymentId !== repeatedPaymentId ||
-      operationCount !== 4 ||
+      concurrentFirstId !== concurrentSecondId ||
+      expiredFirstId === expiredSecondId ||
+      !recoveredFailedId ||
+      !processingRequestRejected ||
+      operationCount !== 8 ||
+      auditEvents.length !== 8 ||
+      idempotencyRecords.length !== 8 ||
+      idempotencyRecords.filter((record) => record.status === "COMPLETED").length !== 7 ||
+      idempotencyRecords.filter((record) => record.status === "PROCESSING").length !== 1 ||
+      idempotencyRecords.some((record) => !record.expiresAt || record.expiresAt <= record.createdAt) ||
+      auditEvents.some((event) =>
+        event.actorUserId !== ownerId ||
+        event.entityType !== "FinancialOperation" ||
+        event.action !== "CREATE" ||
+        event.operationId !== event.entityId
+      ) ||
       income.movements.length !== 1 ||
       income.movements[0].kind !== "CASH_IN" ||
       income.movements[0].amountMinor !== income.amountMinor ||
@@ -134,13 +226,40 @@ async function verify() {
       incomeReconciled: true,
       creditPurchaseReconciled: true,
       repeatedRequestReused: true,
+      canonicalEquivalentRequestReused: true,
+      concurrentRequestReused: true,
+      expiredKeyReused: true,
+      failedRequestRetried: true,
+      processingRequestRejected: true,
+      idempotencyExpires: true,
       transferBalanced: true,
       cardPaymentReconciled: true,
+      mutationsAuditedOnce: true,
       foreignAccountRejected: true,
     }));
   } finally {
     await cleanup();
   }
+}
+
+function canonicalBasicOperationHash(
+  request: {
+    type: "INCOME" | "PURCHASE";
+    concept: string;
+    amount: string;
+    civilDate: string;
+    accountId: string;
+  },
+  accountType: "CASH" | "CHECKING" | "SAVINGS" | "CREDIT_CARD" | "INVESTMENT",
+): string {
+  return hashCanonicalRequest({
+    type: request.type,
+    concept: request.concept.trim(),
+    amountMinor: decimalToMinor(request.amount),
+    civilDate: request.civilDate,
+    accountId: request.accountId,
+    accountType,
+  });
 }
 
 verify()

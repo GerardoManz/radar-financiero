@@ -16,11 +16,26 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: validation
+          POSTGRES_PASSWORD: validation
+          POSTGRES_DB: radar_validation
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U validation -d radar_validation"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://validation:validation@localhost:5432/radar_validation?schema=public
-      BETTER_AUTH_SECRET: validation-only-secret-with-at-least-32-characters
+      BETTER_AUTH_SECRET: ci-radar-financiero-secure-validation-secret-2026
       BETTER_AUTH_URL: http://localhost:3000
+      AUTH_IP_ADDRESS_HEADERS: ""
       ALLOW_SIGN_UP: "false"
 
     steps:
@@ -38,6 +53,27 @@ jobs:
 
       - name: Generate Prisma Client
         run: npm run db:generate
+
+      - name: Apply database migrations
+        run: npm run db:migrate:deploy
+
+      - name: Seed deterministic verification data
+        run: npm run db:seed
+
+      - name: Verify database reconciliation and isolation
+        run: npm run db:verify
+
+      - name: Verify account repository
+        run: npm run db:verify:accounts
+
+      - name: Verify operation repository and concurrency
+        run: npm run db:verify:operations
+
+      - name: Verify authentication security
+        run: npm run auth:verify
+
+      - name: Verify idempotency cleanup command
+        run: npm run idempotency:cleanup
 
       - name: Unit tests
         run: npm test

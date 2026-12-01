@@ -275,6 +275,7 @@ async function verify() {
   if (errors.length > 0) throw new Error(errors.join("\n"));
 
   await verifyOwnershipIsolation();
+  await verifyDatabaseInvariants();
 
   console.log(JSON.stringify({
     ok: true,
@@ -285,7 +286,126 @@ async function verify() {
     reconciledPayments: payments.length,
     reconciledRefunds: refunds.length,
     ownershipIsolation: true,
+    databaseInvariants: true,
   }, null, 2));
+}
+
+async function expectConstraintRejection(
+  label: string,
+  userId: string,
+  action: (tx: Prisma.TransactionClient) => Promise<void>,
+) {
+  try {
+    await db.$transaction(action);
+  } catch {
+    return;
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.accountMovement.deleteMany({ where: { userId } });
+    await tx.financialOperation.deleteMany({ where: { userId } });
+    await tx.creditCardConfig.deleteMany({ where: { userId } });
+    await tx.financialAccount.deleteMany({ where: { userId } });
+    await tx.user.deleteMany({ where: { id: userId } });
+  });
+  throw new Error(`La base aceptó una invariante inválida: ${label}.`);
+}
+
+async function verifyDatabaseInvariants() {
+  await expectConstraintRejection("movimiento con signo incompatible", "verification-invalid-sign", async (tx) => {
+    const userId = "verification-invalid-sign";
+    await tx.user.create({ data: { id: userId, name: "Invalid Sign", email: "invalid-sign@radar-financiero.local" } });
+    const account = await tx.financialAccount.create({ data: { userId, name: "Banco", type: "CHECKING" } });
+    const operation = await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "INCOME",
+        concept: "Invalid sign",
+        amountMinor: 1n,
+        occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+        civilDate: new Date("2026-01-01T00:00:00.000Z"),
+      },
+    });
+    await tx.accountMovement.create({
+      data: { userId, operationId: operation.id, accountId: account.id, kind: "CASH_IN", amountMinor: -1n },
+    });
+  });
+
+  await expectConstraintRejection("movimiento sin efecto", "verification-zero-movement", async (tx) => {
+    const userId = "verification-zero-movement";
+    await tx.user.create({ data: { id: userId, name: "Zero Movement", email: "zero-movement@radar-financiero.local" } });
+    const account = await tx.financialAccount.create({ data: { userId, name: "Banco", type: "CHECKING" } });
+    const operation = await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "RECONCILIATION_ADJUSTMENT",
+        concept: "Zero movement",
+        amountMinor: 1n,
+        occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+        civilDate: new Date("2026-01-01T00:00:00.000Z"),
+      },
+    });
+    await tx.accountMovement.create({
+      data: { userId, operationId: operation.id, accountId: account.id, kind: "ADJUSTMENT", amountMinor: 0n },
+    });
+  });
+
+  await expectConstraintRejection("configuración de tarjeta en cuenta bancaria", "verification-invalid-card", async (tx) => {
+    const userId = "verification-invalid-card";
+    await tx.user.create({ data: { id: userId, name: "Invalid Card", email: "invalid-card@radar-financiero.local" } });
+    const account = await tx.financialAccount.create({ data: { userId, name: "Banco", type: "CHECKING" } });
+    await tx.creditCardConfig.create({
+      data: { userId, accountId: account.id, statementDay: 8, paymentDueDay: 28, creditLimitMinor: 100_000n },
+    });
+  });
+
+  await expectConstraintRejection("transferencia no balanceada", "verification-invalid-transfer", async (tx) => {
+    const userId = "verification-invalid-transfer";
+    await tx.user.create({ data: { id: userId, name: "Invalid Transfer", email: "invalid-transfer@radar-financiero.local" } });
+    const source = await tx.financialAccount.create({ data: { userId, name: "Origen", type: "CHECKING" } });
+    await tx.financialAccount.create({ data: { userId, name: "Destino", type: "SAVINGS" } });
+    await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "TRANSFER",
+        concept: "Invalid transfer",
+        amountMinor: 100n,
+        occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+        civilDate: new Date("2026-01-01T00:00:00.000Z"),
+        movements: { create: { accountId: source.id, kind: "TRANSFER_OUT", amountMinor: -100n } },
+      },
+    });
+  });
+
+  await expectConstraintRejection("pago de tarjeta no balanceado", "verification-invalid-payment", async (tx) => {
+    const userId = "verification-invalid-payment";
+    await tx.user.create({ data: { id: userId, name: "Invalid Payment", email: "invalid-payment@radar-financiero.local" } });
+    const source = await tx.financialAccount.create({ data: { userId, name: "Banco", type: "CHECKING" } });
+    await tx.financialAccount.create({
+      data: {
+        userId,
+        name: "Tarjeta",
+        type: "CREDIT_CARD",
+        lastFour: "4242",
+        creditCard: { create: { statementDay: 8, paymentDueDay: 28, creditLimitMinor: 100_000n } },
+      },
+    });
+    await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "CARD_PAYMENT",
+        concept: "Invalid payment",
+        amountMinor: 100n,
+        occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+        civilDate: new Date("2026-01-01T00:00:00.000Z"),
+        movements: { create: { accountId: source.id, kind: "CASH_OUT", amountMinor: -100n } },
+      },
+    });
+  });
 }
 
 async function verifyOwnershipIsolation() {
