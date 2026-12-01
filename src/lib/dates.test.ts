@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildMonthlySchedule, monthUtcRange } from "@/lib/dates";
+import { buildMonthlySchedule, civilDateAtNoon, monthUtcRange } from "@/lib/dates";
 
 describe("convenciones temporales", () => {
   it("usa intervalos mensuales semiabiertos en America/Mexico_City", () => {
@@ -15,5 +15,9 @@ describe("convenciones temporales", () => {
       "2024-02-29",
       "2024-03-31",
     ]);
+  });
+
+  it("convierte el mediodía civil al instante de la zona", () => {
+    expect(civilDateAtNoon("2026-11-18").toISOString()).toBe("2026-11-18T18:00:00.000Z");
   });
 });

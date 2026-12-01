@@ -33,3 +33,23 @@ Toda fila financiera privada declara propietario directamente cuando necesita au
 ## ADR-008: PWA Primero, APK Después
 
 La experiencia móvil reutiliza la aplicación Next.js como PWA responsive. El APK será una Trusted Web Activity vinculada a un despliegue HTTPS mediante Digital Asset Links. Esta ruta mantiene Prisma y secretos en servidor, reduce duplicación y permite evolucionar hacia un cliente nativo separado solo si aparecen requisitos nativos concretos.
+
+## ADR-009: Propietario Sin Registro Público
+
+La primera cuenta real se crea localmente mediante Better Auth y una contraseña capturada sin eco. El comando solo funciona si no existe otro usuario real, crea preferencias financieras por defecto y revierte la cuenta si esa inicialización falla. La aplicación normal mantiene deshabilitado el registro y todas las rutas privadas derivan el propietario desde la sesión.
+
+## ADR-010: Mutaciones Idempotentes Por Propietario
+
+Cada alta relacionada reserva una clave dentro de la misma transacción que sus efectos. El hash se calcula con datos normalizados y centavos serializados como cadenas. Repetir la misma clave y solicitud devuelve el resultado previo; reutilizarla con otros datos se rechaza. La primera aplicación concreta crea cuenta y configuración de tarjeta con aislamiento `Serializable`.
+
+## ADR-011: Captura Básica Por Hecho Y Movimiento
+
+Ingresos y compras se registran como `FinancialOperation` positiva y un movimiento firmado exacto. Un ingreso no puede apuntar a crédito. Una compra bancaria o en efectivo genera salida; una compra con tarjeta genera cargo de deuda y `PurchaseDetail`, sin reconocer salida de efectivo. La cuenta se resuelve por `id + userId` dentro de la misma transacción serializable.
+
+## ADR-012: Transferencias Propias Conservativas
+
+Una transferencia solo admite dos cuentas activas, distintas, no crediticias y del mismo propietario. La operación positiva genera una salida y una entrada por el mismo importe dentro de la transacción idempotente. Las tarjetas quedan reservadas para el flujo explícito de pagos de deuda.
+
+## ADR-013: Pagos Sin Doble Consumo
+
+Un pago de tarjeta exige una cuenta de origen no crediticia y una tarjeta del mismo propietario. Crea `CASH_OUT`, `CREDIT_PAYMENT` y el detalle `Payment` por el mismo importe en una transacción serializable e idempotente. No crea `PurchaseDetail` ni vuelve a reconocer consumo.

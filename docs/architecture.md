@@ -10,6 +10,8 @@
 
 La interfaz no calcula reglas financieras. Las funciones de dominio aceptan y devuelven valores exactos, por lo que pueden probarse sin React ni HTTP.
 
+Las mutaciones llegan por Server Actions que vuelven a autenticar, validan forma con Zod y delegan reglas a funciones puras. La persistencia relacionada usa transacciones serializables y registros de idempotencia; ninguna acción acepta `userId` del navegador.
+
 ## Perspectivas
 
 - Consumo reconocido: `FinancialOperation(PURCHASE)` menos devoluciones vinculadas.
@@ -21,6 +23,8 @@ Una operación agrupa hechos relacionados; sus movimientos explican el efecto po
 ## Identidad
 
 Better Auth usa `User`, `Session`, `Account` y `Verification`. Las cuentas financieras usan el nombre explícito `FinancialAccount`. El usuario demo está aislado por un identificador y correo reservados.
+
+Las rutas privadas llaman a una DAL `server-only` que lee la sesión desde `headers()` y devuelve un DTO mínimo sin token. Cada consulta financiera recibe exclusivamente el identificador derivado de esa sesión. El primer propietario se crea mediante un bootstrap local de una sola ejecución; el registro HTTP permanece cerrado por defecto.
 
 ## Trazabilidad
 

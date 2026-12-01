@@ -22,6 +22,8 @@ Estado: completada localmente. Las migraciones, el seed repetido, la conciliaci�
 - Idempotencia de servidor y auditoría de mutaciones.
 - Pruebas de aislamiento entre usuarios y concurrencia.
 
+Estado: en desarrollo. La sesión privada, el acceso móvil, la DAL de autorización, el bootstrap de propietario, las cuentas y la captura idempotente de ingresos, compras, transferencias propias y pagos de tarjeta están implementados. Devoluciones y MSI todavía no están habilitados para escritura real.
+
 ## Fase 3: Lectura Y Planeación
 
 - Dashboard separado por consumo, flujo de efectivo y deuda.

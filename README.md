@@ -44,6 +44,9 @@ El registro público está cerrado por defecto. Activa `ALLOW_SIGN_UP="true"` ú
 | `npm run db:migrate` | Crea y aplica migraciones de desarrollo |
 | `npm run db:seed` | Reconstruye únicamente el ámbito demo |
 | `npm run db:verify` | Concilia operaciones, MSI, desgloses y transferencias |
+| `npm run db:verify:accounts` | Verifica creación idempotente de cuenta y tarjeta |
+| `npm run db:verify:operations` | Verifica ingresos, compras, propiedad e idempotencia |
+| `npm run user:bootstrap` | Crea una única cuenta propietaria con contraseña oculta |
 
 ## Datos Demo
 
@@ -52,6 +55,12 @@ El seed usa el usuario reservado `demo@radar-financiero.local`. Reconstruye sola
 Incluye 120 operaciones, cinco cuentas, dos tarjetas, ingresos, efectivo, compras, gastos hormiga, suscripciones, compras MSI, centavos residuales, devolución parcial, transferencia, pago de tarjeta y compra desglosada.
 
 La instalación de desarrollo de Windows puede usar un clúster PostgreSQL 18 aislado en `.local/postgres-data` y el puerto `5433`. Ese directorio, sus logs y las credenciales de `.env` no se versionan. El servidor PostgreSQL del sistema en `5432` permanece independiente.
+
+Después del seed, `npm run user:bootstrap` crea la primera cuenta real mediante Better Auth. El comando se cancela si ya existe un usuario distinto del demo y no habilita el registro público. La ruta `/app` exige una sesión válida y obtiene el propietario exclusivamente desde la cookie de sesión.
+
+El módulo `/app/accounts` lista únicamente las cuentas del propietario autenticado. Las altas validan transporte con Zod, convierten dinero en el dominio y crean cuenta, configuración de tarjeta e idempotencia dentro de una transacción serializable.
+
+El módulo `/app/operations` captura ingresos, compras, transferencias propias y pagos de tarjeta. Cada compra o ingreso crea exactamente un movimiento conciliado; una compra con tarjeta reconoce deuda y consumo, pero no salida de efectivo. Transferencias y pagos generan movimientos opuestos: el pago reduce efectivo y deuda sin reconocer consumo de nuevo. Las devoluciones permanecen separadas.
 
 ## Contratos Fundamentales
 

@@ -13,6 +13,12 @@ export function civilDateToDatabase(value: string): Date {
   return new Date(Date.UTC(date.year, date.month - 1, date.day));
 }
 
+export function civilDateAtNoon(value: string, timezone = product.timezone): Date {
+  return new Date(
+    parseCivilDate(value).toZonedDateTime({ timeZone: timezone, plainTime: "12:00" }).epochMilliseconds,
+  );
+}
+
 export function monthUtcRange(
   yearMonth: string,
   timezone = product.timezone,

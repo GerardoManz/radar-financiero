@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { Activity, Database, Landmark, Radar, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { product } from "@/config/product";
@@ -58,6 +59,12 @@ async function FoundationContent() {
                     : "PostgreSQL conectado; seed pendiente"}
               </span>
             </div>
+            <Link
+              href="/app"
+              className="mt-7 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300"
+            >
+              Abrir mi radar
+            </Link>
           </div>
 
           <aside className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-5 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-7">

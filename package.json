@@ -21,7 +21,10 @@
     "db:local:status": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-postgres.ps1 status",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
-    "db:verify": "tsx scripts/verify-database.ts"
+    "db:verify": "tsx scripts/verify-database.ts",
+    "db:verify:accounts": "node --conditions=react-server --import tsx scripts/verify-account-repository.ts",
+    "db:verify:operations": "node --conditions=react-server --import tsx scripts/verify-operation-repository.ts",
+    "user:bootstrap": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bootstrap-user.ps1"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.7",
