@@ -10,9 +10,11 @@ import {
   createBasicFinancialOperation,
   createCardPaymentOperation,
   createMsiPurchaseOperation,
+  createRefundOperation,
   createTransferOperation,
   replaceFinancialOperation,
   reverseFinancialOperation,
+  savePurchaseSplits,
 } from "@/data/financial-operations";
 import { importCsvOperationsBatch } from "@/data/monthly-closes";
 import { requireCurrentUser } from "@/data/session";
@@ -55,14 +57,30 @@ export async function createOperationAction(
   }
 
   try {
-    await createBasicFinancialOperation(user.id, parsed.data.requestId, parsed.data);
+    const rawSplits = formData.get("splitsJson");
+    let splits: Array<{ description: string; amount: string }> | undefined;
+    if (typeof rawSplits === "string" && rawSplits.trim()) {
+      const parsedSplits = z.array(z.object({
+        description: z.string().trim().min(2).max(100),
+        amount: z.string().trim().regex(/^\d+(?:\.\d+)?$/),
+      })).min(2).max(20).safeParse(JSON.parse(rawSplits));
+      if (parsedSplits.success) splits = parsedSplits.data;
+    }
+
+    await createBasicFinancialOperation(user.id, parsed.data.requestId, {
+      ...parsed.data,
+      splits,
+    });
   } catch (error) {
     if (error instanceof FinancialOperationRuleError) return { message: error.message };
+    if (error instanceof FinancialAccountAccessError) return { message: error.message };
     return { message: "No fue posible guardar la operación. Intenta nuevamente." };
   }
 
   revalidatePath("/app");
   revalidatePath("/app/operations");
+  revalidatePath("/app/radar");
+  revalidatePath("/app/analytics");
   redirect("/app/operations?created=1");
 }
 
@@ -131,13 +149,19 @@ export async function createCardPaymentAction(
     return { message: "Revisa los campos marcados.", errors: parsed.error.flatten().fieldErrors };
   }
   try {
-    await createCardPaymentOperation(user.id, parsed.data.requestId, parsed.data);
+    const applyToInstallments = formData.get("applyToInstallments") !== "false";
+    await createCardPaymentOperation(user.id, parsed.data.requestId, {
+      ...parsed.data,
+      applyToInstallments,
+    });
   } catch (error) {
     if (error instanceof FinancialOperationRuleError) return { message: error.message };
+    if (error instanceof FinancialAccountAccessError) return { message: error.message };
     return { message: "No fue posible guardar el pago. Intenta nuevamente." };
   }
   revalidatePath("/app");
   revalidatePath("/app/operations");
+  revalidatePath("/app/analytics");
   redirect("/app/operations?created=1");
 }
 
@@ -313,4 +337,115 @@ export async function importCsvOperationsAction(
   revalidatePath("/app/radar");
   revalidatePath("/app/analytics");
   redirect("/app/operations?imported=1");
+}
+
+const refundSchema = z.object({
+  requestId: z.string().uuid(),
+  originalOperationId: z.string().min(1).max(100),
+  concept: z.string().trim().min(2).max(120),
+  amount: z.string().trim().regex(/^\d+(?:\.\d+)?$/),
+  civilDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+export async function createRefundAction(
+  _previousState: OperationFormState,
+  formData: FormData,
+): Promise<OperationFormState> {
+  const user = await requireCurrentUser();
+  const parsed = refundSchema.safeParse({
+    requestId: formData.get("requestId"),
+    originalOperationId: formData.get("originalOperationId"),
+    concept: formData.get("concept"),
+    amount: formData.get("amount"),
+    civilDate: formData.get("civilDate"),
+  });
+
+  if (!parsed.success) {
+    return { message: "Revisa los campos de la devolución.", errors: parsed.error.flatten().fieldErrors };
+  }
+
+  try {
+    await createRefundOperation(user.id, parsed.data.requestId, parsed.data);
+  } catch (error) {
+    if (error instanceof FinancialOperationRuleError) return { message: error.message };
+    return { message: "No fue posible registrar la devolución." };
+  }
+
+  revalidatePath("/app");
+  revalidatePath("/app/operations");
+  revalidatePath("/app/analytics");
+  redirect("/app/operations?refunded=1");
+}
+
+const splitDraftSchema = z.object({
+  description: z.string().trim().min(2).max(100),
+  amount: z.string().trim().regex(/^\d+(?:\.\d+)?$/),
+});
+
+const splitsPayloadSchema = z.object({
+  requestId: z.string().uuid(),
+  operationId: z.string().min(1).max(100),
+  splits: z.array(splitDraftSchema).min(2).max(20),
+});
+
+export async function saveSplitsAction(
+  _previousState: OperationFormState,
+  formData: FormData,
+): Promise<OperationFormState> {
+  const user = await requireCurrentUser();
+  let parsedSplits: unknown;
+  try {
+    parsedSplits = JSON.parse(String(formData.get("splitsJson") ?? "[]"));
+  } catch {
+    return { message: "Formato de desglose inválido." };
+  }
+
+  const parsed = splitsPayloadSchema.safeParse({
+    requestId: formData.get("requestId"),
+    operationId: formData.get("operationId"),
+    splits: parsedSplits,
+  });
+
+  if (!parsed.success) {
+    return { message: "Incluye al menos 2 partidas válidas que sumen exactamente el total." };
+  }
+
+  try {
+    await savePurchaseSplits(user.id, parsed.data.requestId, parsed.data.operationId, parsed.data.splits);
+  } catch (error) {
+    if (error instanceof FinancialOperationRuleError) return { message: error.message };
+    return { message: "No fue posible guardar el desglose." };
+  }
+
+  revalidatePath("/app/operations");
+  redirect("/app/operations?splitSaved=1");
+}
+
+export async function createQuickOperationAction(input: {
+  requestId: string;
+  type: "INCOME" | "PURCHASE";
+  concept: string;
+  amount: string;
+  civilDate: string;
+  accountId: string;
+}): Promise<{ ok: boolean; message: string }> {
+  const user = await requireCurrentUser();
+  const parsed = operationSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, message: "Revisa concepto, importe y cuenta." };
+  }
+
+  try {
+    await createBasicFinancialOperation(user.id, parsed.data.requestId, parsed.data);
+  } catch (error) {
+    if (error instanceof FinancialOperationRuleError) return { ok: false, message: error.message };
+    if (error instanceof FinancialAccountAccessError) return { ok: false, message: error.message };
+    return { ok: false, message: "No fue posible guardar la operación." };
+  }
+
+  revalidatePath("/app");
+  revalidatePath("/app/operations");
+  revalidatePath("/app/radar");
+  revalidatePath("/app/analytics");
+  return { ok: true, message: "Operación guardada." };
 }

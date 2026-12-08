@@ -34,6 +34,8 @@ async function cleanup() {
     await tx.financialOperation.deleteMany({ where: { userId } });
     await tx.creditCardConfig.deleteMany({ where: { userId } });
     await tx.financialAccount.deleteMany({ where: { userId } });
+    await tx.merchant.deleteMany({ where: { userId: { in: [userId, foreignUserId] } } });
+    await tx.category.deleteMany({ where: { userId: { in: [userId, foreignUserId] } } });
     await tx.user.deleteMany({ where: { id: { in: [userId, foreignUserId] } } });
   });
 }

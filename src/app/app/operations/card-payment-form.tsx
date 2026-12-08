@@ -32,6 +32,10 @@ export function CardPaymentForm({ requestId, defaultDate, sources, cards }: {
         <Field label="Tarjeta" error={error("creditAccountId")}><Select name="creditAccountId" accounts={cards} /></Field>
         <Field label="Fecha" error={error("civilDate")}><input name="civilDate" type="date" required defaultValue={defaultDate} className={inputClass} /></Field>
       </div>
+      <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-xs text-amber-100/90">
+        <input type="checkbox" name="applyToInstallments" value="true" defaultChecked className="size-4 accent-amber-300" />
+        Aplicar automáticamente a las cuotas MSI abiertas de esta tarjeta (orden FIFO)
+      </label>
       {state.message ? <p role="alert" className="mt-5 text-sm text-amber-200">{state.message}</p> : null}
       <motion.button type="submit" disabled={isPending || sources.length === 0 || cards.length === 0} whileHover={{ scale: isPending || sources.length === 0 || cards.length === 0 ? 1 : 1.015 }} whileTap={{ scale: isPending || sources.length === 0 || cards.length === 0 ? 1 : 0.97 }} className="mt-6 min-h-12 w-full rounded-xl bg-amber-300 px-5 text-sm font-semibold text-amber-950 transition hover:bg-amber-200 disabled:opacity-50 sm:w-auto">{isPending ? "Pagando…" : "Guardar pago"}</motion.button>
     </form>

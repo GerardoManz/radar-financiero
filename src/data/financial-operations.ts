@@ -10,11 +10,15 @@ import {
   withSerializableRetry,
 } from "@/data/idempotency";
 import { civilDateAtNoon, civilDateToDatabase } from "@/lib/dates";
+import { autoClassifyPurchase } from "@/lib/auto-classifier";
 import {
+  allocatePaymentToInstallments,
   assertOperationVoidable,
   buildBasicOperation,
   buildCardPayment,
   buildMsiPurchase,
+  buildPurchaseSplits,
+  buildRefundOperation,
   buildTransfer,
   FinancialOperationRuleError,
   planOperationReversal,
@@ -22,10 +26,11 @@ import {
   type BasicOperationType,
   type OperationSnapshot,
   type OperationStatusKind,
+  type PurchaseSplitDraft,
 } from "@/lib/financial-operation";
 import { db } from "@/lib/db";
 import { hashCanonicalRequest } from "@/lib/idempotency";
-import { formatMxn } from "@/lib/money";
+import { formatMxn, minorToDecimalString, sumMinor } from "@/lib/money";
 
 export type BasicOperationRequest = {
   type: BasicOperationType;
@@ -33,6 +38,7 @@ export type BasicOperationRequest = {
   amount: string;
   civilDate: string;
   accountId: string;
+  splits?: PurchaseSplitDraft[];
 };
 
 export type TransferRequest = {
@@ -49,6 +55,14 @@ export type CardPaymentRequest = {
   civilDate: string;
   sourceAccountId: string;
   creditAccountId: string;
+  applyToInstallments?: boolean;
+};
+
+export type RefundRequest = {
+  originalOperationId: string;
+  concept: string;
+  amount: string;
+  civilDate: string;
 };
 
 export type MsiPurchaseRequest = {
@@ -93,6 +107,12 @@ export type FinancialOperationDto = {
   amount: string;
   civilDate: string;
   accountName: string;
+  accountIds: string[];
+  categoryName: string | null;
+  isAntExpense: boolean;
+  refundedFormatted: string | null;
+  remainingRefundableDecimal: string | null;
+  splits: Array<{ id: string; description: string; amountFormatted: string }>;
   status: OperationStatusValue;
   stateLabel: string | null;
   stateNote: string | null;
@@ -102,15 +122,23 @@ export type FinancialOperationDto = {
 };
 
 type PreparedOperation = {
-  type: "INCOME" | "PURCHASE" | "TRANSFER" | "CARD_PAYMENT" | "REVERSAL";
+  type: "INCOME" | "PURCHASE" | "TRANSFER" | "CARD_PAYMENT" | "REVERSAL" | "REFUND";
   concept: string;
   amountMinor: bigint;
   civilDate: string;
   occurredAt: Date;
   postedAt: Date | null;
   movements: Array<{ accountId: string; kind: AccountMovementKind; amountMinor: bigint }>;
-  purchase: null | { financingMode: "CASH" | "DEBIT" | "CREDIT_SINGLE_PAYMENT" };
-  payment: null | { creditAccountId: string; amountMinor: bigint; paidAt: Date };
+  purchase: null | {
+    financingMode: "CASH" | "DEBIT" | "CREDIT_SINGLE_PAYMENT";
+    splits?: Array<{ description: string; amountMinor: bigint }>;
+  };
+  payment: null | {
+    creditAccountId: string;
+    amountMinor: bigint;
+    paidAt: Date;
+    applyToInstallments?: boolean;
+  };
   sourceOperationId?: string;
 };
 
@@ -132,16 +160,26 @@ export async function listRecentOperations(userId: string): Promise<FinancialOpe
   const operations = await db.financialOperation.findMany({
     where: { userId },
     include: {
-      movements: { include: { account: { select: { name: true } } } },
+      movements: { include: { account: { select: { id: true, name: true } } } },
       derivedOperations: { select: { id: true, type: true } },
+      purchaseDetail: {
+        include: {
+          category: { select: { name: true } },
+          splits: { orderBy: { createdAt: "asc" } },
+        },
+      },
+      refundAsOriginal: { select: { amountMinor: true } },
     },
     orderBy: [{ civilDate: "desc" }, { createdAt: "desc" }],
-    take: 30,
+    take: 100,
   });
 
   return operations.map((operation) => {
     const reversal = operation.derivedOperations.find((derived) => derived.type === "REVERSAL");
     const replacement = operation.derivedOperations.find((derived) => derived.type !== "REVERSAL");
+    const refundedMinor = sumMinor(operation.refundAsOriginal.map((r) => r.amountMinor));
+    const remainingMinor = operation.amountMinor > refundedMinor ? operation.amountMinor - refundedMinor : 0n;
+
     return {
       id: operation.id,
       type: operation.type,
@@ -149,6 +187,19 @@ export async function listRecentOperations(userId: string): Promise<FinancialOpe
       amount: formatMxn(operation.amountMinor),
       civilDate: operation.civilDate.toISOString().slice(0, 10),
       accountName: operation.movements.map((movement) => movement.account.name).join(" → "),
+      accountIds: operation.movements.map((movement) => movement.account.id),
+      categoryName: operation.purchaseDetail?.category?.name ?? null,
+      isAntExpense: Boolean(operation.purchaseDetail?.isAntExpenseCandidate),
+      refundedFormatted: refundedMinor > 0n ? formatMxn(refundedMinor) : null,
+      remainingRefundableDecimal:
+        operation.type === "PURCHASE" && operation.status === "POSTED" && remainingMinor > 0n
+          ? minorToDecimalString(remainingMinor)
+          : null,
+      splits: (operation.purchaseDetail?.splits ?? []).map((split) => ({
+        id: split.id,
+        description: split.description,
+        amountFormatted: formatMxn(split.amountMinor),
+      })),
       status: operation.status,
       stateLabel: operationStateLabel(operation),
       stateNote: operationStateNote(operation, Boolean(replacement)),
@@ -183,6 +234,10 @@ export async function createBasicFinancialOperation(
       const reservation = await reserveIdempotency(tx, { ...idempotencyKey, requestHash });
       if (reservation.reused) return completedOperationId(reservation.response);
 
+      const builtSplits = operation.purchase && request.splits && request.splits.length > 0
+        ? buildPurchaseSplits(operation.amountMinor, request.splits)
+        : undefined;
+
       const created = await insertPreparedOperation(tx, userId, {
         type: operation.type,
         concept: operation.concept,
@@ -195,7 +250,9 @@ export async function createBasicFinancialOperation(
           kind: operation.movement.kind,
           amountMinor: operation.movement.amountMinor,
         }],
-        purchase: operation.purchase,
+        purchase: operation.purchase
+          ? { financingMode: operation.purchase.financingMode, splits: builtSplits }
+          : null,
         payment: null,
       });
       await completeIdempotency(tx, idempotencyKey, { operationId: created.id });
@@ -329,7 +386,12 @@ export async function createCardPaymentOperation(
           amountMinor: movement.amountMinor,
         })),
         purchase: null,
-        payment: { creditAccountId: payment.creditAccountId, amountMinor: payment.amountMinor, paidAt },
+        payment: {
+          creditAccountId: payment.creditAccountId,
+          amountMinor: payment.amountMinor,
+          paidAt,
+          applyToInstallments: request.applyToInstallments ?? true,
+        },
       });
       await completeIdempotency(tx, idempotencyKey, { operationId: created.id });
       return created.id;
@@ -381,6 +443,8 @@ export async function createMsiPurchaseOperation(
       if (reservation.reused) return completedOperationId(reservation.response);
 
       const occurredAt = civilDateAtNoon(msi.civilDate);
+      const classification = await resolvePurchaseClassification(tx, userId, msi.concept, msi.principalMinor);
+
       const created = await tx.financialOperation.create({
         data: {
           userId,
@@ -399,7 +463,16 @@ export async function createMsiPurchaseOperation(
             }],
           },
           purchaseDetail: {
-            create: { financingMode: "MSI" },
+            create: {
+              financingMode: "MSI",
+              categoryId: classification.categoryId,
+              merchantId: classification.merchantId,
+              necessity: classification.necessity,
+              recurrence: classification.recurrence,
+              isAntExpenseCandidate: classification.isAntExpenseCandidate,
+              antExpenseReason: classification.antExpenseReason,
+              classificationPending: false,
+            },
           },
           installmentPlan: {
             create: {
@@ -814,11 +887,196 @@ async function markOperationReversed(
   });
 }
 
+async function resolvePurchaseClassification(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  concept: string,
+  amountMinor: bigint,
+) {
+  const settings = await tx.userSettings.findUnique({
+    where: { userId },
+    select: { antExpenseThresholdMinor: true },
+  });
+  const threshold = settings?.antExpenseThresholdMinor ?? 15000n;
+  const classified = autoClassifyPurchase(concept, amountMinor, threshold);
+
+  const [category, merchant] = await Promise.all([
+    tx.category.upsert({
+      where: { userId_slug: { userId, slug: classified.categorySlug } },
+      create: { userId, name: classified.categoryName, slug: classified.categorySlug, isSystem: true },
+      update: {},
+      select: { id: true },
+    }),
+    tx.merchant.upsert({
+      where: { userId_normalizedName: { userId, normalizedName: classified.merchantNormalized } },
+      create: { userId, name: classified.merchantName, normalizedName: classified.merchantNormalized },
+      update: {},
+      select: { id: true },
+    }),
+  ]);
+
+  return {
+    categoryId: category.id,
+    merchantId: merchant.id,
+    necessity: classified.necessity,
+    recurrence: classified.recurrence,
+    isAntExpenseCandidate: classified.isAntExpenseCandidate,
+    antExpenseReason: classified.antExpenseReason,
+  };
+}
+
+export async function createRefundOperation(
+  userId: string,
+  requestId: string,
+  request: RefundRequest,
+): Promise<string> {
+  const scope = "financial-refund:create";
+  const idempotencyKey = { userId, scope, key: requestId };
+  const requestHash = hashCanonicalRequest({
+    originalOperationId: request.originalOperationId,
+    concept: request.concept.trim(),
+    amount: request.amount.trim(),
+    civilDate: request.civilDate,
+  });
+
+  try {
+    return await withSerializableRetry(async (tx) => {
+      const reservation = await reserveIdempotency(tx, { ...idempotencyKey, requestHash });
+      if (reservation.reused) return completedOperationId(reservation.response);
+
+      const original = await loadModifiableOperation(tx, userId, request.originalOperationId);
+      if (original.movements.length === 0) {
+        throw new FinancialOperationRuleError("La compra original no tiene cuenta asociada.");
+      }
+      const existingRefunds = await tx.refund.findMany({
+        where: { userId, originalOperationId: original.id },
+        select: { amountMinor: true },
+      });
+      const alreadyRefundedMinor = sumMinor(existingRefunds.map((item) => item.amountMinor));
+
+      const refundPlan = buildRefundOperation({
+        originalOperationId: original.id,
+        originalType: original.type,
+        originalStatus: original.status,
+        originalAmountMinor: original.amountMinor,
+        alreadyRefundedMinor,
+        originalAccountId: original.movements[0].accountId,
+        concept: request.concept,
+        amount: request.amount,
+        civilDate: request.civilDate,
+      });
+
+      const occurredAt = civilDateAtNoon(refundPlan.civilDate);
+      const created = await tx.financialOperation.create({
+        data: {
+          userId,
+          createdByUserId: userId,
+          type: "REFUND",
+          concept: refundPlan.concept,
+          amountMinor: refundPlan.amountMinor,
+          occurredAt,
+          postedAt: occurredAt,
+          civilDate: civilDateToDatabase(refundPlan.civilDate),
+          sourceOperationId: original.id,
+          movements: {
+            create: [{
+              accountId: refundPlan.movement.accountId,
+              kind: "REFUND",
+              amountMinor: refundPlan.movement.amountMinor,
+            }],
+          },
+          refundAsRefund: {
+            create: {
+              originalOperationId: original.id,
+              amountMinor: refundPlan.amountMinor,
+            },
+          },
+        },
+      });
+
+      await recordAudit(tx, {
+        userId,
+        operationId: created.id,
+        entityType: "FinancialOperation",
+        entityId: created.id,
+        action: "CREATE",
+        after: {
+          operationType: "REFUND",
+          originalOperationId: original.id,
+        },
+      });
+
+      await completeIdempotency(tx, idempotencyKey, { operationId: created.id });
+      return created.id;
+    });
+  } catch (error) {
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
+    const response = await recoverCompletedIdempotency(idempotencyKey, requestHash);
+    if (response === undefined) throw error;
+    return completedOperationId(response);
+  }
+}
+
+export async function savePurchaseSplits(
+  userId: string,
+  requestId: string,
+  operationId: string,
+  drafts: readonly PurchaseSplitDraft[],
+): Promise<string> {
+  const scope = "financial-operation:splits";
+  const idempotencyKey = { userId, scope, key: requestId };
+  const requestHash = hashCanonicalRequest({ operationId, drafts });
+
+  try {
+    return await withSerializableRetry(async (tx) => {
+      const reservation = await reserveIdempotency(tx, { ...idempotencyKey, requestHash });
+      if (reservation.reused) return completedOperationId(reservation.response);
+
+      const original = await loadModifiableOperation(tx, userId, operationId);
+      if (original.type !== "PURCHASE" || original.status !== "POSTED") {
+        throw new FinancialOperationRuleError("Solo una compra publicada puede desglosarse.");
+      }
+
+      const built = buildPurchaseSplits(original.amountMinor, drafts);
+      await tx.purchaseSplit.deleteMany({ where: { userId, operationId: original.id } });
+      await tx.purchaseSplit.createMany({
+        data: built.map((item) => ({
+          userId,
+          operationId: original.id,
+          description: item.description,
+          amountMinor: item.amountMinor,
+        })),
+      });
+
+      await recordAudit(tx, {
+        userId,
+        operationId: original.id,
+        entityType: "FinancialOperation",
+        entityId: original.id,
+        action: "UPDATE",
+        after: { splitsCount: built.length },
+      });
+
+      await completeIdempotency(tx, idempotencyKey, { operationId: original.id });
+      return original.id;
+    });
+  } catch (error) {
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
+    const response = await recoverCompletedIdempotency(idempotencyKey, requestHash);
+    if (response === undefined) throw error;
+    return completedOperationId(response);
+  }
+}
+
 async function insertPreparedOperation(
   tx: Prisma.TransactionClient,
   userId: string,
   prepared: PreparedOperation,
 ): Promise<{ id: string }> {
+  const classification = prepared.purchase
+    ? await resolvePurchaseClassification(tx, userId, prepared.concept, prepared.amountMinor)
+    : null;
+
   const created = await tx.financialOperation.create({
     data: {
       userId,
@@ -831,8 +1089,27 @@ async function insertPreparedOperation(
       civilDate: civilDateToDatabase(prepared.civilDate),
       sourceOperationId: prepared.sourceOperationId,
       movements: { create: prepared.movements },
-      purchaseDetail: prepared.purchase
-        ? { create: { financingMode: prepared.purchase.financingMode } }
+      purchaseDetail: prepared.purchase && classification
+        ? {
+            create: {
+              financingMode: prepared.purchase.financingMode,
+              categoryId: classification.categoryId,
+              merchantId: classification.merchantId,
+              necessity: classification.necessity,
+              recurrence: classification.recurrence,
+              isAntExpenseCandidate: classification.isAntExpenseCandidate,
+              antExpenseReason: classification.antExpenseReason,
+              classificationPending: false,
+              splits: prepared.purchase.splits && prepared.purchase.splits.length > 0
+                ? {
+                    create: prepared.purchase.splits.map((split) => ({
+                      description: split.description,
+                      amountMinor: split.amountMinor,
+                    })),
+                  }
+                : undefined,
+            },
+          }
         : undefined,
       payment: prepared.payment
         ? {
@@ -844,7 +1121,40 @@ async function insertPreparedOperation(
           }
         : undefined,
     },
+    include: { payment: { select: { id: true } } },
   });
+
+  // FIFO auto-application of card payments to open MSI installments for that credit card
+  if (prepared.payment && prepared.payment.applyToInstallments !== false && created.payment) {
+    const openInstallments = await tx.installment.findMany({
+      where: {
+        userId,
+        plan: { creditAccountId: prepared.payment.creditAccountId },
+        status: { in: ["SCHEDULED", "PARTIALLY_PAID", "OVERDUE"] },
+      },
+      orderBy: [{ dueDate: "asc" }, { installmentNo: "asc" }],
+      select: { id: true, principalMinor: true, paidMinor: true },
+    });
+
+    const allocations = allocatePaymentToInstallments(prepared.payment.amountMinor, openInstallments);
+    for (const allocation of allocations) {
+      await tx.paymentApplication.create({
+        data: {
+          userId,
+          paymentId: created.payment.id,
+          installmentId: allocation.installmentId,
+          amountMinor: allocation.appliedMinor,
+        },
+      });
+      await tx.installment.update({
+        where: { id: allocation.installmentId },
+        data: {
+          paidMinor: allocation.nextPaidMinor,
+          status: allocation.nextStatus,
+        },
+      });
+    }
+  }
 
   await recordAudit(tx, {
     userId,

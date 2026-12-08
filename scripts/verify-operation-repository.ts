@@ -19,7 +19,12 @@ async function cleanup() {
   const userIds = [ownerId, otherId];
   await db.$transaction(async (tx) => {
     await tx.auditEvent.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.paymentApplication.deleteMany({ where: { userId: { in: userIds } } });
     await tx.payment.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.installment.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.installmentPlan.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.refund.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.purchaseSplit.deleteMany({ where: { userId: { in: userIds } } });
     await tx.purchaseDetail.deleteMany({ where: { userId: { in: userIds } } });
     await tx.accountMovement.deleteMany({ where: { userId: { in: userIds } } });
     await tx.monthlyCloseOperation.deleteMany({ where: { userId: { in: userIds } } });
@@ -28,6 +33,8 @@ async function cleanup() {
     await tx.idempotencyRecord.deleteMany({ where: { userId: { in: userIds } } });
     await tx.creditCardConfig.deleteMany({ where: { userId: { in: userIds } } });
     await tx.financialAccount.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.merchant.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.category.deleteMany({ where: { userId: { in: userIds } } });
     await tx.user.deleteMany({ where: { id: { in: userIds } } });
   });
 }

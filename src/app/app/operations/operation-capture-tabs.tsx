@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, FileSpreadsheet, Layers, Repeat2, ShoppingBag } from "lucide-react";
+import { Camera, CreditCard, FileSpreadsheet, Layers, Repeat2, ShoppingBag } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
@@ -8,15 +8,17 @@ import { CardPaymentForm } from "./card-payment-form";
 import { CsvImportPanel } from "./csv-import-panel";
 import { MsiPurchaseForm } from "./msi-purchase-form";
 import { OperationForm } from "./operation-form";
+import { TicketScannerPanel } from "./ticket-scanner-panel";
 import { TransferForm } from "./transfer-form";
 
 type AccountOption = { id: string; name: string; type: string; lastFour: string | null };
 type SimpleAccountOption = { id: string; name: string; lastFour: string | null };
 
-type CaptureTab = "basic" | "msi" | "transfer" | "payment" | "csv";
+type CaptureTab = "basic" | "ticket" | "msi" | "transfer" | "payment" | "csv";
 
 const TABS: Array<{ key: CaptureTab; label: string; icon: typeof ShoppingBag }> = [
   { key: "basic", label: "Compra / Ingreso", icon: ShoppingBag },
+  { key: "ticket", label: "Escanear ticket", icon: Camera },
   { key: "msi", label: "Compra MSI", icon: Layers },
   { key: "transfer", label: "Transferencia", icon: Repeat2 },
   { key: "payment", label: "Pagar tarjeta", icon: CreditCard },
@@ -26,6 +28,7 @@ const TABS: Array<{ key: CaptureTab; label: string; icon: typeof ShoppingBag }> 
 export function OperationCaptureTabs({
   defaultDate,
   basicRequestId,
+  ticketRequestId,
   msiRequestId,
   transferRequestId,
   paymentRequestId,
@@ -36,9 +39,11 @@ export function OperationCaptureTabs({
   existingFingerprints,
   presetConcept,
   presetAmount,
+  initialTab,
 }: {
   defaultDate: string;
   basicRequestId: string;
+  ticketRequestId: string;
   msiRequestId: string;
   transferRequestId: string;
   paymentRequestId: string;
@@ -49,8 +54,9 @@ export function OperationCaptureTabs({
   existingFingerprints: string[];
   presetConcept?: string;
   presetAmount?: string;
+  initialTab?: CaptureTab;
 }) {
-  const [activeTab, setActiveTab] = useState<CaptureTab>("basic");
+  const [activeTab, setActiveTab] = useState<CaptureTab>(initialTab ?? "basic");
 
   return (
     <section aria-label="Captura de operaciones" className="space-y-4">
@@ -62,7 +68,7 @@ export function OperationCaptureTabs({
               key={key}
               type="button"
               onClick={() => setActiveTab(key)}
-              className={`relative inline-flex min-h-11 flex-1 shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:text-sm ${
+              className={`relative inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:flex-1 sm:text-sm ${
                 active ? "text-emerald-950" : "text-zinc-300 hover:text-white"
               }`}
             >
@@ -95,6 +101,20 @@ export function OperationCaptureTabs({
               accounts={accounts}
               presetConcept={presetConcept}
               presetAmount={presetAmount}
+            />
+          </motion.div>
+        ) : activeTab === "ticket" ? (
+          <motion.div
+            key="ticket"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22 }}
+          >
+            <TicketScannerPanel
+              requestId={ticketRequestId}
+              defaultDate={defaultDate}
+              accounts={accounts}
             />
           </motion.div>
         ) : activeTab === "msi" ? (

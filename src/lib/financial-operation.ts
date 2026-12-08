@@ -1,7 +1,7 @@
 import { Temporal } from "@js-temporal/polyfill";
 
 import type { FinancialAccountType } from "@/lib/financial-account";
-import { allocateMinorUnits, decimalToMinor } from "@/lib/money";
+import { allocateMinorUnits, decimalToMinor, sumMinor } from "@/lib/money";
 
 export const BASIC_OPERATION_TYPES = ["INCOME", "PURCHASE"] as const;
 export type BasicOperationType = (typeof BASIC_OPERATION_TYPES)[number];
@@ -376,4 +376,144 @@ export function buildMsiPurchase(input: MsiPurchaseInput): NewMsiPurchase {
     },
     installments,
   };
+}
+
+export type RefundInput = {
+  originalOperationId: string;
+  originalType: string;
+  originalStatus: OperationStatusKind;
+  originalAmountMinor: bigint;
+  alreadyRefundedMinor: bigint;
+  originalAccountId: string;
+  concept: string;
+  amount: string;
+  civilDate: string;
+};
+
+export type NewRefund = {
+  originalOperationId: string;
+  concept: string;
+  amountMinor: bigint;
+  civilDate: string;
+  movement: {
+    accountId: string;
+    kind: "REFUND";
+    amountMinor: bigint;
+  };
+};
+
+export function buildRefundOperation(input: RefundInput): NewRefund {
+  if (input.originalType !== "PURCHASE") {
+    throw new FinancialOperationRuleError("Solo una compra puede recibir una devolución.");
+  }
+  if (input.originalStatus !== "POSTED") {
+    throw new FinancialOperationRuleError("Solo una compra publicada puede recibir una devolución.");
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.civilDate)) {
+    throw new FinancialOperationRuleError("La fecha de devolución es inválida.");
+  }
+
+  const concept = input.concept.trim();
+  if (concept.length < 2 || concept.length > 120) {
+    throw new FinancialOperationRuleError("El concepto debe tener entre 2 y 120 caracteres.");
+  }
+
+  const amountMinor = decimalToMinor(input.amount);
+  if (amountMinor <= 0n) {
+    throw new FinancialOperationRuleError("El importe de la devolución debe ser mayor que cero.");
+  }
+
+  const remainingRefundable = input.originalAmountMinor - input.alreadyRefundedMinor;
+  if (amountMinor > remainingRefundable) {
+    throw new FinancialOperationRuleError("La devolución excede el importe disponible de la compra original.");
+  }
+
+  return {
+    originalOperationId: input.originalOperationId,
+    concept,
+    amountMinor,
+    civilDate: input.civilDate,
+    movement: {
+      accountId: input.originalAccountId,
+      kind: "REFUND",
+      amountMinor,
+    },
+  };
+}
+
+export type PurchaseSplitDraft = {
+  description: string;
+  amount: string;
+};
+
+export type BuiltPurchaseSplit = {
+  description: string;
+  amountMinor: bigint;
+};
+
+export function buildPurchaseSplits(
+  purchaseAmountMinor: bigint,
+  drafts: readonly PurchaseSplitDraft[],
+): BuiltPurchaseSplit[] {
+  if (drafts.length < 2 || drafts.length > 20) {
+    throw new FinancialOperationRuleError("Un desglose debe tener entre 2 y 20 partidas.");
+  }
+
+  const built = drafts.map((draft) => {
+    const description = draft.description.trim();
+    if (description.length < 2 || description.length > 100) {
+      throw new FinancialOperationRuleError("Cada partida del desglose debe tener entre 2 y 100 caracteres.");
+    }
+    const amountMinor = decimalToMinor(draft.amount);
+    if (amountMinor <= 0n) {
+      throw new FinancialOperationRuleError("Cada partida del desglose debe ser mayor que cero.");
+    }
+    return { description, amountMinor };
+  });
+
+  const total = sumMinor(built.map((item) => item.amountMinor));
+  if (total !== purchaseAmountMinor) {
+    throw new FinancialOperationRuleError("La suma de las partidas debe coincidir exactamente con el total de la compra.");
+  }
+
+  return built;
+}
+
+export type OpenInstallmentAllocationTarget = {
+  id: string;
+  principalMinor: bigint;
+  paidMinor: bigint;
+};
+
+export type InstallmentAllocationResult = {
+  installmentId: string;
+  appliedMinor: bigint;
+  nextPaidMinor: bigint;
+  nextStatus: "PARTIALLY_PAID" | "PAID";
+};
+
+export function allocatePaymentToInstallments(
+  paymentAmountMinor: bigint,
+  openInstallments: readonly OpenInstallmentAllocationTarget[],
+): InstallmentAllocationResult[] {
+  let remaining = paymentAmountMinor;
+  const allocations: InstallmentAllocationResult[] = [];
+
+  for (const item of openInstallments) {
+    if (remaining <= 0n) break;
+    const owed = item.principalMinor - item.paidMinor;
+    if (owed <= 0n) continue;
+
+    const appliedMinor = remaining >= owed ? owed : remaining;
+    const nextPaidMinor = item.paidMinor + appliedMinor;
+    allocations.push({
+      installmentId: item.id,
+      appliedMinor,
+      nextPaidMinor,
+      nextStatus: nextPaidMinor >= item.principalMinor ? "PAID" : "PARTIALLY_PAID",
+    });
+    remaining -= appliedMinor;
+  }
+
+  return allocations;
 }

@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  allocatePaymentToInstallments,
   assertOperationVoidable,
   buildBasicOperation,
   buildCardPayment,
   buildMsiPurchase,
+  buildPurchaseSplits,
+  buildRefundOperation,
   buildTransfer,
   FinancialOperationRuleError,
   planOperationReversal,
@@ -295,6 +298,60 @@ describe("reglas de compras a MSI", () => {
         creditAccountType: "CHECKING",
         installmentCount: 6,
       }),
+    ).toThrow(FinancialOperationRuleError);
+  });
+
+  it("aplica pagos a cuotas MSI abiertas en orden FIFO exacto", () => {
+    const allocations = allocatePaymentToInstallments(50000n, [
+      { id: "i1", principalMinor: 33334n, paidMinor: 0n },
+      { id: "i2", principalMinor: 33334n, paidMinor: 0n },
+    ]);
+
+    expect(allocations).toEqual([
+      { installmentId: "i1", appliedMinor: 33334n, nextPaidMinor: 33334n, nextStatus: "PAID" },
+      { installmentId: "i2", appliedMinor: 16666n, nextPaidMinor: 16666n, nextStatus: "PARTIALLY_PAID" },
+    ]);
+  });
+
+  it("valida devoluciones parciales sin exceder la compra original y desgloses exactos", () => {
+    const refund = buildRefundOperation({
+      originalOperationId: "op-1",
+      originalType: "PURCHASE",
+      originalStatus: "POSTED",
+      originalAmountMinor: 100000n,
+      alreadyRefundedMinor: 25000n,
+      originalAccountId: "card-1",
+      concept: "Devolución parcial",
+      amount: "750.00",
+      civilDate: "2026-12-08",
+    });
+    expect(refund.amountMinor).toBe(75000n);
+    expect(refund.movement).toEqual({ accountId: "card-1", kind: "REFUND", amountMinor: 75000n });
+
+    expect(() =>
+      buildRefundOperation({
+        originalOperationId: "op-1",
+        originalType: "PURCHASE",
+        originalStatus: "POSTED",
+        originalAmountMinor: 100000n,
+        alreadyRefundedMinor: 25000n,
+        originalAccountId: "card-1",
+        concept: "Exceso",
+        amount: "750.01",
+        civilDate: "2026-12-08",
+      }),
+    ).toThrow(FinancialOperationRuleError);
+
+    const splits = buildPurchaseSplits(100000n, [
+      { description: "Despensa", amount: "650.00" },
+      { description: "Hogar", amount: "350.00" },
+    ]);
+    expect(splits.map((s) => s.amountMinor)).toEqual([65000n, 35000n]);
+    expect(() =>
+      buildPurchaseSplits(100000n, [
+        { description: "Despensa", amount: "600.00" },
+        { description: "Hogar", amount: "350.00" },
+      ]),
     ).toThrow(FinancialOperationRuleError);
   });
 });

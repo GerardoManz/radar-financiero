@@ -37,6 +37,10 @@ export type BrandKey =
   | "transit"
   | "gym"
   | "pets"
+  | "cinema"
+  | "ticketmaster"
+  | "walmart"
+  | "costco"
   | "generic";
 
 export function detectBrandKey(name: string, category?: string): BrandKey {
@@ -65,6 +69,12 @@ export function detectBrandKey(name: string, category?: string): BrandKey {
   if (lower.includes("google") || lower.includes("gemini")) return "google-one";
   if (lower.includes("copilot") || lower.includes("github")) return "copilot";
   if (lower.includes("icloud")) return "icloud";
+
+  // Entertainment & Retail
+  if (lower.includes("cinepolis") || lower.includes("cinemex") || /\bcine\b/.test(lower)) return "cinema";
+  if (lower.includes("ticketmaster") || lower.includes("superboletos") || lower.includes("boletia") || lower.includes("concierto")) return "ticketmaster";
+  if (lower.includes("walmart") || lower.includes("bodega aurrera")) return "walmart";
+  if (lower.includes("costco")) return "costco";
 
   // Everyday household & services (MX)
   if (/\bcfe\b/.test(lower) || lower.includes("electricidad") || lower.includes("recibo de luz") || /\bluz\b/.test(lower)) return "cfe";
@@ -133,6 +143,10 @@ export function getBrandAccent(brand: BrandKey): string {
     case "transit": return "#F97316";
     case "gym": return "#F59E0B";
     case "pets": return "#FB7185";
+    case "cinema": return "#2563EB";
+    case "ticketmaster": return "#026CDF";
+    case "walmart": return "#0071CE";
+    case "costco": return "#E31837";
     case "generic": return "#34D399";
   }
 }
@@ -551,6 +565,53 @@ function BrandMark({ brand, active }: { brand: BrandKey; active: boolean }) {
           <circle cx="24" cy="13" r="2.7" fill="#FFF" />
           <circle cx="28" cy="17.5" r="2.6" fill="#FFF" />
           <path d="M14.5 26.5c0-3.8 2.8-6.5 5.8-6.5s5.8 2.7 5.8 6.5c0 2-1.8 3.2-3.7 2.8-1.4-.3-2.8-.3-4.2 0-1.9.4-3.7-.8-3.7-2.8z" fill="#FFF" />
+        </svg>
+      );
+
+    case "cinema":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="cn-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0F2A75" />
+              <stop offset="100%" stopColor="#2563EB" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#cn-grad)" />
+          {/* Movie ticket + star */}
+          <path d="M7.5 13.5h25v4.2a2.5 2.5 0 0 0 0 4.6v4.2h-25v-4.2a2.5 2.5 0 0 0 0-4.6z" fill="#FACC15" />
+          <polygon points="20,15.5 21.4,18.6 24.8,18.9 22.2,21.1 23,24.4 20,22.6 17,24.4 17.8,21.1 15.2,18.9 18.6,18.6" fill="#0F2A75" />
+        </svg>
+      );
+
+    case "ticketmaster":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <rect width="40" height="40" fill="#026CDF" />
+          <text x="11" y="29" fill="#FFF" fontSize="24" fontWeight="900" fontStyle="italic" fontFamily="system-ui, sans-serif">t</text>
+          <circle cx="29" cy="12" r="3" fill="#93C5FD" />
+        </svg>
+      );
+
+    case "walmart":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <rect width="40" height="40" fill="#0071CE" />
+          <g transform="translate(20 20)" stroke="#FFC220" strokeWidth="3.2" strokeLinecap="round">
+            {[0, 60, 120, 180, 240, 300].map((angle) => (
+              <line key={angle} transform={`rotate(${angle})`} x1="0" y1="-5.5" x2="0" y2="-11.5" />
+            ))}
+          </g>
+        </svg>
+      );
+
+    case "costco":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <rect width="40" height="40" fill="#111827" />
+          <rect y="27" width="40" height="3.2" fill="#005DAA" />
+          <rect y="31.5" width="40" height="2.2" fill="#E31837" />
+          <text x="4.5" y="22.5" fill="#E31837" fontSize="9.2" fontWeight="900" fontStyle="italic" fontFamily="system-ui, sans-serif">COSTCO</text>
         </svg>
       );
 

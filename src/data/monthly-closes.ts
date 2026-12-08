@@ -9,6 +9,7 @@ import {
   reserveIdempotency,
   withSerializableRetry,
 } from "@/data/idempotency";
+import { autoClassifyPurchase } from "@/lib/auto-classifier";
 import { civilDateAtNoon, civilDateToDatabase } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { buildBasicOperation, type BasicOperationType } from "@/lib/financial-operation";
@@ -179,6 +180,11 @@ export async function importCsvOperationsBatch(
       if (reservation.reused) return completedCount(reservation.response);
 
       const [account] = await requireActiveAccounts(tx, userId, [accountId]);
+      const settings = await tx.userSettings.findUnique({
+        where: { userId },
+        select: { antExpenseThresholdMinor: true },
+      });
+      const threshold = settings?.antExpenseThresholdMinor ?? 15000n;
 
       let createdCount = 0;
       for (const row of rows) {
@@ -190,6 +196,52 @@ export async function importCsvOperationsBatch(
           accountId: account.id,
           accountType: account.type,
         });
+
+        let purchaseDetailData:
+          | {
+              create: {
+                financingMode: "CASH" | "DEBIT" | "CREDIT_SINGLE_PAYMENT";
+                categoryId: string;
+                merchantId: string;
+                necessity: "NEED" | "WANT" | "SAVING_INVESTMENT";
+                recurrence: "ONE_TIME" | "RECURRING";
+                isAntExpenseCandidate: boolean;
+                antExpenseReason: string | null;
+                classificationPending: boolean;
+              };
+            }
+          | undefined;
+
+        if (built.purchase) {
+          const classified = autoClassifyPurchase(built.concept, built.amountMinor, threshold);
+          const [category, merchant] = await Promise.all([
+            tx.category.upsert({
+              where: { userId_slug: { userId, slug: classified.categorySlug } },
+              create: { userId, name: classified.categoryName, slug: classified.categorySlug, isSystem: true },
+              update: {},
+              select: { id: true },
+            }),
+            tx.merchant.upsert({
+              where: { userId_normalizedName: { userId, normalizedName: classified.merchantNormalized } },
+              create: { userId, name: classified.merchantName, normalizedName: classified.merchantNormalized },
+              update: {},
+              select: { id: true },
+            }),
+          ]);
+
+          purchaseDetailData = {
+            create: {
+              financingMode: built.purchase.financingMode,
+              categoryId: category.id,
+              merchantId: merchant.id,
+              necessity: classified.necessity,
+              recurrence: classified.recurrence,
+              isAntExpenseCandidate: classified.isAntExpenseCandidate,
+              antExpenseReason: classified.antExpenseReason,
+              classificationPending: false,
+            },
+          };
+        }
 
         const occurredAt = civilDateAtNoon(built.civilDate);
         const created = await tx.financialOperation.create({
@@ -209,9 +261,7 @@ export async function importCsvOperationsBatch(
                 amountMinor: built.movement.amountMinor,
               }],
             },
-            purchaseDetail: built.purchase
-              ? { create: { financingMode: built.purchase.financingMode } }
-              : undefined,
+            purchaseDetail: purchaseDetailData,
           },
         });
 

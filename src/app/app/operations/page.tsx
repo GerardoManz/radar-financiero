@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AppShell } from "@/components/app-shell";
-import { FadeInUp, RadarEmblem, StaggerGrid, StaggerItem } from "@/components/motion-primitives";
+import { FadeInUp, RadarEmblem } from "@/components/motion-primitives";
 import { product } from "@/config/product";
 import { listFinancialAccounts } from "@/data/financial-accounts";
 import { listRecentOperations, listUserInstallmentPlans } from "@/data/financial-operations";
@@ -15,11 +15,12 @@ import { requireCurrentUser } from "@/data/session";
 import { SignOutButton } from "../sign-out-button";
 import { MsiPlansPanel } from "./msi-plans-panel";
 import { OperationCaptureTabs } from "./operation-capture-tabs";
-import { OperationRow } from "./operation-row";
+import { OperationsExplorer } from "./operations-explorer";
 
 type OperationsSearchParams = Promise<{
   presetConcept?: string | string[];
   presetAmount?: string | string[];
+  tab?: string | string[];
 }>;
 
 function firstParam(value: string | string[] | undefined): string | undefined {
@@ -55,61 +56,68 @@ async function OperationsContent({ searchParams }: { searchParams: OperationsSea
   const presetAmount = rawPresetAmount && /^\d+(?:\.\d{1,2})?$/.test(rawPresetAmount)
     ? rawPresetAmount
     : undefined;
+  const requestedTab = firstParam(resolvedSearchParams.tab);
+  const initialTab =
+    requestedTab === "ticket" ||
+    requestedTab === "msi" ||
+    requestedTab === "transfer" ||
+    requestedTab === "payment" ||
+    requestedTab === "csv"
+      ? requestedTab
+      : "basic";
+
+  const rowRequestIds: Record<string, { reverse: string; replace: string; refund: string; split: string }> = {};
+  for (const op of operations) {
+    rowRequestIds[op.id] = {
+      reverse: randomUUID(),
+      replace: randomUUID(),
+      refund: randomUUID(),
+      split: randomUUID(),
+    };
+  }
 
   return (
     <AppShell
       title="Operaciones"
-      subtitle="Consumo, flujo, MSI y trazabilidad"
+      subtitle="Tickets OCR · MSI · Devoluciones · Filtros"
       headerRight={<SignOutButton />}
     >
-      <section className="py-7 sm:py-8">
-        {operations.length === 0 ? (
+      <section className="py-6 sm:py-7">
+        {accounts.length === 0 ? (
           <FadeInUp>
-            <div className="rounded-3xl border border-dashed border-white/15 bg-white/[0.03] p-6 text-center text-sm text-zinc-400">
-              No hay operaciones personales todavía. Usa los atajos rápidos o registra tu primer movimiento abajo.
+            <div className="mb-5 rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] p-4 text-sm text-amber-100">
+              Primero <Link href="/app/accounts" className="font-semibold underline underline-offset-4">crea una cuenta</Link> para registrar operaciones o escanear tickets.
             </div>
           </FadeInUp>
-        ) : (
-          <StaggerGrid className="space-y-2.5">
-            {operations.map((operation) => (
-              <StaggerItem key={operation.id}>
-                <OperationRow
-                  operation={operation}
-                  accounts={accountOptions}
-                  defaultDate={operation.civilDate}
-                  reverseRequestId={randomUUID()}
-                  replaceRequestId={randomUUID()}
-                />
-              </StaggerItem>
-            ))}
-          </StaggerGrid>
-        )}
+        ) : null}
+
+        <OperationCaptureTabs
+          defaultDate={defaultDate}
+          basicRequestId={randomUUID()}
+          ticketRequestId={randomUUID()}
+          msiRequestId={randomUUID()}
+          transferRequestId={randomUUID()}
+          paymentRequestId={randomUUID()}
+          csvRequestId={randomUUID()}
+          accounts={accountOptions}
+          nonCreditAccounts={nonCreditAccounts}
+          creditAccounts={creditAccounts}
+          existingFingerprints={existingFingerprints}
+          presetConcept={presetConcept}
+          presetAmount={presetAmount}
+          initialTab={initialTab}
+        />
+      </section>
+
+      <section className="pb-8 pt-2">
+        <OperationsExplorer
+          operations={operations}
+          accounts={accountOptions}
+          rowRequestIds={rowRequestIds}
+        />
 
         <MsiPlansPanel plans={msiPlans} />
       </section>
-
-      {accounts.length === 0 ? (
-        <FadeInUp>
-          <div className="mb-5 rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] p-4 text-sm text-amber-100">
-            Primero <Link href="/app/accounts" className="font-semibold underline underline-offset-4">crea una cuenta</Link> para registrar operaciones.
-          </div>
-        </FadeInUp>
-      ) : null}
-
-      <OperationCaptureTabs
-        defaultDate={defaultDate}
-        basicRequestId={randomUUID()}
-        msiRequestId={randomUUID()}
-        transferRequestId={randomUUID()}
-        paymentRequestId={randomUUID()}
-        csvRequestId={randomUUID()}
-        accounts={accountOptions}
-        nonCreditAccounts={nonCreditAccounts}
-        creditAccounts={creditAccounts}
-        existingFingerprints={existingFingerprints}
-        presetConcept={presetConcept}
-        presetAmount={presetAmount}
-      />
     </AppShell>
   );
 }
