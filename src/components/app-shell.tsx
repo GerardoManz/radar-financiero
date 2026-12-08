@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Landmark, LayoutDashboard, Radar, ReceiptText } from "lucide-react";
+import { BarChart3, Landmark, LayoutDashboard, Radar, ReceiptText, Settings } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -78,6 +78,19 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
             </nav>
 
             <PrivacyModeToggle />
+            <Link
+              href="/app/settings"
+              aria-label="Ajustes y seguridad"
+              title="Ajustes y seguridad"
+              aria-current={pathname.startsWith("/app/settings") ? "page" : undefined}
+              className={`grid size-10 place-items-center rounded-xl border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
+                pathname.startsWith("/app/settings")
+                  ? "border-emerald-400/45 bg-emerald-400/20 text-emerald-200"
+                  : "border-white/10 bg-white/[0.04] text-zinc-300 hover:border-white/25 hover:text-white"
+              }`}
+            >
+              <Settings aria-hidden="true" className="size-4" />
+            </Link>
             {headerRight}
           </div>
         </header>
