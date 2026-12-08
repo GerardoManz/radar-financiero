@@ -6,7 +6,7 @@ export type SubscriptionFrequencyKind = (typeof SUBSCRIPTION_FREQUENCIES)[number
 export const SUBSCRIPTION_STATUSES = ["ACTIVE", "PAUSED", "CANCELED"] as const;
 export type SubscriptionStatusKind = (typeof SUBSCRIPTION_STATUSES)[number];
 
-export const SUBSCRIPTION_PILLARS = ["music", "streaming", "ai", "other"] as const;
+export const SUBSCRIPTION_PILLARS = ["music", "streaming", "ai", "essentials", "other"] as const;
 export type SubscriptionPillar = (typeof SUBSCRIPTION_PILLARS)[number];
 
 export class SubscriptionRuleError extends Error {}
@@ -15,6 +15,7 @@ const PILLAR_CATEGORY_MAP: Record<SubscriptionPillar, { name: string; slug: stri
   music: { name: "Música", slug: "musica" },
   streaming: { name: "Video", slug: "video" },
   ai: { name: "Software, nube e IA", slug: "software-nube-e-ia" },
+  essentials: { name: "Servicios", slug: "servicios" },
   other: { name: "Entretenimiento", slug: "entretenimiento" },
 };
 

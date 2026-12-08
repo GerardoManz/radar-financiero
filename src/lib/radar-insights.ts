@@ -2,7 +2,7 @@ import Decimal from "decimal.js";
 
 import { formatMxn, minorFromJson, minorToDecimalString, minorToJson, MONEY_ROUNDING, sumMinor } from "@/lib/money";
 
-export const RADAR_CATEGORIES = ["music", "streaming", "ai", "ant"] as const;
+export const RADAR_CATEGORIES = ["music", "streaming", "ai", "ant", "essentials"] as const;
 export type RadarCategoryKey = (typeof RADAR_CATEGORIES)[number];
 
 export type RadarFrequency = "MONTHLY" | "ANNUAL" | "ONE_TIME";
@@ -76,6 +76,15 @@ export const RADAR_CATEGORY_META: Record<RadarCategoryKey, RadarCategoryMeta> = 
     accentBg: "bg-amber-400/12",
     accentBorder: "border-amber-400/30",
   },
+  essentials: {
+    key: "essentials",
+    label: "Servicios y cotidianos",
+    shortLabel: "Cotidianos",
+    tagline: "Gasolina, CFE, despensa, internet, renta y salud",
+    accentText: "text-sky-300",
+    accentBg: "bg-sky-400/12",
+    accentBorder: "border-sky-400/30",
+  },
 };
 
 const MUSIC_KEYWORDS = ["spotify", "apple music", "amazon music", "youtube music", "tidal", "deezer", "musica", "música"];
@@ -117,6 +126,44 @@ const ANT_KEYWORDS = [
   "cajero",
 ];
 
+const ESSENTIALS_KEYWORDS = [
+  "cfe",
+  "electricidad",
+  "recibo de luz",
+  "gasolina",
+  "combustible",
+  "gasolinera",
+  "pemex",
+  "shell",
+  "mobil",
+  "telmex",
+  "totalplay",
+  "izzi",
+  "megacable",
+  "internet",
+  "telefonia",
+  "supermercado",
+  "despensa",
+  "walmart",
+  "chedraui",
+  "soriana",
+  "costco",
+  "renta",
+  "hipoteca",
+  "mantenimiento",
+  "gas lp",
+  "gas natural",
+  "farmacia",
+  "medicamentos",
+  "consulta",
+  "metrobus",
+  "transporte",
+  "gimnasio",
+  "gym",
+  "mascota",
+  "veterinario",
+];
+
 function normalizeText(value: string | null | undefined): string {
   if (!value) return "";
   return value
@@ -138,6 +185,9 @@ export function classifyRadarCategory(input: {
   if (slug === "video") return "streaming";
   if (slug === "software-nube-e-ia") return "ai";
   if (slug === "gastos-hormiga") return "ant";
+  if (["servicios", "transporte", "vivienda", "salud", "alimentos-y-salidas", "cuidado-personal"].includes(slug)) {
+    return "essentials";
+  }
 
   const haystack = [
     slug,
@@ -149,6 +199,9 @@ export function classifyRadarCategory(input: {
   if (MUSIC_KEYWORDS.some((keyword) => haystack.includes(normalizeText(keyword)))) return "music";
   if (STREAMING_KEYWORDS.some((keyword) => haystack.includes(normalizeText(keyword)))) return "streaming";
   if (AI_KEYWORDS.some((keyword) => haystack.includes(normalizeText(keyword))) || /\bia\b/.test(haystack)) return "ai";
+  if (ESSENTIALS_KEYWORDS.some((keyword) => haystack.includes(normalizeText(keyword))) || /\bmetro\b/.test(haystack)) {
+    return "essentials";
+  }
   if (input.isAntExpenseCandidate || ANT_KEYWORDS.some((keyword) => haystack.includes(normalizeText(keyword)))) {
     return "ant";
   }
@@ -239,12 +292,14 @@ export function summarizeRadarSelection(
     streaming: [],
     ai: [],
     ant: [],
+    essentials: [],
   };
   const categoryCounts: Record<RadarCategoryKey, number> = {
     music: 0,
     streaming: 0,
     ai: 0,
     ant: 0,
+    essentials: 0,
   };
 
   let activeCount = 0;
@@ -271,6 +326,7 @@ export function summarizeRadarSelection(
     streaming: buildCategorySummary(sumMinor(categoryTotals.streaming), categoryCounts.streaming, activeMonthlyMinor),
     ai: buildCategorySummary(sumMinor(categoryTotals.ai), categoryCounts.ai, activeMonthlyMinor),
     ant: buildCategorySummary(sumMinor(categoryTotals.ant), categoryCounts.ant, activeMonthlyMinor),
+    essentials: buildCategorySummary(sumMinor(categoryTotals.essentials), categoryCounts.essentials, activeMonthlyMinor),
   };
 
   return {
@@ -606,6 +662,133 @@ export function getInteractiveCatalogPresets(): RadarItemDto[] {
       occurrencesCount: 9,
       accent: "#6366F1",
       tag: "Datos y cajero",
+    }),
+    buildRadarItemDto({
+      id: "preset-ess-gasolina",
+      category: "essentials",
+      name: "Gasolina / Combustible",
+      subtitle: "Carga semanal promedio · Pemex / Mobil / Shell",
+      source: "simulator",
+      frequency: "MONTHLY",
+      amountMinor: 160000n,
+      statusLabel: "Cotidiano fijo",
+      occurrencesCount: 4,
+      accent: "#EF4444",
+      tag: "Transporte",
+    }),
+    buildRadarItemDto({
+      id: "preset-ess-cfe",
+      category: "essentials",
+      name: "CFE (Electricidad)",
+      subtitle: "Prorrateo mensual de recibo bimestral",
+      source: "simulator",
+      frequency: "MONTHLY",
+      amountMinor: 65000n,
+      statusLabel: "Servicio hogar",
+      accent: "#008E5B",
+      tag: "Luz / CFE",
+    }),
+    buildRadarItemDto({
+      id: "preset-ess-internet",
+      category: "essentials",
+      name: "Internet y telefonía (Telmex / Totalplay)",
+      subtitle: "Fibra hogar + plan celular mensual",
+      source: "simulator",
+      frequency: "MONTHLY",
+      amountMinor: 59900n,
+      statusLabel: "Servicio hogar",
+      accent: "#0284C7",
+      tag: "Conectividad",
+    }),
+    buildRadarItemDto({
+      id: "preset-ess-super",
+      category: "essentials",
+      name: "Supermercado y despensa",
+      subtitle: "Compras semanales de despensa y hogar",
+      source: "simulator",
+      frequency: "MONTHLY",
+      amountMinor: 420000n,
+      statusLabel: "Esencial",
+      occurrencesCount: 4,
+      accent: "#16A34A",
+      tag: "Alimentos",
+    }),
+    buildRadarItemDto({
+      id: "preset-ess-water-gas",
+      category: "essentials",
+      name: "Agua y Gas LP / Natural",
+      subtitle: "Servicios básicos de hogar mensuales",
+      source: "simulator",
+      frequency: "MONTHLY",
+      amountMinor: 48000n,
+      statusLabel: "Servicio hogar",
+      accent: "#06B6D4",
+      tag: "Hogar",
+    }),
+    buildRadarItemDto({
+      id: "preset-ess-pharmacy",
+      category: "essentials",
+      name: "Farmacia y salud",
+      subtitle: "Medicamentos y consultas cotidianas",
+      source: "simulator",
+      frequency: "MONTHLY",
+      amountMinor: 45000n,
+      statusLabel: "Salud",
+      activeByDefault: false,
+      accent: "#10B981",
+      tag: "Bienestar",
+    }),
+    buildRadarItemDto({
+      id: "preset-ess-housing",
+      category: "essentials",
+      name: "Renta / Mantenimiento",
+      subtitle: "Pago mensual de vivienda o condominio",
+      source: "simulator",
+      frequency: "MONTHLY",
+      amountMinor: 850000n,
+      statusLabel: "Vivienda",
+      activeByDefault: false,
+      accent: "#6366F1",
+      tag: "Hogar",
+    }),
+    buildRadarItemDto({
+      id: "preset-ess-transit",
+      category: "essentials",
+      name: "Transporte público / Casetas",
+      subtitle: "Metro, Metrobús, autobús o peaje",
+      source: "simulator",
+      frequency: "MONTHLY",
+      amountMinor: 42000n,
+      statusLabel: "Movilidad",
+      activeByDefault: false,
+      accent: "#F97316",
+      tag: "Traslado",
+    }),
+    buildRadarItemDto({
+      id: "preset-ess-gym",
+      category: "essentials",
+      name: "Gimnasio / Deporte",
+      subtitle: "Mensualidad fitness o club deportivo",
+      source: "simulator",
+      frequency: "MONTHLY",
+      amountMinor: 55900n,
+      statusLabel: "Salud",
+      activeByDefault: false,
+      accent: "#F59E0B",
+      tag: "Bienestar",
+    }),
+    buildRadarItemDto({
+      id: "preset-ess-pets",
+      category: "essentials",
+      name: "Mascotas y veterinario",
+      subtitle: "Croquetas, estética y cuidado mensual",
+      source: "simulator",
+      frequency: "MONTHLY",
+      amountMinor: 65000n,
+      statusLabel: "Hogar",
+      activeByDefault: false,
+      accent: "#FB7185",
+      tag: "Mascotas",
     }),
   ];
 }

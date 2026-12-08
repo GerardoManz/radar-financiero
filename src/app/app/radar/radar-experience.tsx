@@ -7,6 +7,7 @@ import {
   Coffee,
   Film,
   Flame,
+  Fuel,
   Gauge,
   Minus,
   Music2,
@@ -261,9 +262,9 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
         </div>
       </FadeInUp>
 
-      {/* 4 Category Distribution Tiles */}
+      {/* 5 Category Distribution Tiles */}
       <FadeInUp delay={0.1}>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {RADAR_CATEGORIES.map((categoryKey) => {
             const meta = RADAR_CATEGORY_META[categoryKey];
             const stats = summary.byCategory[categoryKey];
@@ -275,7 +276,9 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
                   ? "#fb7185"
                   : categoryKey === "ai"
                     ? "#a78bfa"
-                    : "#fbbf24";
+                    : categoryKey === "essentials"
+                      ? "#38bdf8"
+                      : "#fbbf24";
 
             return (
               <motion.button
@@ -852,6 +855,17 @@ function CategoryIcon({
         <Sparkles aria-hidden="true" className="size-4" />
         <NeuralPulseDot active={active} color={color} />
       </span>
+    );
+  }
+  if (category === "essentials") {
+    return (
+      <motion.span
+        animate={active ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+        transition={active ? { duration: 2.5, repeat: Infinity, ease: "easeInOut" } : undefined}
+        style={{ color: active ? color : "#71717a" }}
+      >
+        <Fuel aria-hidden="true" className="size-5" />
+      </motion.span>
     );
   }
   return (

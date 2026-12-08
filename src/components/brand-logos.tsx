@@ -27,6 +27,16 @@ export type BrandKey =
   | "parking"
   | "topup"
   | "fees"
+  | "cfe"
+  | "gasolina"
+  | "internet"
+  | "supermarket"
+  | "housing"
+  | "water-gas"
+  | "pharmacy"
+  | "transit"
+  | "gym"
+  | "pets"
   | "generic";
 
 export function detectBrandKey(name: string, category?: string): BrandKey {
@@ -35,21 +45,38 @@ export function detectBrandKey(name: string, category?: string): BrandKey {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
+  // Music
   if (lower.includes("spotify")) return "spotify";
   if (lower.includes("apple music")) return "apple-music";
   if (lower.includes("youtube")) return "youtube-music";
   if (lower.includes("amazon music")) return "amazon-music";
+
+  // Streaming
   if (lower.includes("netflix")) return "netflix";
   if (lower.includes("prime")) return "prime-video";
   if (lower.includes("disney")) return "disney";
   if (/\bmax\b/.test(lower) || lower.includes("hbo")) return "max";
   if (lower.includes("crunchyroll")) return "crunchyroll";
   if (lower.includes("paramount")) return "paramount";
+
+  // AI & Cloud
   if (lower.includes("chatgpt") || lower.includes("openai")) return "chatgpt";
   if (lower.includes("claude") || lower.includes("anthropic")) return "claude";
   if (lower.includes("google") || lower.includes("gemini")) return "google-one";
   if (lower.includes("copilot") || lower.includes("github")) return "copilot";
   if (lower.includes("icloud")) return "icloud";
+
+  // Everyday household & services (MX)
+  if (/\bcfe\b/.test(lower) || lower.includes("electricidad") || lower.includes("recibo de luz") || /\bluz\b/.test(lower)) return "cfe";
+  if (lower.includes("gasolina") || lower.includes("combustible") || lower.includes("pemex") || lower.includes("shell") || lower.includes("mobil") || lower.includes("gasolinera")) return "gasolina";
+  if (lower.includes("internet") || lower.includes("telmex") || lower.includes("totalplay") || lower.includes("izzi") || lower.includes("megacable") || lower.includes("telefonia") || lower.includes("wifi")) return "internet";
+  if (lower.includes("supermercado") || lower.includes("despensa") || lower.includes("walmart") || lower.includes("chedraui") || lower.includes("soriana") || lower.includes("costco") || lower.includes("heb") || lower.includes("bodega")) return "supermarket";
+  if (lower.includes("renta") || lower.includes("hipoteca") || lower.includes("vivienda") || lower.includes("mantenimiento") || lower.includes("departamento")) return "housing";
+  if (lower.includes("agua y gas") || lower.includes("gas lp") || lower.includes("gas natural") || lower.includes("recibo de agua") || lower.includes("sacmex")) return "water-gas";
+  if (lower.includes("farmacia") || lower.includes("salud") || lower.includes("medicamento") || lower.includes("doctor") || lower.includes("medico") || lower.includes("consulta") || lower.includes("similares")) return "pharmacy";
+  if (lower.includes("transporte") || lower.includes("metro") || lower.includes("metrobus") || lower.includes("camion") || lower.includes("autobus") || lower.includes("caseta")) return "transit";
+  if (lower.includes("gimnasio") || lower.includes("gym") || lower.includes("smart fit") || lower.includes("deporte")) return "gym";
+  if (lower.includes("mascota") || lower.includes("veterinario") || lower.includes("croquetas") || lower.includes("perro") || lower.includes("gato")) return "pets";
 
   // Everyday Mexican ant-expenses
   if (lower.includes("oxxo") || lower.includes("7-eleven") || lower.includes("seven") || lower.includes("tiendita") || lower.includes("snack") || lower.includes("botana")) return "oxxo";
@@ -58,7 +85,7 @@ export function detectBrandKey(name: string, category?: string): BrandKey {
   if (lower.includes("refresco") || lower.includes("agua") || lower.includes("bebida") || lower.includes("coca") || lower.includes("jugo")) return "beverage";
   if (lower.includes("uber eats") || lower.includes("rappi") || lower.includes("didi food") || lower.includes("delivery") || lower.includes("envio")) return "delivery";
   if (lower.includes("uber") || lower.includes("didi") || lower.includes("taxi") || lower.includes("viaje")) return "rideshare";
-  if (lower.includes("estacionamiento") || lower.includes("parquimetro") || lower.includes("caseta") || lower.includes("viene")) return "parking";
+  if (lower.includes("estacionamiento") || lower.includes("parquimetro") || lower.includes("viene")) return "parking";
   if (lower.includes("recarga") || lower.includes("telcel") || lower.includes("datos") || lower.includes("saldo")) return "topup";
   if (lower.includes("comision") || lower.includes("cajero") || lower.includes("propina")) return "fees";
 
@@ -66,6 +93,7 @@ export function detectBrandKey(name: string, category?: string): BrandKey {
   if (category === "streaming") return "netflix";
   if (category === "ai") return "chatgpt";
   if (category === "ant") return "coffee";
+  if (category === "essentials") return "cfe";
   return "generic";
 }
 
@@ -95,6 +123,16 @@ export function getBrandAccent(brand: BrandKey): string {
     case "parking": return "#2563EB";
     case "topup": return "#6366F1";
     case "fees": return "#EAB308";
+    case "cfe": return "#008E5B";
+    case "gasolina": return "#EF4444";
+    case "internet": return "#0284C7";
+    case "supermarket": return "#16A34A";
+    case "housing": return "#6366F1";
+    case "water-gas": return "#06B6D4";
+    case "pharmacy": return "#10B981";
+    case "transit": return "#F97316";
+    case "gym": return "#F59E0B";
+    case "pets": return "#FB7185";
     case "generic": return "#34D399";
   }
 }
@@ -350,6 +388,172 @@ function BrandMark({ brand, active }: { brand: BrandKey; active: boolean }) {
         </svg>
       );
 
+    // --- Everyday Mexican Household & Essential Logos ---
+    case "cfe":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="cfe-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#009E60" />
+              <stop offset="100%" stopColor="#006642" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#cfe-grad)" />
+          <polygon points="29,6 22,17 26.5,17 21.5,27 32,14.5 27,14.5" fill="#FDE047" opacity="0.92" />
+          <text x="5.5" y="30" fill="#FFF" fontSize="12.5" fontWeight="900" letterSpacing="0.3" fontFamily="system-ui, sans-serif">CFE</text>
+        </svg>
+      );
+
+    case "gasolina":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="gas-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#DC2626" />
+              <stop offset="100%" stopColor="#991B1B" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#gas-grad)" />
+          {/* Fuel pump */}
+          <rect x="9" y="10" width="14" height="21" rx="2.5" fill="#FFF" />
+          <rect x="11.5" y="12.5" width="9" height="6" rx="1.2" fill="#16A34A" />
+          <path d="M23 15h3.5a2 2 0 0 1 2 2v8a2 2 0 0 0 4 0v-6.5l-2.5-3" stroke="#FDE047" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <rect x="7.5" y="30" width="17" height="2.8" rx="1" fill="#FDE047" />
+        </svg>
+      );
+
+    case "internet":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="net-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0284C7" />
+              <stop offset="100%" stopColor="#1E3A8A" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#net-grad)" />
+          <path d="M8.5 17a16.5 16.5 0 0 1 23 0" stroke="#BAE6FD" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+          <path d="M13 21.8a10 10 0 0 1 14 0" stroke="#FFF" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+          <circle cx="20" cy="27.5" r="2.8" fill="#38BDF8" />
+        </svg>
+      );
+
+    case "supermarket":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="sup-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#16A34A" />
+              <stop offset="100%" stopColor="#15803D" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#sup-grad)" />
+          <path d="M8 11h4l3 14h13.5l3-10H13" stroke="#FFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <circle cx="16.5" cy="29.5" r="2.2" fill="#FDE047" />
+          <circle cx="26.5" cy="29.5" r="2.2" fill="#FDE047" />
+        </svg>
+      );
+
+    case "housing":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="hs-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#4F46E5" />
+              <stop offset="100%" stopColor="#312E81" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#hs-grad)" />
+          <path d="M8 20.5L20 10l12 10.5" stroke="#FFF" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <path d="M12.5 19v11.5h15V19" stroke="#E0E7FF" strokeWidth="2.4" strokeLinejoin="round" fill="none" />
+          <rect x="17.5" y="23.5" width="5" height="7" rx="1" fill="#A5B4FC" />
+        </svg>
+      );
+
+    case "water-gas":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="wg-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0891B2" />
+              <stop offset="100%" stopColor="#0E7490" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#wg-grad)" />
+          <path d="M15.5 10.5C15.5 10.5 9.5 18.5 9.5 23a6 6 0 0 0 12 0c0-4.5-6-12.5-6-12.5z" fill="#BAE6FD" />
+          <path d="M26.5 14.5c2 3.2 4.5 6 4.5 9.5a4.8 4.8 0 0 1-9.6 0c0-2.5 1.8-5.2 5.1-9.5z" fill="#FDBA74" />
+        </svg>
+      );
+
+    case "pharmacy":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="ph-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#059669" />
+              <stop offset="100%" stopColor="#047857" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#ph-grad)" />
+          <rect x="16.5" y="9.5" width="7" height="21" rx="2" fill="#FFF" />
+          <rect x="9.5" y="16.5" width="21" height="7" rx="2" fill="#FFF" />
+        </svg>
+      );
+
+    case "transit":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="tr-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#EA580C" />
+              <stop offset="100%" stopColor="#C2410C" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#tr-grad)" />
+          <rect x="11" y="9" width="18" height="19" rx="4" fill="#FFF" />
+          <rect x="13.5" y="12.5" width="13" height="7.5" rx="1.5" fill="#1E293B" />
+          <circle cx="15" cy="24" r="1.6" fill="#EA580C" />
+          <circle cx="25" cy="24" r="1.6" fill="#EA580C" />
+          <path d="M14 28l-2 4M26 28l2 4" stroke="#FED7AA" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+
+    case "gym":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="gm-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#18181B" />
+              <stop offset="100%" stopColor="#B45309" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#gm-grad)" />
+          <rect x="7" y="15" width="3.5" height="10" rx="1.5" fill="#FBBF24" />
+          <rect x="11.5" y="12.5" width="3.5" height="15" rx="1.5" fill="#FFF" />
+          <rect x="15" y="18.2" width="10" height="3.6" fill="#FBBF24" />
+          <rect x="25" y="12.5" width="3.5" height="15" rx="1.5" fill="#FFF" />
+          <rect x="29.5" y="15" width="3.5" height="10" rx="1.5" fill="#FBBF24" />
+        </svg>
+      );
+
+    case "pets":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="pt-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#E11D48" />
+              <stop offset="100%" stopColor="#FB7185" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#pt-grad)" />
+          <circle cx="13" cy="16" r="2.7" fill="#FFF" />
+          <circle cx="18" cy="12.5" r="2.7" fill="#FFF" />
+          <circle cx="24" cy="13" r="2.7" fill="#FFF" />
+          <circle cx="28" cy="17.5" r="2.6" fill="#FFF" />
+          <path d="M14.5 26.5c0-3.8 2.8-6.5 5.8-6.5s5.8 2.7 5.8 6.5c0 2-1.8 3.2-3.7 2.8-1.4-.3-2.8-.3-4.2 0-1.9.4-3.7-.8-3.7-2.8z" fill="#FFF" />
+        </svg>
+      );
+
     // --- Everyday Mexican Ant-Expense Logos ---
     case "oxxo":
       return (
@@ -378,7 +582,6 @@ function BrandMark({ brand, active }: { brand: BrandKey; active: boolean }) {
             </linearGradient>
           </defs>
           <rect width="40" height="40" fill="url(#cf-grad)" />
-          {/* Animated steam wisps */}
           <motion.path
             animate={active ? { y: [0, -2.5, 0], opacity: [0.45, 1, 0.45] } : { opacity: 0.35 }}
             transition={{ duration: 1.9, repeat: Infinity, ease: "easeInOut" }}
@@ -388,7 +591,6 @@ function BrandMark({ brand, active }: { brand: BrandKey; active: boolean }) {
             strokeLinecap="round"
             fill="none"
           />
-          {/* Takeaway coffee cup lid + body + green/kraft sleeve */}
           <path d="M11.5 14.5h17l-1 2.5h-15z" fill="#FEF3C7" />
           <path d="M13 17h14l-1.8 15.5a2 2 0 0 1-2 1.8h-6.4a2 2 0 0 1-2-1.8z" fill="#FFFBEB" />
           <path d="M13.6 21.5h12.8l-.6 5.5H14.2z" fill="#059669" />
@@ -406,14 +608,11 @@ function BrandMark({ brand, active }: { brand: BrandKey; active: boolean }) {
             </linearGradient>
           </defs>
           <rect width="40" height="40" fill="url(#tc-grad)" />
-          {/* Fresh toppings peeking above tortilla */}
           <circle cx="14.5" cy="18.5" r="3" fill="#22C55E" />
           <circle cx="20" cy="16.5" r="3.2" fill="#EF4444" />
           <circle cx="25.5" cy="18.5" r="3" fill="#4ADE80" />
-          {/* Golden folded tortilla */}
           <path d="M8 26.5c0-7.2 5.4-11.5 12-11.5s12 4.3 12 11.5c0 1.4-1.1 2.5-2.5 2.5h-19C9.1 29 8 27.9 8 26.5z" fill="#FDE047" />
           <path d="M11 26c1-4.8 4.6-7.5 9-7.5s8 2.7 9 7.5" stroke="#CA8A04" strokeWidth="1.4" strokeDasharray="2 3" fill="none" />
-          {/* Lime wedge sparkle */}
           <circle cx="29.5" cy="12" r="3.2" fill="#84CC16" stroke="#ECFCCB" strokeWidth="1.2" />
         </svg>
       );
@@ -428,11 +627,9 @@ function BrandMark({ brand, active }: { brand: BrandKey; active: boolean }) {
             </linearGradient>
           </defs>
           <rect width="40" height="40" fill="url(#bv-grad)" />
-          {/* Chilled bottle */}
           <rect x="17" y="7.5" width="6" height="3.2" rx="1" fill="#E0F2FE" />
           <path d="M17.5 11h5l2.5 5v14a2.5 2.5 0 0 1-2.5 2.5h-5A2.5 2.5 0 0 1 15 30V16z" fill="#F0F9FF" />
           <rect x="15" y="19.5" width="10" height="5.5" fill="#0284C7" />
-          {/* Animated fizzy bubbles */}
           <motion.circle
             animate={active ? { y: [0, -3, 0], opacity: [0.5, 1, 0.5] } : { opacity: 0.4 }}
             transition={{ duration: 1.7, repeat: Infinity, ease: "easeInOut" }}
@@ -462,9 +659,7 @@ function BrandMark({ brand, active }: { brand: BrandKey; active: boolean }) {
             </linearGradient>
           </defs>
           <rect width="40" height="40" fill="url(#dl-grad)" />
-          {/* Motion streaks */}
           <path d="M6.5 18h4M5.5 22.5h5M7.5 27h3" stroke="#A7F3D0" strokeWidth="1.8" strokeLinecap="round" />
-          {/* Delivery thermal bag */}
           <rect x="13" y="13.5" width="18" height="17" rx="3.5" fill="#FFF" />
           <path d="M17.5 13.5v-2.2a4.5 4.5 0 0 1 9 0v2.2" stroke="#FFF" strokeWidth="2.3" fill="none" />
           <path d="M18.5 22l2.3 2.3 4.8-4.8" stroke="#059669" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
@@ -481,7 +676,6 @@ function BrandMark({ brand, active }: { brand: BrandKey; active: boolean }) {
             </linearGradient>
           </defs>
           <rect width="40" height="40" fill="url(#rs-grad)" />
-          {/* Sleek car silhouette + route pin */}
           <path d="M10 23.5l2.5-6.2A3 3 0 0 1 15.3 15.5h9.4a3 3 0 0 1 2.8 1.8l2.5 6.2v4a1.5 1.5 0 0 1-1.5 1.5h-1.5a1.5 1.5 0 0 1-1.5-1.5V26h-11v1.5A1.5 1.5 0 0 1 13 29h-1.5A1.5 1.5 0 0 1 10 27.5z" fill="#F0FDFA" />
           <circle cx="14.2" cy="22.5" r="1.6" fill="#0F766E" />
           <circle cx="25.8" cy="22.5" r="1.6" fill="#0F766E" />

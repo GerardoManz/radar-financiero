@@ -8,10 +8,12 @@ import { FormEvent, useMemo, useState } from "react";
 import { parseQuickExpenseText } from "@/lib/quick-capture";
 
 const EXAMPLES = [
+  "Gasolina 850",
+  "CFE 650",
+  "Supermercado 1200",
   "Café OXXO 75",
+  "Tacos 85",
   "Spotify 129",
-  "Uber 145.50",
-  "ChatGPT Plus 399",
 ];
 
 export function QuickCaptureFab() {

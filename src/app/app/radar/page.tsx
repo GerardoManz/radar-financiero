@@ -34,8 +34,8 @@ async function RadarContent() {
 
   return (
     <AppShell
-      title="Radar de Suscripciones y Fugas"
-      subtitle="Música · Streaming · IA · Gastos hormiga"
+      title="Radar de Gastos y Suscripciones"
+      subtitle="Música · Streaming · IA · Hormiga · Cotidianos"
       headerRight={<SignOutButton />}
     >
       <div className="space-y-6 pt-6 sm:pt-8">

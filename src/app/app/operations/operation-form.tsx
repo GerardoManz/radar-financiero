@@ -12,16 +12,17 @@ import { createOperationAction } from "./actions";
 type AccountOption = { id: string; name: string; type: string; lastFour: string | null };
 
 const QUICK_PRESETS = [
+  { label: "Gasolina", amount: "850.00", category: "essentials" },
+  { label: "CFE (Luz)", amount: "650.00", category: "essentials" },
+  { label: "Supermercado", amount: "1200.00", category: "essentials" },
+  { label: "Internet", amount: "599.00", category: "essentials" },
+  { label: "Farmacia", amount: "320.00", category: "essentials" },
   { label: "Spotify", amount: "129.00", category: "music" },
   { label: "Netflix", amount: "249.00", category: "streaming" },
-  { label: "Disney+", amount: "219.00", category: "streaming" },
   { label: "ChatGPT Plus", amount: "399.00", category: "ai" },
-  { label: "Claude Pro", amount: "399.00", category: "ai" },
   { label: "Café diario", amount: "75.00", category: "ant" },
   { label: "OXXO", amount: "58.00", category: "ant" },
   { label: "Tacos / Antojos", amount: "85.00", category: "ant" },
-  { label: "Refresco / Agua", amount: "26.00", category: "ant" },
-  { label: "Uber corto", amount: "95.00", category: "ant" },
 ] as const;
 
 export function OperationForm({
@@ -70,7 +71,7 @@ export function OperationForm({
 
       {type === "PURCHASE" ? (
         <div className="mt-4">
-          <p className="text-xs text-zinc-400">Atajos rápidos (música, streaming, IA y hormiga):</p>
+          <p className="text-xs text-zinc-400">Atajos rápidos (cotidianos, servicios, plataformas y hormiga):</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {QUICK_PRESETS.map(({ label, amount: presetValue, category }) => (
               <motion.button

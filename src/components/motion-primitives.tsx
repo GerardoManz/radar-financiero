@@ -133,18 +133,19 @@ export function SpotlightCard({
 }
 
 const RADAR_BLIPS = [
-  { name: "Spotify", category: "music", x: "20%", y: "24%", delay: 0.2 },
-  { name: "Netflix", category: "streaming", x: "78%", y: "22%", delay: 0.9 },
-  { name: "ChatGPT", category: "ai", x: "80%", y: "74%", delay: 1.6 },
-  { name: "Claude", category: "ai", x: "50%", y: "14%", delay: 2.2 },
-  { name: "OXXO", category: "ant", x: "18%", y: "72%", delay: 2.9 },
-  { name: "Tacos", category: "ant", x: "52%", y: "84%", delay: 3.5 },
+  { name: "Spotify", category: "music", x: "18%", y: "26%", delay: 0.2 },
+  { name: "Netflix", category: "streaming", x: "80%", y: "22%", delay: 0.8 },
+  { name: "ChatGPT", category: "ai", x: "84%", y: "66%", delay: 1.4 },
+  { name: "CFE", category: "essentials", x: "50%", y: "12%", delay: 2.0 },
+  { name: "Gasolina", category: "essentials", x: "16%", y: "68%", delay: 2.6 },
+  { name: "OXXO", category: "ant", x: "42%", y: "86%", delay: 3.2 },
+  { name: "Tacos", category: "ant", x: "70%", y: "84%", delay: 3.7 },
 ] as const;
 
 export function LiveRadarScanner({
   onSelectCategory,
 }: {
-  onSelectCategory?: (category: "music" | "streaming" | "ai" | "ant") => void;
+  onSelectCategory?: (category: "music" | "streaming" | "ai" | "ant" | "essentials") => void;
 }) {
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[300px] select-none sm:max-w-[330px]">

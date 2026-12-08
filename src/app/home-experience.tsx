@@ -66,7 +66,17 @@ const PILLARS = [
     headline: "Café, OXXO, tacos, refrescos, envíos, Uber y parquímetro",
     detail: "Traduce tus pequeñas fugas cotidianas a costo anual y horas de tu vida con precisión de centavos.",
     sampleMetric: "$2,840.00 / mes",
-    share: 72,
+    share: 62,
+  },
+  {
+    key: "essentials",
+    label: "Cotidianos",
+    color: "#0EA5E9",
+    brands: ["Gasolina", "CFE", "Internet", "Supermercado", "Agua y Gas", "Farmacia", "Renta", "Gimnasio"],
+    headline: "Gasolina, CFE, internet, despensa, agua, gas, farmacia y renta",
+    detail: "Controla tus gastos esenciales del mes junto a tus suscripciones para ver tu oxígeno financiero real.",
+    sampleMetric: "$7,529.00 / mes",
+    share: 82,
   },
 ] as const;
 

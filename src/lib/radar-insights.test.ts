@@ -25,7 +25,11 @@ describe("reglas puras del radar de suscripciones y gastos hormiga", () => {
     expect(classifyRadarCategory({ concept: "Refresco OXXO" })).toBe("ant");
     expect(classifyRadarCategory({ concept: "Viaje corto Uber" })).toBe("ant");
     expect(classifyRadarCategory({ concept: "Parquímetro centro" })).toBe("ant");
-    expect(classifyRadarCategory({ categorySlug: "vivienda", concept: "Renta" })).toBeNull();
+    expect(classifyRadarCategory({ concept: "Recibo CFE bimestral" })).toBe("essentials");
+    expect(classifyRadarCategory({ concept: "Gasolina Pemex" })).toBe("essentials");
+    expect(classifyRadarCategory({ concept: "Internet Totalplay" })).toBe("essentials");
+    expect(classifyRadarCategory({ categorySlug: "vivienda", concept: "Renta" })).toBe("essentials");
+    expect(classifyRadarCategory({ categorySlug: "otros", concept: "Regalo especial" })).toBeNull();
   });
 
   it("prorratea planes anuales a mensual exacto con ROUND_HALF_UP", () => {
@@ -108,5 +112,6 @@ describe("reglas puras del radar de suscripciones y gastos hormiga", () => {
     expect(presets.some((item) => item.category === "streaming")).toBe(true);
     expect(presets.some((item) => item.category === "ai")).toBe(true);
     expect(presets.some((item) => item.category === "ant")).toBe(true);
+    expect(presets.some((item) => item.category === "essentials")).toBe(true);
   });
 });

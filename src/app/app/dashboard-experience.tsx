@@ -27,14 +27,14 @@ type DashboardExperienceProps = {
 };
 
 const FEATURED_BRANDS = [
+  { name: "Gasolina", category: "essentials" },
+  { name: "CFE", category: "essentials" },
+  { name: "Supermercado", category: "essentials" },
   { name: "Spotify", category: "music" },
-  { name: "Apple Music", category: "music" },
   { name: "Netflix", category: "streaming" },
-  { name: "Disney+", category: "streaming" },
   { name: "ChatGPT", category: "ai" },
-  { name: "Claude", category: "ai" },
   { name: "OXXO", category: "ant" },
-  { name: "Café", category: "ant" },
+  { name: "Tacos", category: "ant" },
 ] as const;
 
 export function DashboardExperience({

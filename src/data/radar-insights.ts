@@ -15,6 +15,7 @@ const CATEGORY_ACCENTS: Record<RadarCategoryKey, string> = {
   streaming: "#F43F5E",
   ai: "#8B5CF6",
   ant: "#F59E0B",
+  essentials: "#0EA5E9",
 };
 
 const BRAND_ACCENTS: Array<[string, string]> = [
@@ -33,6 +34,12 @@ const BRAND_ACCENTS: Array<[string, string]> = [
   ["oxxo", "#FB923C"],
   ["cafe", "#F59E0B"],
   ["café", "#F59E0B"],
+  ["cfe", "#008E5B"],
+  ["gasolina", "#EF4444"],
+  ["telmex", "#0284C7"],
+  ["totalplay", "#0284C7"],
+  ["supermercado", "#16A34A"],
+  ["farmacia", "#10B981"],
 ];
 
 function resolveAccent(name: string, category: RadarCategoryKey): string {

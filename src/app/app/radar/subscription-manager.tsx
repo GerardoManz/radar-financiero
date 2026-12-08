@@ -42,6 +42,9 @@ const QUICK_SUBS: ReadonlyArray<{
   { name: "ChatGPT Plus", pillar: "ai", amount: "399.00", accent: "text-emerald-300" },
   { name: "Claude Pro", pillar: "ai", amount: "399.00", accent: "text-orange-300" },
   { name: "Google One AI", pillar: "ai", amount: "395.00", accent: "text-violet-300" },
+  { name: "CFE (Electricidad)", pillar: "essentials", amount: "650.00", accent: "text-emerald-300" },
+  { name: "Internet Telmex", pillar: "essentials", amount: "599.00", accent: "text-sky-300" },
+  { name: "Gimnasio", pillar: "essentials", amount: "559.00", accent: "text-amber-300" },
 ];
 
 export function SubscriptionManager({
@@ -159,6 +162,7 @@ export function SubscriptionManager({
                         <option value="music">Música</option>
                         <option value="streaming">Streaming / Video</option>
                         <option value="ai">IA y Nube</option>
+                        <option value="essentials">Servicios y cotidianos (CFE, Internet, Gym)</option>
                         <option value="other">Otra suscripción</option>
                       </select>
                     </label>
