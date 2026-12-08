@@ -1,6 +1,7 @@
 "use client";
 
 import { CreditCard } from "lucide-react";
+import { motion } from "motion/react";
 import { useActionState } from "react";
 
 import { createCardPaymentAction, initialOperationFormState } from "./actions";
@@ -16,7 +17,7 @@ export function CardPaymentForm({ requestId, defaultDate, sources, cards }: {
   const [state, formAction, isPending] = useActionState(createCardPaymentAction, initialOperationFormState);
   const error = (name: string) => state.errors?.[name]?.[0];
   return (
-    <form action={formAction} className="mt-5 rounded-[2rem] border border-amber-400/15 bg-amber-400/[0.04] p-5 sm:p-7">
+    <form action={formAction} className="rounded-[2rem] border border-amber-400/15 bg-amber-400/[0.04] p-5 sm:p-7">
       <input type="hidden" name="requestId" value={requestId} />
       <div className="flex items-center gap-3">
         <span className="grid size-10 place-items-center rounded-xl bg-amber-400/10 text-amber-300"><CreditCard aria-hidden="true" className="size-5" /></span>
@@ -30,7 +31,7 @@ export function CardPaymentForm({ requestId, defaultDate, sources, cards }: {
         <Field label="Fecha" error={error("civilDate")}><input name="civilDate" type="date" required defaultValue={defaultDate} className={inputClass} /></Field>
       </div>
       {state.message ? <p role="alert" className="mt-5 text-sm text-amber-200">{state.message}</p> : null}
-      <button type="submit" disabled={isPending || sources.length === 0 || cards.length === 0} className="mt-6 min-h-12 w-full rounded-xl bg-amber-300 px-5 text-sm font-semibold text-amber-950 disabled:opacity-50 sm:w-auto">{isPending ? "Pagando…" : "Guardar pago"}</button>
+      <motion.button type="submit" disabled={isPending || sources.length === 0 || cards.length === 0} whileHover={{ scale: isPending || sources.length === 0 || cards.length === 0 ? 1 : 1.015 }} whileTap={{ scale: isPending || sources.length === 0 || cards.length === 0 ? 1 : 0.97 }} className="mt-6 min-h-12 w-full rounded-xl bg-amber-300 px-5 text-sm font-semibold text-amber-950 transition hover:bg-amber-200 disabled:opacity-50 sm:w-auto">{isPending ? "Pagando…" : "Guardar pago"}</motion.button>
     </form>
   );
 }

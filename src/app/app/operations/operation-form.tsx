@@ -1,23 +1,37 @@
 "use client";
 
-import { ArrowDownToLine, ShoppingBag } from "lucide-react";
+import { ArrowDownToLine, Coffee, Film, Music2, ShoppingBag, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
 import { useActionState, useState } from "react";
 
 import { createOperationAction, initialOperationFormState } from "./actions";
 
 type AccountOption = { id: string; name: string; type: string; lastFour: string | null };
 
+const QUICK_PRESETS = [
+  { label: "Spotify", amount: "129.00", icon: Music2, accent: "text-emerald-300" },
+  { label: "Netflix", amount: "249.00", icon: Film, accent: "text-rose-300" },
+  { label: "ChatGPT Plus", amount: "399.00", icon: Sparkles, accent: "text-violet-300" },
+  { label: "Café", amount: "75.00", icon: Coffee, accent: "text-amber-300" },
+] as const;
+
 export function OperationForm({
   requestId,
   defaultDate,
   accounts,
+  presetConcept,
+  presetAmount,
 }: {
   requestId: string;
   defaultDate: string;
   accounts: AccountOption[];
+  presetConcept?: string;
+  presetAmount?: string;
 }) {
   const [state, formAction, isPending] = useActionState(createOperationAction, initialOperationFormState);
-  const [type, setType] = useState("PURCHASE");
+  const [type, setType] = useState<"PURCHASE" | "INCOME">("PURCHASE");
+  const [concept, setConcept] = useState(presetConcept ?? "");
+  const [amount, setAmount] = useState(presetAmount ?? "");
   const fieldError = (name: string) => state.errors?.[name]?.[0];
 
   return (
@@ -27,24 +41,72 @@ export function OperationForm({
       <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">Registra un hecho, no una suposición</h2>
 
       <div className="mt-6 grid grid-cols-2 gap-3">
-        <label className={`cursor-pointer rounded-2xl border p-4 transition ${type === "PURCHASE" ? "border-emerald-400/40 bg-emerald-400/10" : "border-white/10 bg-black/20"}`}>
+        <motion.label
+          whileTap={{ scale: 0.97 }}
+          className={`cursor-pointer rounded-2xl border p-4 transition ${type === "PURCHASE" ? "border-emerald-400/45 bg-emerald-400/12" : "border-white/10 bg-black/20 hover:border-white/20"}`}
+        >
           <input type="radio" name="type" value="PURCHASE" checked={type === "PURCHASE"} onChange={() => setType("PURCHASE")} className="sr-only" />
           <ShoppingBag aria-hidden="true" className="size-5 text-emerald-300" />
           <span className="mt-3 block text-sm font-semibold text-white">Compra</span>
-        </label>
-        <label className={`cursor-pointer rounded-2xl border p-4 transition ${type === "INCOME" ? "border-emerald-400/40 bg-emerald-400/10" : "border-white/10 bg-black/20"}`}>
+        </motion.label>
+        <motion.label
+          whileTap={{ scale: 0.97 }}
+          className={`cursor-pointer rounded-2xl border p-4 transition ${type === "INCOME" ? "border-emerald-400/45 bg-emerald-400/12" : "border-white/10 bg-black/20 hover:border-white/20"}`}
+        >
           <input type="radio" name="type" value="INCOME" checked={type === "INCOME"} onChange={() => setType("INCOME")} className="sr-only" />
           <ArrowDownToLine aria-hidden="true" className="size-5 text-emerald-300" />
           <span className="mt-3 block text-sm font-semibold text-white">Ingreso</span>
-        </label>
+        </motion.label>
       </div>
+
+      {type === "PURCHASE" ? (
+        <div className="mt-4">
+          <p className="text-xs text-zinc-400">Atajos rápidos (música, streaming, IA y hormiga):</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {QUICK_PRESETS.map(({ label, amount: presetValue, icon: Icon, accent }) => (
+              <motion.button
+                key={label}
+                type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.94 }}
+                onClick={() => {
+                  setConcept(label);
+                  setAmount(presetValue);
+                }}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/10 bg-black/25 px-3 text-xs font-medium text-zinc-200 transition hover:border-emerald-400/35 hover:text-white"
+              >
+                <Icon aria-hidden="true" className={`size-3.5 ${accent}`} />
+                {label} · ${presetValue}
+              </motion.button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <div className="mt-5 grid gap-5 sm:grid-cols-2">
         <Field label="Concepto" error={fieldError("concept")}>
-          <input name="concept" required minLength={2} maxLength={120} placeholder={type === "PURCHASE" ? "Supermercado" : "Nómina"} className={inputClass} />
+          <input
+            name="concept"
+            required
+            minLength={2}
+            maxLength={120}
+            value={concept}
+            onChange={(event) => setConcept(event.target.value)}
+            placeholder={type === "PURCHASE" ? "Supermercado" : "Nómina"}
+            className={inputClass}
+          />
         </Field>
         <Field label="Importe (MXN)" error={fieldError("amount")}>
-          <input name="amount" inputMode="decimal" required pattern="[0-9]+([.][0-9]+)?" placeholder="0.00" className={inputClass} />
+          <input
+            name="amount"
+            inputMode="decimal"
+            required
+            pattern="[0-9]+([.][0-9]+)?"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            placeholder="0.00"
+            className={inputClass}
+          />
         </Field>
         <Field label="Fecha" error={fieldError("civilDate")}>
           <input name="civilDate" type="date" required defaultValue={defaultDate} className={inputClass} />
@@ -62,9 +124,15 @@ export function OperationForm({
       </div>
 
       {state.message ? <p role="alert" className="mt-5 text-sm leading-6 text-amber-200">{state.message}</p> : null}
-      <button type="submit" disabled={isPending || accounts.length === 0} className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+      <motion.button
+        type="submit"
+        disabled={isPending || accounts.length === 0}
+        whileHover={{ scale: isPending || accounts.length === 0 ? 1 : 1.015 }}
+        whileTap={{ scale: isPending || accounts.length === 0 ? 1 : 0.97 }}
+        className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+      >
         {isPending ? "Guardando…" : "Guardar operación"}
-      </button>
+      </motion.button>
     </form>
   );
 }

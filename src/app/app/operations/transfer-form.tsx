@@ -1,6 +1,7 @@
 "use client";
 
 import { Repeat2 } from "lucide-react";
+import { motion } from "motion/react";
 import { useActionState } from "react";
 
 import { createTransferAction, initialOperationFormState } from "./actions";
@@ -20,7 +21,7 @@ export function TransferForm({
   const fieldError = (name: string) => state.errors?.[name]?.[0];
 
   return (
-    <form action={formAction} className="mt-5 rounded-[2rem] border border-sky-400/15 bg-sky-400/[0.04] p-5 sm:p-7">
+    <form action={formAction} className="rounded-[2rem] border border-sky-400/15 bg-sky-400/[0.04] p-5 sm:p-7">
       <input type="hidden" name="requestId" value={requestId} />
       <div className="flex items-center gap-3">
         <span className="grid size-10 place-items-center rounded-xl bg-sky-400/10 text-sky-300"><Repeat2 aria-hidden="true" className="size-5" /></span>
@@ -49,10 +50,10 @@ export function TransferForm({
       </div>
 
       {state.message ? <p role="alert" className="mt-5 text-sm leading-6 text-amber-200">{state.message}</p> : null}
-      <button type="submit" disabled={isPending || accounts.length < 2} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-sky-300 px-5 text-sm font-semibold text-sky-950 transition hover:bg-sky-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-300 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+      <motion.button type="submit" disabled={isPending || accounts.length < 2} whileHover={{ scale: isPending || accounts.length < 2 ? 1 : 1.015 }} whileTap={{ scale: isPending || accounts.length < 2 ? 1 : 0.97 }} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-sky-300 px-5 text-sm font-semibold text-sky-950 transition hover:bg-sky-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-300 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
         <Repeat2 aria-hidden="true" className="size-4" />
         {isPending ? "Transfiriendo…" : "Guardar transferencia"}
-      </button>
+      </motion.button>
     </form>
   );
 }

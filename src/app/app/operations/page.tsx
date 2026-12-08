@@ -1,90 +1,132 @@
 import { randomUUID } from "node:crypto";
 
 import { Temporal } from "@js-temporal/polyfill";
-import { ArrowDownToLine, ArrowLeft, CreditCard, Repeat2, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { AppShell } from "@/components/app-shell";
+import { FadeInUp, RadarEmblem, StaggerGrid, StaggerItem } from "@/components/motion-primitives";
 import { product } from "@/config/product";
 import { listFinancialAccounts } from "@/data/financial-accounts";
-import { listRecentOperations } from "@/data/financial-operations";
+import { listRecentOperations, listUserInstallmentPlans } from "@/data/financial-operations";
+import { listUserOperationFingerprints } from "@/data/monthly-closes";
 import { requireCurrentUser } from "@/data/session";
 
-import { OperationForm } from "./operation-form";
-import { TransferForm } from "./transfer-form";
-import { CardPaymentForm } from "./card-payment-form";
+import { SignOutButton } from "../sign-out-button";
+import { MsiPlansPanel } from "./msi-plans-panel";
+import { OperationCaptureTabs } from "./operation-capture-tabs";
+import { OperationRow } from "./operation-row";
 
-async function OperationsContent() {
-  const user = await requireCurrentUser();
-  const [accounts, operations] = await Promise.all([
-    listFinancialAccounts(user.id),
-    listRecentOperations(user.id),
+type OperationsSearchParams = Promise<{
+  presetConcept?: string | string[];
+  presetAmount?: string | string[];
+}>;
+
+function firstParam(value: string | string[] | undefined): string | undefined {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value[0];
+  return undefined;
+}
+
+async function OperationsContent({ searchParams }: { searchParams: OperationsSearchParams }) {
+  const [user, resolvedSearchParams] = await Promise.all([
+    requireCurrentUser(),
+    searchParams,
   ]);
 
+  const [accounts, operations, msiPlans, existingFingerprints] = await Promise.all([
+    listFinancialAccounts(user.id),
+    listRecentOperations(user.id),
+    listUserInstallmentPlans(user.id),
+    listUserOperationFingerprints(user.id),
+  ]);
+
+  const accountOptions = accounts.map(({ id, name, type, lastFour }) => ({ id, name, type, lastFour }));
+  const nonCreditAccounts = accounts
+    .filter((account) => account.type !== "CREDIT_CARD")
+    .map(({ id, name, lastFour }) => ({ id, name, lastFour }));
+  const creditAccounts = accounts
+    .filter((account) => account.type === "CREDIT_CARD")
+    .map(({ id, name, lastFour }) => ({ id, name, lastFour }));
+
+  const defaultDate = Temporal.Now.plainDateISO(product.timezone).toString();
+  const presetConcept = firstParam(resolvedSearchParams.presetConcept)?.slice(0, 120);
+  const rawPresetAmount = firstParam(resolvedSearchParams.presetAmount);
+  const presetAmount = rawPresetAmount && /^\d+(?:\.\d{1,2})?$/.test(rawPresetAmount)
+    ? rawPresetAmount
+    : undefined;
+
   return (
-    <main className="min-h-screen bg-[#080b0f] px-5 py-7 text-zinc-100 sm:px-8">
-      <div className="mx-auto max-w-4xl">
-        <header className="flex items-center gap-3 border-b border-white/10 pb-5">
-          <Link href="/app" aria-label="Volver al resumen" className="grid size-11 place-items-center rounded-xl border border-white/10 bg-white/[0.05] text-zinc-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300">
-            <ArrowLeft aria-hidden="true" className="size-5" />
-          </Link>
-          <div>
-            <p className="text-xs text-zinc-400">Consumo y flujo</p>
-            <h1 className="text-2xl font-semibold tracking-tight text-white">Operaciones</h1>
-          </div>
-        </header>
-
-        <section className="py-8">
-          {operations.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-sm text-zinc-400">No hay operaciones personales todavía.</div>
-          ) : (
-            <div className="space-y-2">
-              {operations.map((operation) => {
-                const purchase = operation.type === "PURCHASE";
-                const transfer = operation.type === "TRANSFER";
-                const cardPayment = operation.type === "CARD_PAYMENT";
-                const Icon = purchase ? ShoppingBag : transfer ? Repeat2 : cardPayment ? CreditCard : ArrowDownToLine;
-                return (
-                  <article key={operation.id} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-black/25 text-emerald-300"><Icon aria-hidden="true" className="size-4" /></span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-white">{operation.concept}</p>
-                      <p className="mt-1 truncate text-xs text-zinc-400">{operation.civilDate} · {operation.accountName}</p>
-                    </div>
-                    <p className="shrink-0 font-mono text-sm font-semibold tabular-nums text-white">{purchase || cardPayment ? "−" : transfer ? "" : "+"}{operation.amount}</p>
-                  </article>
-                );
-              })}
+    <AppShell
+      title="Operaciones"
+      subtitle="Consumo, flujo, MSI y trazabilidad"
+      headerRight={<SignOutButton />}
+    >
+      <section className="py-7 sm:py-8">
+        {operations.length === 0 ? (
+          <FadeInUp>
+            <div className="rounded-3xl border border-dashed border-white/15 bg-white/[0.03] p-6 text-center text-sm text-zinc-400">
+              No hay operaciones personales todavía. Usa los atajos rápidos o registra tu primer movimiento abajo.
             </div>
-          )}
-        </section>
+          </FadeInUp>
+        ) : (
+          <StaggerGrid className="space-y-2.5">
+            {operations.map((operation) => (
+              <StaggerItem key={operation.id}>
+                <OperationRow
+                  operation={operation}
+                  accounts={accountOptions}
+                  defaultDate={operation.civilDate}
+                  reverseRequestId={randomUUID()}
+                  replaceRequestId={randomUUID()}
+                />
+              </StaggerItem>
+            ))}
+          </StaggerGrid>
+        )}
 
-        {accounts.length === 0 ? (
+        <MsiPlansPanel plans={msiPlans} />
+      </section>
+
+      {accounts.length === 0 ? (
+        <FadeInUp>
           <div className="mb-5 rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] p-4 text-sm text-amber-100">
             Primero <Link href="/app/accounts" className="font-semibold underline underline-offset-4">crea una cuenta</Link> para registrar operaciones.
           </div>
-        ) : null}
-        <OperationForm
-          requestId={randomUUID()}
-          defaultDate={Temporal.Now.plainDateISO(product.timezone).toString()}
-          accounts={accounts.map(({ id, name, type, lastFour }) => ({ id, name, type, lastFour }))}
-        />
-        <TransferForm
-          requestId={randomUUID()}
-          defaultDate={Temporal.Now.plainDateISO(product.timezone).toString()}
-          accounts={accounts.filter((account) => account.type !== "CREDIT_CARD").map(({ id, name, lastFour }) => ({ id, name, lastFour }))}
-        />
-        <CardPaymentForm
-          requestId={randomUUID()}
-          defaultDate={Temporal.Now.plainDateISO(product.timezone).toString()}
-          sources={accounts.filter((account) => account.type !== "CREDIT_CARD").map(({ id, name, lastFour }) => ({ id, name, lastFour }))}
-          cards={accounts.filter((account) => account.type === "CREDIT_CARD").map(({ id, name, lastFour }) => ({ id, name, lastFour }))}
-        />
-      </div>
-    </main>
+        </FadeInUp>
+      ) : null}
+
+      <OperationCaptureTabs
+        defaultDate={defaultDate}
+        basicRequestId={randomUUID()}
+        msiRequestId={randomUUID()}
+        transferRequestId={randomUUID()}
+        paymentRequestId={randomUUID()}
+        csvRequestId={randomUUID()}
+        accounts={accountOptions}
+        nonCreditAccounts={nonCreditAccounts}
+        creditAccounts={creditAccounts}
+        existingFingerprints={existingFingerprints}
+        presetConcept={presetConcept}
+        presetAmount={presetAmount}
+      />
+    </AppShell>
   );
 }
 
-export default function OperationsPage() {
-  return <Suspense fallback={<main className="grid min-h-screen place-items-center bg-[#080b0f] text-sm text-zinc-300">Cargando operaciones…</main>}><OperationsContent /></Suspense>;
+export default function OperationsPage({ searchParams }: { searchParams: OperationsSearchParams }) {
+  return (
+    <Suspense
+      fallback={
+        <main className="grid min-h-screen place-items-center bg-[#080b0f] text-sm text-zinc-300">
+          <div role="status" aria-live="polite" className="flex items-center gap-3">
+            <RadarEmblem size="sm" />
+            Cargando operaciones…
+          </div>
+        </main>
+      }
+    >
+      <OperationsContent searchParams={searchParams} />
+    </Suspense>
+  );
 }
