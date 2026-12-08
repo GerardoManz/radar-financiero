@@ -1,5 +1,7 @@
+import { Temporal } from "@js-temporal/polyfill";
+
 import type { FinancialAccountType } from "@/lib/financial-account";
-import { decimalToMinor } from "@/lib/money";
+import { allocateMinorUnits, decimalToMinor } from "@/lib/money";
 
 export const BASIC_OPERATION_TYPES = ["INCOME", "PURCHASE"] as const;
 export type BasicOperationType = (typeof BASIC_OPERATION_TYPES)[number];
@@ -29,6 +31,118 @@ export type NewBasicOperation = {
 };
 
 export class FinancialOperationRuleError extends Error {}
+
+export const ACCOUNT_MOVEMENT_KINDS = [
+  "CASH_IN",
+  "CASH_OUT",
+  "TRANSFER_IN",
+  "TRANSFER_OUT",
+  "CREDIT_CHARGE",
+  "CREDIT_PAYMENT",
+  "REFUND",
+  "ADJUSTMENT",
+  "OPENING_BALANCE",
+] as const;
+
+export type AccountMovementKind = (typeof ACCOUNT_MOVEMENT_KINDS)[number];
+
+export const OPERATION_STATUSES = ["PENDING", "POSTED", "VOIDED", "REVERSED"] as const;
+export type OperationStatusKind = (typeof OPERATION_STATUSES)[number];
+
+export type OperationMovementSnapshot = {
+  accountId: string;
+  accountType: FinancialAccountType;
+  kind: AccountMovementKind;
+  amountMinor: bigint;
+};
+
+export type OperationSnapshot = {
+  id: string;
+  type: string;
+  status: OperationStatusKind;
+  concept: string;
+  amountMinor: bigint;
+  civilDate: string;
+  movements: OperationMovementSnapshot[];
+};
+
+export type OperationReversalPlan = {
+  concept: string;
+  amountMinor: bigint;
+  civilDate: string;
+  movements: OperationMovementSnapshot[];
+};
+
+const REVERSAL_CONCEPT_PREFIX = "Reverso de ";
+
+export function planOperationReversal(original: OperationSnapshot): OperationReversalPlan {
+  if (original.status !== "POSTED") {
+    throw new FinancialOperationRuleError("Solo una operación publicada puede revertirse.");
+  }
+  if (original.type === "REVERSAL") {
+    throw new FinancialOperationRuleError("Un reverso no puede revertirse a su vez.");
+  }
+  if (original.movements.length === 0) {
+    throw new FinancialOperationRuleError("La operación no tiene movimientos que revertir.");
+  }
+
+  return {
+    concept: reversalConcept(original.concept),
+    amountMinor: original.amountMinor,
+    civilDate: original.civilDate,
+    movements: original.movements.map((movement) => ({
+      accountId: movement.accountId,
+      accountType: movement.accountType,
+      kind: oppositeMovementKind(movement),
+      amountMinor: -movement.amountMinor,
+    })),
+  };
+}
+
+export function assertOperationVoidable(original: OperationSnapshot): void {
+  if (original.status === "VOIDED") {
+    throw new FinancialOperationRuleError("La operación ya está anulada.");
+  }
+  if (original.status === "REVERSED") {
+    throw new FinancialOperationRuleError("La operación ya fue revertida.");
+  }
+  if (original.status === "POSTED") {
+    throw new FinancialOperationRuleError("Una operación publicada solo puede revertirse, no anularse.");
+  }
+  if (original.type === "REVERSAL") {
+    throw new FinancialOperationRuleError("Un reverso no puede anularse.");
+  }
+}
+
+function reversalConcept(concept: string): string {
+  const base = concept.trim();
+  const available = 120 - REVERSAL_CONCEPT_PREFIX.length;
+  return base.length <= available
+    ? `${REVERSAL_CONCEPT_PREFIX}${base}`
+    : `${REVERSAL_CONCEPT_PREFIX}${base.slice(0, available - 1)}…`;
+}
+
+function oppositeMovementKind(movement: OperationMovementSnapshot): AccountMovementKind {
+  switch (movement.kind) {
+    case "CASH_IN":
+      return "CASH_OUT";
+    case "CASH_OUT":
+      return "CASH_IN";
+    case "TRANSFER_IN":
+      return "TRANSFER_OUT";
+    case "TRANSFER_OUT":
+      return "TRANSFER_IN";
+    case "CREDIT_PAYMENT":
+      return "CREDIT_CHARGE";
+    case "CREDIT_CHARGE":
+      return "CREDIT_PAYMENT";
+    case "REFUND":
+      return movement.accountType === "CREDIT_CARD" ? "CREDIT_CHARGE" : "CASH_OUT";
+    case "ADJUSTMENT":
+    case "OPENING_BALANCE":
+      return movement.kind;
+  }
+}
 
 export type TransferInput = {
   concept: string;
@@ -180,5 +294,86 @@ export function buildCardPayment(input: CardPaymentInput): NewCardPayment {
       { accountId: input.sourceAccountId, kind: "CASH_OUT", amountMinor: -amountMinor },
       { accountId: input.creditAccountId, kind: "CREDIT_PAYMENT", amountMinor },
     ],
+  };
+}
+
+export const MSI_INSTALLMENT_COUNTS = [3, 6, 9, 12, 18, 24] as const;
+
+export type MsiPurchaseInput = {
+  concept: string;
+  amount: string;
+  civilDate: string;
+  creditAccountId: string;
+  creditAccountType: FinancialAccountType;
+  installmentCount: number;
+  paymentDueDay?: number;
+};
+
+export type NewMsiPurchase = {
+  concept: string;
+  principalMinor: bigint;
+  civilDate: string;
+  creditAccountId: string;
+  installmentCount: number;
+  firstInstallmentDate: string;
+  movement: { accountId: string; kind: "CREDIT_CHARGE"; amountMinor: bigint };
+  installments: Array<{
+    installmentNo: number;
+    dueDate: string;
+    principalMinor: bigint;
+  }>;
+};
+
+export function buildMsiPurchase(input: MsiPurchaseInput): NewMsiPurchase {
+  const concept = input.concept.trim();
+  if (concept.length < 2 || concept.length > 120) {
+    throw new FinancialOperationRuleError("El concepto debe tener entre 2 y 120 caracteres.");
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.civilDate)) {
+    throw new FinancialOperationRuleError("La fecha civil es inválida.");
+  }
+  if (input.creditAccountType !== "CREDIT_CARD") {
+    throw new FinancialOperationRuleError("Las compras a MSI requieren una tarjeta de crédito.");
+  }
+  if (!Number.isSafeInteger(input.installmentCount) || input.installmentCount < 2 || input.installmentCount > 48) {
+    throw new FinancialOperationRuleError("El número de mensualidades debe estar entre 2 y 48.");
+  }
+
+  const principalMinor = decimalToMinor(input.amount);
+  if (principalMinor <= 0n) {
+    throw new FinancialOperationRuleError("El importe debe ser mayor que cero.");
+  }
+
+  const parts = allocateMinorUnits(principalMinor, input.installmentCount);
+  const purchaseDate = Temporal.PlainDate.from(input.civilDate);
+  const preferredDay = input.paymentDueDay && input.paymentDueDay >= 1 && input.paymentDueDay <= 31
+    ? input.paymentDueDay
+    : purchaseDate.day;
+
+  const installments = parts.map((partMinor, index) => {
+    const targetMonth = purchaseDate.toPlainYearMonth().add({ months: index + 1 });
+    const dueDate = targetMonth.toPlainDate({
+      day: Math.min(preferredDay, targetMonth.daysInMonth),
+    });
+    return {
+      installmentNo: index + 1,
+      dueDate: dueDate.toString(),
+      principalMinor: partMinor,
+    };
+  });
+
+  return {
+    concept,
+    principalMinor,
+    civilDate: input.civilDate,
+    creditAccountId: input.creditAccountId,
+    installmentCount: input.installmentCount,
+    firstInstallmentDate: installments[0].dueDate,
+    movement: {
+      accountId: input.creditAccountId,
+      kind: "CREDIT_CHARGE",
+      amountMinor: -principalMinor,
+    },
+    installments,
   };
 }

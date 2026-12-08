@@ -37,6 +37,30 @@ Una cuenta nunca se elimina. `AccountStatus` distingue `ACTIVE` de `ARCHIVED`: a
 
 Solo se editan alias, institución y últimos cuatro. El saldo inicial es histórico y no se modifica. Cambiar el tipo se permite únicamente sin movimientos, pagos, suscripciones ni planes asociados; al salir de `CREDIT_CARD` se elimina su configuración y al entrar se exige configuración completa. Toda mutación es idempotente y deja un `AuditEvent`.
 
+## Reversos, Anulaciones Y Reemplazos
+
+Las operaciones publicadas (`POSTED`) son inmutables: nunca se sobreescriben ni se borran. Corregir una operación publicada exige crear una operación `REVERSAL` vinculada mediante `sourceOperationId` y marcar la original como `REVERSED`. El reverso reproduce la fecha civil y el importe positivo de la operación original, e invierte todos sus movimientos como una sola unidad atómica:
+
+| Movimiento original | Movimiento del reverso |
+| --- | --- |
+| `CASH_IN` | `CASH_OUT` (signo opuesto) |
+| `CASH_OUT` | `CASH_IN` (signo opuesto) |
+| `TRANSFER_IN` | `TRANSFER_OUT` (signo opuesto) |
+| `TRANSFER_OUT` | `TRANSFER_IN` (signo opuesto) |
+| `CREDIT_PAYMENT` | `CREDIT_CHARGE` (signo opuesto) |
+| `CREDIT_CHARGE` | `CREDIT_PAYMENT` (signo opuesto) |
+| `REFUND` | `CREDIT_CHARGE` en tarjeta o `CASH_OUT` en cuenta no crediticia |
+| `ADJUSTMENT`, `OPENING_BALANCE` | Mismo tipo con signo opuesto |
+
+Reglas de ciclo de vida:
+
+- Una transferencia o pago de tarjeta se revierte completo; sus movimientos opuestos siguen sumando cero.
+- Un `REVERSAL` no puede revertirse ni anularse.
+- Solo una operación `PENDING` puede pasar a `VOIDED`; una operación `POSTED` nunca se anula.
+- Una operación `REVERSED` o `POSTED` admite como máximo un reemplazo vinculado por `sourceOperationId`; si está `POSTED`, el reverso y el alta del reemplazo se ejecutan atómicamente en la misma transacción.
+- Toda operación incluida en un periodo cerrado (`MonthlyCloseOperation`) está bloqueada contra reverso, anulación y reemplazo.
+- Cada transición valida propiedad por usuario, aplica idempotencia y aislamiento `Serializable` (una sola transición ganadora bajo concurrencia) y deja `AuditEvent` (`CREATE` y `UPDATE`).
+
 ## Gasto Hormiga
 
 La regla inicial marca como candidato una compra no esencial menor a `15000` centavos. Evalúa el total de compra, nunca cada cuota. La confirmación y explicación se almacenan por separado; la regla no aplica a transferencias, pagos o devoluciones.

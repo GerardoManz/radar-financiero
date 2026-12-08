@@ -9,7 +9,7 @@ export type AuditAction = "CREATE" | "UPDATE" | "ARCHIVE";
 type AuditInput = {
   userId: string;
   operationId?: string;
-  entityType: "FinancialAccount" | "FinancialOperation";
+  entityType: "FinancialAccount" | "FinancialOperation" | "Subscription" | "InstallmentPlan" | "Budget" | "Goal" | "MonthlyClose";
   entityId: string;
   action: AuditAction;
   before?: Prisma.InputJsonObject;

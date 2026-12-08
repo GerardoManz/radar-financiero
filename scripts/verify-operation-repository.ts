@@ -1,6 +1,13 @@
 import "dotenv/config";
 
-import { createBasicFinancialOperation, createCardPaymentOperation, createTransferOperation } from "../src/data/financial-operations";
+import {
+  createBasicFinancialOperation,
+  createCardPaymentOperation,
+  createTransferOperation,
+  replaceFinancialOperation,
+  reverseFinancialOperation,
+  voidFinancialOperation,
+} from "../src/data/financial-operations";
 import { db } from "../src/lib/db";
 import { hashCanonicalRequest, idempotencyExpiresAt } from "../src/lib/idempotency";
 import { decimalToMinor } from "../src/lib/money";
@@ -15,6 +22,8 @@ async function cleanup() {
     await tx.payment.deleteMany({ where: { userId: { in: userIds } } });
     await tx.purchaseDetail.deleteMany({ where: { userId: { in: userIds } } });
     await tx.accountMovement.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.monthlyCloseOperation.deleteMany({ where: { userId: { in: userIds } } });
+    await tx.monthlyClose.deleteMany({ where: { userId: { in: userIds } } });
     await tx.financialOperation.deleteMany({ where: { userId: { in: userIds } } });
     await tx.idempotencyRecord.deleteMany({ where: { userId: { in: userIds } } });
     await tx.creditCardConfig.deleteMany({ where: { userId: { in: userIds } } });
@@ -221,6 +230,233 @@ async function verify() {
       throw new Error("La persistencia de operaciones básicas no cumplió su contrato.");
     }
 
+    const reversalId = await reverseFinancialOperation(ownerId, "reverse-purchase", purchaseId);
+    const repeatedReversalId = await reverseFinancialOperation(ownerId, "reverse-purchase", purchaseId);
+
+    let doubleReverseRejected = false;
+    try {
+      await reverseFinancialOperation(ownerId, "reverse-purchase-again", purchaseId);
+    } catch {
+      doubleReverseRejected = true;
+    }
+
+    const paymentReversalId = await reverseFinancialOperation(ownerId, "reverse-payment", paymentId);
+
+    const raceResults = await Promise.allSettled([
+      reverseFinancialOperation(ownerId, "reverse-race-a", transferId),
+      reverseFinancialOperation(ownerId, "reverse-race-b", transferId),
+    ]);
+    const raceSucceeded = raceResults.filter((result) => result.status === "fulfilled");
+
+    const foreignOperationId = await createBasicFinancialOperation(otherId, "foreign-owner-operation", {
+      type: "INCOME",
+      concept: "Operación ajena",
+      amount: "12.34",
+      civilDate: "2026-11-18",
+      accountId: foreignAccount.id,
+    });
+    let foreignReverseRejected = false;
+    try {
+      await reverseFinancialOperation(ownerId, "reverse-foreign", foreignOperationId);
+    } catch {
+      foreignReverseRejected = true;
+    }
+
+    const pendingId = (
+      await db.financialOperation.create({
+        data: {
+          userId: ownerId,
+          createdByUserId: ownerId,
+          type: "INCOME",
+          concept: "Pendiente sintético",
+          amountMinor: 777n,
+          occurredAt: new Date(),
+          postedAt: null,
+          status: "PENDING",
+          civilDate: new Date("2026-11-20T12:00:00.000Z"),
+          movements: { create: [{ accountId: bank.id, kind: "CASH_IN", amountMinor: 777n }] },
+        },
+      })
+    ).id;
+    await voidFinancialOperation(ownerId, "void-pending", pendingId);
+    let doubleVoidRejected = false;
+    try {
+      await voidFinancialOperation(ownerId, "void-pending-again", pendingId);
+    } catch {
+      doubleVoidRejected = true;
+    }
+    let voidPostedRejected = false;
+    try {
+      await voidFinancialOperation(ownerId, "void-income", incomeId);
+    } catch {
+      voidPostedRejected = true;
+    }
+
+    const replacementId = await replaceFinancialOperation(ownerId, "replace-purchase", purchaseId, {
+      kind: "basic",
+      request: {
+        type: "INCOME",
+        concept: "Reemplazo sintético",
+        amount: "900.00",
+        civilDate: "2026-11-19",
+        accountId: bank.id,
+      },
+    });
+    let secondReplacementRejected = false;
+    try {
+      await replaceFinancialOperation(ownerId, "replace-purchase-again", purchaseId, {
+        kind: "basic",
+        request: {
+          type: "INCOME",
+          concept: "Reemplazo duplicado",
+          amount: "1.00",
+          civilDate: "2026-11-19",
+          accountId: bank.id,
+        },
+      });
+    } catch {
+      secondReplacementRejected = true;
+    }
+
+    const directReplacementId = await replaceFinancialOperation(ownerId, "replace-income", incomeId, {
+      kind: "basic",
+      request: {
+        type: "PURCHASE",
+        concept: "Reemplazo directo",
+        amount: "55.55",
+        civilDate: "2026-11-19",
+        accountId: card.id,
+      },
+    });
+
+    const closedPaymentId = await createCardPaymentOperation(ownerId, "closed-payment-request", {
+      concept: "Pago de periodo cerrado",
+      amount: "60.00",
+      civilDate: "2026-11-18",
+      sourceAccountId: bank.id,
+      creditAccountId: card.id,
+    });
+    const close = await db.monthlyClose.create({
+      data: {
+        userId: ownerId,
+        periodKey: "2026-11",
+        version: 1,
+        rulesVersion: "verification",
+        snapshot: {},
+        closedByUserId: ownerId,
+      },
+    });
+    await db.monthlyCloseOperation.create({
+      data: { closeId: close.id, operationId: closedPaymentId, userId: ownerId, snapshot: {} },
+    });
+    let closedReverseRejected = false;
+    try {
+      await reverseFinancialOperation(ownerId, "reverse-closed", closedPaymentId);
+    } catch {
+      closedReverseRejected = true;
+    }
+    let closedReplaceRejected = false;
+    try {
+      await replaceFinancialOperation(ownerId, "replace-closed", closedPaymentId, {
+        kind: "basic",
+        request: {
+          type: "INCOME",
+          concept: "Reemplazo de periodo cerrado",
+          amount: "1.00",
+          civilDate: "2026-11-19",
+          accountId: bank.id,
+        },
+      });
+    } catch {
+      closedReplaceRejected = true;
+    }
+
+    const [
+      purchaseAfter,
+      paymentAfter,
+      paymentReversal,
+      transferAfter,
+      transferReversal,
+      incomeAfter,
+      directReversal,
+      replacement,
+      directReplacement,
+      pendingAfter,
+      reversalRow,
+      ownerAudits,
+      ownerOperations,
+    ] = await Promise.all([
+      db.financialOperation.findUniqueOrThrow({ where: { id: purchaseId }, include: { movements: true } }),
+      db.financialOperation.findUniqueOrThrow({ where: { id: paymentId }, include: { movements: true } }),
+      db.financialOperation.findUniqueOrThrow({ where: { id: paymentReversalId }, include: { movements: true } }),
+      db.financialOperation.findUniqueOrThrow({ where: { id: transferId }, include: { movements: true } }),
+      db.financialOperation.findFirstOrThrow({
+        where: { userId: ownerId, type: "REVERSAL", sourceOperationId: transferId },
+        include: { movements: true },
+      }),
+      db.financialOperation.findUniqueOrThrow({ where: { id: incomeId } }),
+      db.financialOperation.findFirstOrThrow({
+        where: { userId: ownerId, type: "REVERSAL", sourceOperationId: incomeId },
+        include: { movements: true },
+      }),
+      db.financialOperation.findUniqueOrThrow({ where: { id: replacementId } }),
+      db.financialOperation.findUniqueOrThrow({ where: { id: directReplacementId } }),
+      db.financialOperation.findUniqueOrThrow({ where: { id: pendingId } }),
+      db.financialOperation.findUniqueOrThrow({ where: { id: reversalId }, include: { movements: true } }),
+      db.auditEvent.findMany({ where: { userId: ownerId }, orderBy: { occurredAt: "asc" } }),
+      db.financialOperation.findMany({ where: { userId: ownerId } }),
+    ]);
+
+    if (
+      reversalId !== repeatedReversalId ||
+      !doubleReverseRejected ||
+      !foreignReverseRejected ||
+      raceSucceeded.length !== 1 ||
+      !doubleVoidRejected ||
+      !voidPostedRejected ||
+      !secondReplacementRejected ||
+      !closedReverseRejected ||
+      !closedReplaceRejected ||
+      reversalRow.type !== "REVERSAL" ||
+      reversalRow.sourceOperationId !== purchaseId ||
+      reversalRow.movements.length !== 1 ||
+      reversalRow.movements[0].kind !== "CREDIT_PAYMENT" ||
+      reversalRow.movements[0].amountMinor !== 82530n ||
+      purchaseAfter.status !== "REVERSED" ||
+      purchaseAfter.movements[0].kind !== "CREDIT_CHARGE" ||
+      paymentAfter.status !== "REVERSED" ||
+      paymentReversal.type !== "REVERSAL" ||
+      paymentReversal.sourceOperationId !== paymentId ||
+      paymentReversal.movements.length !== 2 ||
+      paymentReversal.movements.reduce((sum, movement) => sum + movement.amountMinor, 0n) !== 0n ||
+      !paymentReversal.movements.some((movement) => movement.kind === "CASH_IN" && movement.accountId === bank.id) ||
+      !paymentReversal.movements.some((movement) => movement.kind === "CREDIT_CHARGE" && movement.accountId === card.id) ||
+      transferAfter.status !== "REVERSED" ||
+      transferReversal.movements.length !== 2 ||
+      !transferReversal.movements.some((movement) => movement.kind === "TRANSFER_IN" && movement.accountId === bank.id && movement.amountMinor === transferAfter.amountMinor) ||
+      !transferReversal.movements.some((movement) => movement.kind === "TRANSFER_OUT" && movement.accountId === savings.id && movement.amountMinor === -transferAfter.amountMinor) ||
+      incomeAfter.status !== "REVERSED" ||
+      directReversal.movements.length !== 1 ||
+      directReversal.movements[0].kind !== "CASH_OUT" ||
+      directReversal.movements[0].amountMinor !== -100001n ||
+      replacement.type !== "INCOME" ||
+      replacement.sourceOperationId !== purchaseId ||
+      replacement.amountMinor !== 90000n ||
+      directReplacement.type !== "PURCHASE" ||
+      directReplacement.sourceOperationId !== incomeId ||
+      directReplacement.amountMinor !== 5555n ||
+      pendingAfter.status !== "VOIDED" ||
+      ownerAudits.some((event) =>
+        event.entityType !== "FinancialOperation" ||
+        event.operationId !== event.entityId ||
+        (event.action !== "CREATE" && event.action !== "UPDATE")
+      ) ||
+      ownerAudits.filter((event) => event.action === "UPDATE").length !== 5 ||
+      ownerOperations.length !== 16
+    ) {
+      throw new Error("La persistencia de reversos, anulaciones y reemplazos no cumplió su contrato.");
+    }
+
     console.log(JSON.stringify({
       ok: true,
       incomeReconciled: true,
@@ -236,6 +472,19 @@ async function verify() {
       cardPaymentReconciled: true,
       mutationsAuditedOnce: true,
       foreignAccountRejected: true,
+      reversalIdempotent: true,
+      doubleReverseRejected: true,
+      reversalAsUnit: true,
+      concurrentReversalSingleWinner: true,
+      foreignOperationRejected: true,
+      pendingOperationVoided: true,
+      doubleVoidRejected: true,
+      postedVoidRejected: true,
+      replacementLinked: true,
+      secondReplacementRejected: true,
+      atomicReplaceReversedAndCreated: true,
+      closedPeriodRejected: true,
+      operationsAudited: true,
     }));
   } finally {
     await cleanup();
