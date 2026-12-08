@@ -4,10 +4,11 @@ import { ArrowDownToLine, CreditCard, Repeat2, RotateCcw, ShoppingBag, Undo2, X 
 import { AnimatePresence, motion } from "motion/react";
 import { useActionState, useState } from "react";
 
+import { BrandLogo, detectBrandKey } from "@/components/brand-logos";
 import type { FinancialOperationDto } from "@/data/financial-operations";
+import { initialFormState } from "@/lib/form-state";
 
 import {
-  initialOperationFormState,
   replaceOperationAction,
   reverseOperationAction,
 } from "./actions";
@@ -35,8 +36,8 @@ export function OperationRow({
   const [type, setType] = useState<"PURCHASE" | "INCOME">(
     operation.type === "INCOME" ? "INCOME" : "PURCHASE",
   );
-  const [reverseState, reverseAction, reversePending] = useActionState(reverseOperationAction, initialOperationFormState);
-  const [replaceState, replaceAction, replacePending] = useActionState(replaceOperationAction, initialOperationFormState);
+  const [reverseState, reverseAction, reversePending] = useActionState(reverseOperationAction, initialFormState);
+  const [replaceState, replaceAction, replacePending] = useActionState(replaceOperationAction, initialFormState);
 
   const isReversal = operation.type === "REVERSAL";
   const hasReplacement = operation.replacementId !== null;
@@ -67,9 +68,13 @@ export function OperationRow({
       className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition-colors hover:border-white/20"
     >
       <div className="flex items-center gap-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-black/25 text-emerald-300">
-          <Icon aria-hidden="true" className="size-4" />
-        </span>
+        {detectBrandKey(operation.concept) !== "generic" && !isReversal ? (
+          <BrandLogo name={operation.concept} size="sm" active={operation.status === "POSTED"} />
+        ) : (
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-black/25 text-emerald-300">
+            <Icon aria-hidden="true" className="size-4" />
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="truncate font-medium text-white">{operation.concept}</p>

@@ -1,18 +1,27 @@
 "use client";
 
-import { ArrowDownToLine, Coffee, Film, Music2, ShoppingBag, Sparkles } from "lucide-react";
+import { ArrowDownToLine, ShoppingBag } from "lucide-react";
 import { motion } from "motion/react";
 import { useActionState, useState } from "react";
 
-import { createOperationAction, initialOperationFormState } from "./actions";
+import { BrandLogo } from "@/components/brand-logos";
+import { initialFormState } from "@/lib/form-state";
+
+import { createOperationAction } from "./actions";
 
 type AccountOption = { id: string; name: string; type: string; lastFour: string | null };
 
 const QUICK_PRESETS = [
-  { label: "Spotify", amount: "129.00", icon: Music2, accent: "text-emerald-300" },
-  { label: "Netflix", amount: "249.00", icon: Film, accent: "text-rose-300" },
-  { label: "ChatGPT Plus", amount: "399.00", icon: Sparkles, accent: "text-violet-300" },
-  { label: "Café", amount: "75.00", icon: Coffee, accent: "text-amber-300" },
+  { label: "Spotify", amount: "129.00", category: "music" },
+  { label: "Netflix", amount: "249.00", category: "streaming" },
+  { label: "Disney+", amount: "219.00", category: "streaming" },
+  { label: "ChatGPT Plus", amount: "399.00", category: "ai" },
+  { label: "Claude Pro", amount: "399.00", category: "ai" },
+  { label: "Café diario", amount: "75.00", category: "ant" },
+  { label: "OXXO", amount: "58.00", category: "ant" },
+  { label: "Tacos / Antojos", amount: "85.00", category: "ant" },
+  { label: "Refresco / Agua", amount: "26.00", category: "ant" },
+  { label: "Uber corto", amount: "95.00", category: "ant" },
 ] as const;
 
 export function OperationForm({
@@ -28,7 +37,7 @@ export function OperationForm({
   presetConcept?: string;
   presetAmount?: string;
 }) {
-  const [state, formAction, isPending] = useActionState(createOperationAction, initialOperationFormState);
+  const [state, formAction, isPending] = useActionState(createOperationAction, initialFormState);
   const [type, setType] = useState<"PURCHASE" | "INCOME">("PURCHASE");
   const [concept, setConcept] = useState(presetConcept ?? "");
   const [amount, setAmount] = useState(presetAmount ?? "");
@@ -63,19 +72,19 @@ export function OperationForm({
         <div className="mt-4">
           <p className="text-xs text-zinc-400">Atajos rápidos (música, streaming, IA y hormiga):</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {QUICK_PRESETS.map(({ label, amount: presetValue, icon: Icon, accent }) => (
+            {QUICK_PRESETS.map(({ label, amount: presetValue, category }) => (
               <motion.button
                 key={label}
                 type="button"
-                whileHover={{ y: -1 }}
+                whileHover={{ y: -2, scale: 1.03 }}
                 whileTap={{ scale: 0.94 }}
                 onClick={() => {
                   setConcept(label);
                   setAmount(presetValue);
                 }}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/10 bg-black/25 px-3 text-xs font-medium text-zinc-200 transition hover:border-emerald-400/35 hover:text-white"
+                className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-white/10 bg-black/25 pl-1.5 pr-3 text-xs font-medium text-zinc-200 transition hover:border-emerald-400/40 hover:text-white"
               >
-                <Icon aria-hidden="true" className={`size-3.5 ${accent}`} />
+                <BrandLogo name={label} category={category} size="sm" active />
                 {label} · ${presetValue}
               </motion.button>
             ))}

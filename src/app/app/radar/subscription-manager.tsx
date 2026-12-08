@@ -3,12 +3,9 @@
 import {
   CalendarClock,
   DollarSign,
-  Film,
-  Music2,
   Pause,
   Play,
   Plus,
-  Sparkles,
   X,
   XCircle,
 } from "lucide-react";
@@ -16,13 +13,14 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 
-import { FadeInUp } from "@/components/motion-primitives";
+import { BrandLogo, detectBrandKey, getBrandAccent } from "@/components/brand-logos";
+import { FadeInUp, SpotlightCard } from "@/components/motion-primitives";
 import type { UserSubscriptionDto } from "@/data/subscriptions";
+import { initialFormState } from "@/lib/form-state";
 import type { SubscriptionPillar } from "@/lib/subscription";
 
 import {
   createSubscriptionAction,
-  initialSubscriptionFormState,
   updateSubscriptionPriceAction,
   updateSubscriptionStatusAction,
 } from "./actions";
@@ -65,7 +63,7 @@ export function SubscriptionManager({
   const [amount, setAmount] = useState("");
   const [createState, createAction, createPending] = useActionState(
     createSubscriptionAction,
-    initialSubscriptionFormState,
+    initialFormState,
   );
 
   return (
@@ -114,20 +112,22 @@ export function SubscriptionManager({
 
                   <div>
                     <p className="text-xs text-zinc-400">Plantillas rápidas (toca una para prellenar):</p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    <div className="mt-2 flex flex-wrap gap-2">
                       {QUICK_SUBS.map((preset) => (
                         <motion.button
                           key={preset.name}
                           type="button"
+                          whileHover={{ y: -2, scale: 1.03 }}
                           whileTap={{ scale: 0.93 }}
                           onClick={() => {
                             setName(preset.name);
                             setPillar(preset.pillar);
                             setAmount(preset.amount);
                           }}
-                          className="min-h-8 rounded-full border border-white/10 bg-white/[0.04] px-3 text-xs font-medium text-zinc-200 transition hover:border-emerald-400/40 hover:text-white"
+                          className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] pl-1.5 pr-3 text-xs font-medium text-zinc-200 transition hover:border-emerald-400/45 hover:text-white"
                         >
-                          <span className={preset.accent}>●</span> {preset.name} · ${preset.amount}
+                          <BrandLogo name={preset.name} category={preset.pillar} size="sm" active />
+                          <span>{preset.name} · ${preset.amount}</span>
                         </motion.button>
                       ))}
                     </div>
@@ -264,27 +264,22 @@ function SubscriptionRowCard({
   const [editingPrice, setEditingPrice] = useState(false);
   const [statusState, statusAction, statusPending] = useActionState(
     updateSubscriptionStatusAction,
-    initialSubscriptionFormState,
+    initialFormState,
   );
   const [priceState, priceAction, pricePending] = useActionState(
     updateSubscriptionPriceAction,
-    initialSubscriptionFormState,
+    initialFormState,
   );
-
-  const Icon = subscription.categorySlug === "musica"
-    ? Music2
-    : subscription.categorySlug === "video"
-      ? Film
-      : Sparkles;
 
   const isActive = subscription.status === "ACTIVE";
   const isPaused = subscription.status === "PAUSED";
   const isCanceled = subscription.status === "CANCELED";
+  const brandAccent = getBrandAccent(detectBrandKey(subscription.name));
 
   return (
-    <motion.article
-      layout
-      whileHover={{ y: -2 }}
+    <SpotlightCard
+      accent={brandAccent}
+      active={isActive}
       className={`rounded-2xl border p-4 transition-colors ${
         isActive
           ? "border-white/15 bg-black/25"
@@ -293,9 +288,7 @@ function SubscriptionRowCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-emerald-300">
-            <Icon aria-hidden="true" className="size-4" />
-          </span>
+          <BrandLogo name={subscription.name} size="md" active={isActive} />
           <div className="min-w-0">
             <p className="truncate font-semibold text-white">{subscription.name}</p>
             <p className="mt-0.5 truncate text-xs text-zinc-400">
@@ -404,7 +397,7 @@ function SubscriptionRowCard({
           </motion.form>
         ) : null}
       </AnimatePresence>
-    </motion.article>
+    </SpotlightCard>
   );
 }
 

@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { RadarEmblem } from "./motion-primitives";
+import { AuroraBackdrop, RadarEmblem } from "./motion-primitives";
 import { PrivacyModeToggle } from "./privacy-mode";
 import { QuickCaptureFab } from "./quick-capture-fab";
 
@@ -29,10 +29,7 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[#080b0f] text-zinc-100">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_12%_0%,rgba(16,185,129,0.12),transparent_36%),radial-gradient(circle_at_88%_12%,rgba(139,92,246,0.09),transparent_34%),radial-gradient(circle_at_50%_100%,rgba(245,158,11,0.06),transparent_40%)]"
-      />
+      <AuroraBackdrop />
 
       <div className="relative mx-auto max-w-5xl px-4 pb-28 pt-5 sm:px-8 sm:pb-14 sm:pt-7">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">

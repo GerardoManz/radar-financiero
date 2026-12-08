@@ -21,6 +21,10 @@ describe("reglas puras del radar de suscripciones y gastos hormiga", () => {
     expect(classifyRadarCategory({ concept: "Suscripción Crunchyroll" })).toBe("streaming");
     expect(classifyRadarCategory({ concept: "Plan Claude Pro" })).toBe("ai");
     expect(classifyRadarCategory({ concept: "Compra menor", isAntExpenseCandidate: true })).toBe("ant");
+    expect(classifyRadarCategory({ concept: "Tacos de canasta" })).toBe("ant");
+    expect(classifyRadarCategory({ concept: "Refresco OXXO" })).toBe("ant");
+    expect(classifyRadarCategory({ concept: "Viaje corto Uber" })).toBe("ant");
+    expect(classifyRadarCategory({ concept: "Parquímetro centro" })).toBe("ant");
     expect(classifyRadarCategory({ categorySlug: "vivienda", concept: "Renta" })).toBeNull();
   });
 
