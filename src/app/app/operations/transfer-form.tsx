@@ -4,7 +4,9 @@ import { Repeat2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useActionState } from "react";
 
-import { createTransferAction, initialOperationFormState } from "./actions";
+import { initialFormState } from "@/lib/form-state";
+
+import { createTransferAction } from "./actions";
 
 type AccountOption = { id: string; name: string; lastFour: string | null };
 
@@ -17,7 +19,7 @@ export function TransferForm({
   defaultDate: string;
   accounts: AccountOption[];
 }) {
-  const [state, formAction, isPending] = useActionState(createTransferAction, initialOperationFormState);
+  const [state, formAction, isPending] = useActionState(createTransferAction, initialFormState);
   const fieldError = (name: string) => state.errors?.[name]?.[0];
 
   return (

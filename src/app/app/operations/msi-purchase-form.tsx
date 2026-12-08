@@ -5,9 +5,10 @@ import { motion } from "motion/react";
 import { useActionState, useMemo, useState } from "react";
 
 import { MSI_INSTALLMENT_COUNTS } from "@/lib/financial-operation";
+import { initialFormState } from "@/lib/form-state";
 import { allocateMinorUnits, decimalToMinor, formatMxn } from "@/lib/money";
 
-import { createMsiPurchaseAction, initialOperationFormState } from "./actions";
+import { createMsiPurchaseAction } from "./actions";
 
 type CardOption = { id: string; name: string; lastFour: string | null };
 
@@ -20,7 +21,7 @@ export function MsiPurchaseForm({
   defaultDate: string;
   cards: CardOption[];
 }) {
-  const [state, formAction, isPending] = useActionState(createMsiPurchaseAction, initialOperationFormState);
+  const [state, formAction, isPending] = useActionState(createMsiPurchaseAction, initialFormState);
   const [amount, setAmount] = useState("");
   const [months, setMonths] = useState<number>(6);
   const error = (name: string) => state.errors?.[name]?.[0];

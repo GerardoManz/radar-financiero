@@ -36,8 +36,6 @@ export type OperationFormState = {
   errors?: Record<string, string[]>;
 };
 
-export const initialOperationFormState: OperationFormState = { message: "" };
-
 export async function createOperationAction(
   _previousState: OperationFormState,
   formData: FormData,

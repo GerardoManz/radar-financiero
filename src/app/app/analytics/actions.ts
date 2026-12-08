@@ -21,8 +21,6 @@ export type PlanningFormState = {
   errors?: Record<string, string[]>;
 };
 
-export const initialPlanningFormState: PlanningFormState = { message: "" };
-
 const goalSchema = z.object({
   requestId: z.string().uuid(),
   name: z.string().trim().min(2).max(80),

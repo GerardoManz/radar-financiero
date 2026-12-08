@@ -6,10 +6,11 @@ import { useActionState, useState } from "react";
 
 import type { FinancialAccountDto } from "@/data/financial-accounts";
 
+import { initialFormState } from "@/lib/form-state";
+
 import { Field, inputClass } from "./account-form";
 import {
   archiveAccountAction,
-  initialAccountFormState,
   updateAccountAction,
 } from "./actions";
 
@@ -30,8 +31,8 @@ type AccountCardProps = {
 export function AccountCard({ account, editRequestId, archiveRequestId }: AccountCardProps) {
   const [mode, setMode] = useState<"idle" | "edit" | "confirm">("idle");
   const [selectedType, setSelectedType] = useState(account.type);
-  const [editState, editAction, editPending] = useActionState(updateAccountAction, initialAccountFormState);
-  const [archiveState, archiveAction, archivePending] = useActionState(archiveAccountAction, initialAccountFormState);
+  const [editState, editAction, editPending] = useActionState(updateAccountAction, initialFormState);
+  const [archiveState, archiveAction, archivePending] = useActionState(archiveAccountAction, initialFormState);
 
   const archived = account.status === "ARCHIVED";
   const Icon = account.type === "CREDIT_CARD" ? CreditCard : Landmark;

@@ -27,13 +27,13 @@ import type { UserAnalyticsDto } from "@/data/analytics";
 import type { MonthlyCloseDto } from "@/data/monthly-closes";
 import type { OxygenWorkspaceDto } from "@/data/oxygen-forecast";
 import type { BudgetDto, GoalDto } from "@/data/planning";
+import { initialFormState } from "@/lib/form-state";
 
 import {
   contributeGoalAction,
   createBudgetAction,
   createGoalAction,
   createMonthlyCloseAction,
-  initialPlanningFormState,
 } from "./actions";
 import { CategoryDonutChart, MonthlyPerspectiveChart, OxygenCurveChart } from "./analytics-charts";
 
@@ -62,9 +62,9 @@ export function AnalyticsExperience({
   closeRequestId: string;
   contributeRequestIds: Record<string, string>;
 }) {
-  const [goalState, goalAction, goalPending] = useActionState(createGoalAction, initialPlanningFormState);
-  const [budgetState, budgetAction, budgetPending] = useActionState(createBudgetAction, initialPlanningFormState);
-  const [closeState, closeAction, closePending] = useActionState(createMonthlyCloseAction, initialPlanningFormState);
+  const [goalState, goalAction, goalPending] = useActionState(createGoalAction, initialFormState);
+  const [budgetState, budgetAction, budgetPending] = useActionState(createBudgetAction, initialFormState);
+  const [closeState, closeAction, closePending] = useActionState(createMonthlyCloseAction, initialFormState);
   const [showGoalForm, setShowGoalForm] = useState(goals.length === 0);
   const [showBudgetForm, setShowBudgetForm] = useState(budgets.length === 0);
 
@@ -483,7 +483,7 @@ export function AnalyticsExperience({
 }
 
 function GoalCard({ goal, contributeRequestId }: { goal: GoalDto; contributeRequestId: string }) {
-  const [state, action, pending] = useActionState(contributeGoalAction, initialPlanningFormState);
+  const [state, action, pending] = useActionState(contributeGoalAction, initialFormState);
 
   return (
     <motion.article

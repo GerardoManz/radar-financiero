@@ -38,8 +38,6 @@ export type AccountFormState = {
   errors?: Record<string, string[]>;
 };
 
-export const initialAccountFormState: AccountFormState = { message: "" };
-
 export async function createAccountAction(
   _previousState: AccountFormState,
   formData: FormData,

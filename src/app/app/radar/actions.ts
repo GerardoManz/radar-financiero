@@ -27,8 +27,6 @@ export type SubscriptionFormState = {
   errors?: Record<string, string[]>;
 };
 
-export const initialSubscriptionFormState: SubscriptionFormState = { message: "" };
-
 const createSchema = z.object({
   requestId: z.string().uuid(),
   name: z.string().trim().min(2).max(80),

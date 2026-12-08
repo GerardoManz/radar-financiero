@@ -4,9 +4,10 @@ import { AlertTriangle, CheckSquare, FileSpreadsheet, Square, Upload } from "luc
 import { motion } from "motion/react";
 import { ChangeEvent, useActionState, useMemo, useState } from "react";
 
+import { initialFormState } from "@/lib/form-state";
 import { parseBankCsvPreview } from "@/lib/monthly-close";
 
-import { importCsvOperationsAction, initialOperationFormState } from "./actions";
+import { importCsvOperationsAction } from "./actions";
 
 type AccountOption = { id: string; name: string; type: string; lastFour: string | null };
 
@@ -29,7 +30,7 @@ export function CsvImportPanel({
 }) {
   const [state, formAction, isPending] = useActionState(
     importCsvOperationsAction,
-    initialOperationFormState,
+    initialFormState,
   );
   const [csvText, setCsvText] = useState("");
   const [accountId, setAccountId] = useState("");

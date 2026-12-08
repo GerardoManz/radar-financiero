@@ -4,7 +4,9 @@ import { CreditCard } from "lucide-react";
 import { motion } from "motion/react";
 import { useActionState } from "react";
 
-import { createCardPaymentAction, initialOperationFormState } from "./actions";
+import { initialFormState } from "@/lib/form-state";
+
+import { createCardPaymentAction } from "./actions";
 
 type AccountOption = { id: string; name: string; lastFour: string | null };
 
@@ -14,7 +16,7 @@ export function CardPaymentForm({ requestId, defaultDate, sources, cards }: {
   sources: AccountOption[];
   cards: AccountOption[];
 }) {
-  const [state, formAction, isPending] = useActionState(createCardPaymentAction, initialOperationFormState);
+  const [state, formAction, isPending] = useActionState(createCardPaymentAction, initialFormState);
   const error = (name: string) => state.errors?.[name]?.[0];
   return (
     <form action={formAction} className="rounded-[2rem] border border-amber-400/15 bg-amber-400/[0.04] p-5 sm:p-7">
