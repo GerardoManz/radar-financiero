@@ -14,10 +14,12 @@
 
 * {
   border-color: color-mix(in srgb, white 10%, transparent);
+  -webkit-tap-highlight-color: transparent;
 }
 
 html {
   color-scheme: dark;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -29,6 +31,16 @@ body {
 
 ::selection {
   background: rgba(52, 211, 153, 0.28);
+}
+
+html[data-privacy="true"] .font-mono.tabular-nums {
+  filter: blur(8px);
+  user-select: none;
+  transition: filter 0.2s ease;
+}
+
+html[data-privacy="true"] .font-mono.tabular-nums:hover {
+  filter: blur(0px);
 }
 
 @media (prefers-reduced-motion: reduce) {

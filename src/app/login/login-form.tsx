@@ -1,13 +1,17 @@
 "use client";
 
-import { LockKeyhole, Radar } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState, useTransition } from "react";
 
+import { RadarEmblem } from "@/components/motion-primitives";
 import { authClient } from "@/lib/auth-client";
 
-export function LoginForm() {
+export function LoginForm({ signUpEnabled = false }: { signUpEnabled?: boolean }) {
   const router = useRouter();
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
@@ -32,19 +36,38 @@ export function LoginForm() {
   }
 
   return (
-    <section className="w-full max-w-sm rounded-[2rem] border border-white/10 bg-white/[0.045] p-6 shadow-2xl shadow-black/30 sm:p-8">
-      <span className="grid size-11 place-items-center rounded-2xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
-        <Radar aria-hidden="true" className="size-5" />
-      </span>
-      <p className="mt-7 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">
+    <motion.section
+      initial={{ opacity: 0, y: 18, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      className="w-full rounded-[2rem] border border-white/10 bg-white/[0.045] p-6 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-8"
+    >
+      <div className="flex items-center justify-between gap-4">
+        <RadarEmblem size="lg" />
+        {signUpEnabled ? (
+          <div className="inline-flex rounded-xl border border-white/10 bg-black/30 p-1 text-xs font-semibold">
+            <span className="rounded-lg bg-emerald-400 px-3 py-1.5 text-emerald-950">
+              Entrar
+            </span>
+            <Link
+              href="/register"
+              className="rounded-lg px-3 py-1.5 text-zinc-400 transition hover:text-white"
+            >
+              Registro
+            </Link>
+          </div>
+        ) : null}
+      </div>
+
+      <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">
         Acceso privado
       </p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">Abre tu radar</h1>
-      <p className="mt-3 text-sm leading-6 text-zinc-300">
+      <p className="mt-2 text-sm leading-6 text-zinc-300">
         Tu sesión protege cuentas, operaciones y análisis personales.
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
         <div>
           <label htmlFor="email" className="text-sm font-medium text-zinc-200">Correo</label>
           <input
@@ -61,29 +84,63 @@ export function LoginForm() {
         </div>
         <div>
           <label htmlFor="password" className="text-sm font-medium text-zinc-200">Contraseña</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            minLength={12}
-            disabled={isPending}
-            className="mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15 disabled:opacity-60"
-          />
+          <div className="relative mt-2">
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              minLength={12}
+              disabled={isPending}
+              className="min-h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 pr-12 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15 disabled:opacity-60"
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white"
+            >
+              {showPassword ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+            </button>
+          </div>
         </div>
 
-        {error ? <p role="alert" className="text-sm leading-6 text-amber-200">{error}</p> : null}
+        <AnimatePresence>
+          {error ? (
+            <motion.p
+              role="alert"
+              initial={{ opacity: 0, x: -6 }}
+              animate={{ opacity: 1, x: [0, -4, 4, -2, 0] }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3.5 py-2.5 text-sm leading-5 text-amber-200"
+            >
+              {error}
+            </motion.p>
+          ) : null}
+        </AnimatePresence>
 
-        <button
+        <motion.button
           type="submit"
           disabled={isPending}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 disabled:cursor-wait disabled:opacity-60"
+          whileHover={{ scale: isPending ? 1 : 1.015 }}
+          whileTap={{ scale: isPending ? 1 : 0.97 }}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 shadow-[0_0_24px_rgba(52,211,153,0.25)] transition hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 disabled:cursor-wait disabled:opacity-60"
         >
           <LockKeyhole aria-hidden="true" className="size-4" />
           {isPending ? "Verificando…" : "Entrar"}
-        </button>
+        </motion.button>
+
+        {signUpEnabled ? (
+          <p className="pt-1 text-center text-xs text-zinc-400">
+            ¿Primera vez aquí?{" "}
+            <Link href="/register" className="font-semibold text-emerald-300 underline-offset-4 hover:underline">
+              Crear cuenta gratis
+            </Link>
+          </p>
+        ) : null}
       </form>
-    </section>
+    </motion.section>
   );
 }
