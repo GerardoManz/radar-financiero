@@ -32,14 +32,24 @@ export type BrandKey =
   | "internet"
   | "supermarket"
   | "housing"
+  | "water"
+  | "gas"
   | "water-gas"
+  | "phone-plan"
+  | "insurance"
+  | "education"
   | "pharmacy"
   | "transit"
   | "gym"
   | "pets"
   | "cinema"
   | "ticketmaster"
+  | "amazon"
+  | "mercado-libre"
+  | "liverpool"
   | "walmart"
+  | "aurrera"
+  | "sams"
   | "costco"
   | "generic";
 
@@ -73,18 +83,28 @@ export function detectBrandKey(name: string, category?: string): BrandKey {
   // Entertainment & Retail
   if (lower.includes("cinepolis") || lower.includes("cinemex") || /\bcine\b/.test(lower)) return "cinema";
   if (lower.includes("ticketmaster") || lower.includes("superboletos") || lower.includes("boletia") || lower.includes("concierto")) return "ticketmaster";
-  if (lower.includes("walmart") || lower.includes("bodega aurrera")) return "walmart";
+  if (lower.includes("mercado libre") || lower.includes("mercadolibre") || lower.includes("mercadopago")) return "mercado-libre";
+  if (lower.includes("liverpool")) return "liverpool";
+  if (lower.includes("aurrera")) return "aurrera";
+  if (lower.includes("sam's") || lower.includes("sams club") || /\bsams\b/.test(lower)) return "sams";
+  if (lower.includes("amazon")) return "amazon";
+  if (lower.includes("walmart")) return "walmart";
   if (lower.includes("costco")) return "costco";
 
   // Everyday household & services (MX)
   if (/\bcfe\b/.test(lower) || lower.includes("electricidad") || lower.includes("recibo de luz") || /\bluz\b/.test(lower)) return "cfe";
-  if (lower.includes("gasolina") || lower.includes("combustible") || lower.includes("pemex") || lower.includes("shell") || lower.includes("mobil") || lower.includes("gasolinera")) return "gasolina";
-  if (lower.includes("internet") || lower.includes("telmex") || lower.includes("totalplay") || lower.includes("izzi") || lower.includes("megacable") || lower.includes("telefonia") || lower.includes("wifi")) return "internet";
-  if (lower.includes("supermercado") || lower.includes("despensa") || lower.includes("walmart") || lower.includes("chedraui") || lower.includes("soriana") || lower.includes("costco") || lower.includes("heb") || lower.includes("bodega")) return "supermarket";
-  if (lower.includes("renta") || lower.includes("hipoteca") || lower.includes("vivienda") || lower.includes("mantenimiento") || lower.includes("departamento")) return "housing";
-  if (lower.includes("agua y gas") || lower.includes("gas lp") || lower.includes("gas natural") || lower.includes("recibo de agua") || lower.includes("sacmex")) return "water-gas";
-  if (lower.includes("farmacia") || lower.includes("salud") || lower.includes("medicamento") || lower.includes("doctor") || lower.includes("medico") || lower.includes("consulta") || lower.includes("similares")) return "pharmacy";
-  if (lower.includes("transporte") || lower.includes("metro") || lower.includes("metrobus") || lower.includes("camion") || lower.includes("autobus") || lower.includes("caseta")) return "transit";
+  if (lower.includes("gasolina") || lower.includes("combustible") || lower.includes("pemex") || lower.includes("shell") || lower.includes("mobil") || lower.includes("gasolinera") || lower.includes("g500") || lower.includes("oxxo gas")) return "gasolina";
+  if (lower.includes("internet") || lower.includes("telmex") || lower.includes("totalplay") || lower.includes("izzi") || lower.includes("megacable") || lower.includes("starlink") || lower.includes("fibra") || lower.includes("wifi")) return "internet";
+  if (lower.includes("plan celular") || lower.includes("plan telefon") || lower.includes("telefonia") || lower.includes("at&t") || /\batt\b/.test(lower) || lower.includes("movistar") || lower.includes("bait") || lower.includes("unefon")) return "phone-plan";
+  if (lower.includes("supermercado") || lower.includes("despensa") || lower.includes("walmart") || lower.includes("chedraui") || lower.includes("soriana") || lower.includes("costco") || lower.includes("heb") || lower.includes("bodega") || lower.includes("tianguis") || lower.includes("mercado")) return "supermarket";
+  if (lower.includes("renta") || lower.includes("hipoteca") || lower.includes("infonavit") || lower.includes("fovissste") || lower.includes("predial") || lower.includes("vivienda") || lower.includes("mantenimiento") || lower.includes("condominio") || lower.includes("departamento")) return "housing";
+  if (lower.includes("agua y gas")) return "water-gas";
+  if (lower.includes("agua potable") || lower.includes("recibo de agua") || lower.includes("servicio de agua") || lower.includes("garrafon") || lower.includes("sacmex") || lower.includes("siapa") || lower.includes("agua y drenaje") || lower.includes("cespt") || lower.includes("sapal") || lower.includes("japac")) return "water";
+  if (lower.includes("gas lp") || lower.includes("gas natural") || lower.includes("naturgy") || lower.includes("engie") || lower.includes("tanque de gas") || lower.includes("gas estacionario") || lower.includes("cilindro de gas")) return "gas";
+  if (lower.includes("seguro") || lower.includes("qualitas") || lower.includes("gnp") || lower.includes("axa") || lower.includes("metlife") || lower.includes("mapfre")) return "insurance";
+  if (lower.includes("colegiatura") || lower.includes("escuela") || lower.includes("universidad") || lower.includes("guarderia") || lower.includes("curso") || lower.includes("educacion")) return "education";
+  if (lower.includes("farmacia") || lower.includes("salud") || lower.includes("medicamento") || lower.includes("doctor") || lower.includes("medico") || lower.includes("dentista") || lower.includes("consulta") || lower.includes("similares")) return "pharmacy";
+  if (lower.includes("transporte") || lower.includes("metro") || lower.includes("metrobus") || lower.includes("camion") || lower.includes("autobus") || lower.includes("caseta") || lower.includes("verificacion") || lower.includes("tenencia") || lower.includes("televia")) return "transit";
   if (lower.includes("gimnasio") || lower.includes("gym") || lower.includes("smart fit") || lower.includes("deporte")) return "gym";
   if (lower.includes("mascota") || lower.includes("veterinario") || lower.includes("croquetas") || lower.includes("perro") || lower.includes("gato")) return "pets";
 
@@ -138,16 +158,26 @@ export function getBrandAccent(brand: BrandKey): string {
     case "internet": return "#0284C7";
     case "supermarket": return "#16A34A";
     case "housing": return "#6366F1";
+    case "water": return "#0284C7";
+    case "gas": return "#EA580C";
     case "water-gas": return "#06B6D4";
+    case "phone-plan": return "#0F766E";
+    case "insurance": return "#1D4ED8";
+    case "education": return "#7C3AED";
     case "pharmacy": return "#10B981";
     case "transit": return "#F97316";
     case "gym": return "#F59E0B";
     case "pets": return "#FB7185";
     case "cinema": return "#2563EB";
     case "ticketmaster": return "#026CDF";
+    case "amazon": return "#FF9900";
+    case "mercado-libre": return "#FFE600";
+    case "liverpool": return "#E10098";
     case "walmart": return "#0071CE";
+    case "aurrera": return "#00843D";
+    case "sams": return "#0067A0";
     case "costco": return "#E31837";
-    case "generic": return "#34D399";
+    case "generic": return "#155E4B";
   }
 }
 
@@ -163,34 +193,21 @@ export function BrandLogo({
   active?: boolean;
 }) {
   const brand = detectBrandKey(name, category);
-  const accent = getBrandAccent(brand);
   const dims =
     size === "sm"
-      ? "size-8 rounded-xl"
+      ? "size-8 rounded-lg"
       : size === "lg"
-        ? "size-13 rounded-2xl"
-        : "size-11 rounded-2xl";
+        ? "size-12 rounded-xl"
+        : "size-10 rounded-xl";
 
   return (
     <motion.span
-      whileHover={{ scale: 1.1, rotate: active ? -4 : 0 }}
-      whileTap={{ scale: 0.92 }}
-      transition={{ type: "spring", stiffness: 450, damping: 22 }}
-      className={`relative grid shrink-0 place-items-center overflow-hidden border border-white/15 shadow-lg ${dims}`}
-      style={{
-        boxShadow: active ? `0 8px 24px -6px ${accent}66` : undefined,
-        opacity: active ? 1 : 0.55,
-      }}
+      whileTap={{ scale: 0.94 }}
+      className={`relative grid shrink-0 place-items-center overflow-hidden border border-black/10 shadow-xs ${dims}`}
+      style={{ opacity: active ? 1 : 0.55 }}
       aria-hidden="true"
     >
       <BrandMark brand={brand} active={active} />
-      {active ? (
-        <motion.span
-          animate={{ x: ["-130%", "230%"] }}
-          transition={{ duration: 3.4, repeat: Infinity, repeatDelay: 2.8, ease: "easeInOut" }}
-          className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
-        />
-      ) : null}
     </motion.span>
   );
 }
@@ -481,6 +498,82 @@ function BrandMark({ brand, active }: { brand: BrandKey; active: boolean }) {
           <path d="M8 20.5L20 10l12 10.5" stroke="#FFF" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <path d="M12.5 19v11.5h15V19" stroke="#E0E7FF" strokeWidth="2.4" strokeLinejoin="round" fill="none" />
           <rect x="17.5" y="23.5" width="5" height="7" rx="1" fill="#A5B4FC" />
+        </svg>
+      );
+
+    case "water":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="wat-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0284C7" />
+              <stop offset="100%" stopColor="#0369A1" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#wat-grad)" />
+          <path d="M20 8.5C20 8.5 11.5 18.8 11.5 24.5a8.5 8.5 0 0 0 17 0C28.5 18.8 20 8.5 20 8.5z" fill="#E0F2FE" />
+          <path d="M16.5 25a3.5 3.5 0 0 0 3.5 3.5" stroke="#0284C7" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+        </svg>
+      );
+
+    case "gas":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="gfl-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#EA580C" />
+              <stop offset="100%" stopColor="#9A3412" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#gfl-grad)" />
+          <path d="M20 8.5c3.8 5.2 8.5 9.5 8.5 15.5a8.5 8.5 0 0 1-17 0c0-4.2 3.2-8.7 8.5-15.5z" fill="#FED7AA" />
+          <path d="M20 17.5c1.8 2.4 3.6 4.4 3.6 7a3.6 3.6 0 0 1-7.2 0c0-1.9 1.4-4 3.6-7z" fill="#EA580C" />
+        </svg>
+      );
+
+    case "phone-plan":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="phn-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#0F766E" />
+              <stop offset="100%" stopColor="#115E59" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#phn-grad)" />
+          <rect x="13" y="8" width="14" height="24" rx="3" fill="#FFF" />
+          <rect x="15.2" y="11" width="9.6" height="15" rx="1.2" fill="#0F766E" />
+          <circle cx="20" cy="29" r="1.3" fill="#0F766E" />
+        </svg>
+      );
+
+    case "insurance":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="ins-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#1D4ED8" />
+              <stop offset="100%" stopColor="#1E3A8A" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#ins-grad)" />
+          <path d="M20 8.5l10 4.2v7.8c0 6.1-4.2 10.6-10 12.5-5.8-1.9-10-6.4-10-12.5v-7.8L20 8.5z" fill="#DBEAFE" />
+          <path d="M15.5 20.5l3 3 6-6.2" stroke="#1D4ED8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </svg>
+      );
+
+    case "education":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <defs>
+            <linearGradient id="edu-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#7C3AED" />
+              <stop offset="100%" stopColor="#5B21B6" />
+            </linearGradient>
+          </defs>
+          <rect width="40" height="40" fill="url(#edu-grad)" />
+          <polygon points="20,10 33,16.5 20,23 7,16.5" fill="#FFF" />
+          <path d="M12.5 20v6c0 2.2 3.4 4 7.5 4s7.5-1.8 7.5-4v-6" stroke="#DDD6FE" strokeWidth="2.4" fill="none" />
         </svg>
       );
 
@@ -791,12 +884,61 @@ function BrandMark({ brand, active }: { brand: BrandKey; active: boolean }) {
         </svg>
       );
 
+    case "amazon":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <rect width="40" height="40" fill="#232F3E" />
+          <text x="12" y="24" fill="#FFFFFF" fontSize="19" fontWeight="800" fontFamily="system-ui, sans-serif">a</text>
+          <path d="M9.5 28.5C15.5 32.5 24.8 32.5 30.8 28.2" stroke="#FF9900" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+          <path d="M27.8 26.8L31.4 28.1L29.7 31.4" stroke="#FF9900" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </svg>
+      );
+
+    case "mercado-libre":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <rect width="40" height="40" fill="#FFE600" />
+          <ellipse cx="20" cy="20" rx="13.5" ry="10.5" fill="none" stroke="#2D3277" strokeWidth="2.2" />
+          <path d="M12.5 20.5c2.2-2.8 5-3.2 7.5-1.2 2.5-2 5.3-1.6 7.5 1.2" stroke="#2D3277" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+          <path d="M15.5 23.2h9" stroke="#2D3277" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+
+    case "liverpool":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <rect width="40" height="40" fill="#E10098" />
+          <path d="M14.5 10.5V28.5H27.5" stroke="#FFFFFF" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <circle cx="26.5" cy="13.5" r="2.2" fill="#FFFFFF" opacity="0.9" />
+        </svg>
+      );
+
+    case "aurrera":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <rect width="40" height="40" fill="#00843D" />
+          <circle cx="20" cy="20" r="12" fill="#FFFFFF" />
+          <text x="13.2" y="25.5" fill="#00843D" fontSize="16" fontWeight="900" fontFamily="system-ui, sans-serif">A</text>
+          <rect x="10" y="31.5" width="20" height="3.2" rx="1.6" fill="#FFCE00" />
+        </svg>
+      );
+
+    case "sams":
+      return (
+        <svg viewBox="0 0 40 40" className="size-full">
+          <rect width="40" height="40" fill="#0067A0" />
+          <polygon points="20,7 33,20 20,33 7,20" fill="#FFFFFF" opacity="0.16" />
+          <polygon points="20,9.5 30.5,20 20,30.5 9.5,20" fill="none" stroke="#78BE20" strokeWidth="2.8" />
+          <text x="15" y="25" fill="#FFFFFF" fontSize="14" fontWeight="900" fontFamily="system-ui, sans-serif">S</text>
+        </svg>
+      );
+
     default:
       return (
         <svg viewBox="0 0 40 40" className="size-full">
-          <rect width="40" height="40" fill="#10B981" />
-          <circle cx="20" cy="20" r="9" fill="none" stroke="#052E16" strokeWidth="2.5" />
-          <circle cx="20" cy="20" r="3" fill="#052E16" />
+          <rect width="40" height="40" fill="#155E4B" />
+          <circle cx="20" cy="20" r="8.5" fill="none" stroke="#FFFFFF" strokeWidth="2.2" opacity="0.6" />
+          <circle cx="20" cy="20" r="3" fill="#FFFFFF" />
         </svg>
       );
   }

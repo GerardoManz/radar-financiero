@@ -1,5 +1,7 @@
 import "server-only";
 
+import os from "node:os";
+
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { betterAuth } from "better-auth";
 
@@ -8,11 +10,42 @@ import { db } from "@/lib/db";
 
 const security = buildAuthSecurityConfig(process.env);
 
+function getDevLanTrustedOrigins(baseUrlString: string): string[] {
+  if (process.env.NODE_ENV === "production") return [];
+  try {
+    const parsed = new URL(baseUrlString);
+    const portPart = parsed.port ? `:${parsed.port}` : "";
+    const origins = new Set<string>([
+      `http://localhost${portPart}`,
+      `http://127.0.0.1${portPart}`,
+      "https://*.trycloudflare.com",
+      "https://*.lhr.life",
+      "https://*.app.lhr.life",
+      "https://*.ngrok-free.app",
+      "https://*.ngrok-free.dev",
+    ]);
+    const hostName = os.hostname().trim().toLowerCase();
+    if (hostName) {
+      origins.add(`http://${hostName}.local${portPart}`);
+    }
+    for (const entries of Object.values(os.networkInterfaces())) {
+      for (const net of entries ?? []) {
+        if (net.family === "IPv4" && !net.internal) {
+          origins.add(`http://${net.address}${portPart}`);
+        }
+      }
+    }
+    return [...origins];
+  } catch {
+    return [];
+  }
+}
+
 export const auth = betterAuth({
   appName: "Radar Financiero",
   baseURL: security.baseURL,
   secret: security.secret,
-  trustedOrigins: security.trustedOrigins,
+  trustedOrigins: [...new Set([...security.trustedOrigins, ...getDevLanTrustedOrigins(security.baseURL)])],
   database: prismaAdapter(db, { provider: "postgresql" }),
   emailAndPassword: {
     enabled: true,

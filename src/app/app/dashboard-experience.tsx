@@ -2,172 +2,374 @@
 
 import {
   ArrowRight,
+  BarChart3,
+  Camera,
   CreditCard,
-  Landmark,
-  ReceiptText,
-  Repeat2,
+  Flame,
+  Layers,
+  Plus,
+  Repeat,
+  Wallet,
 } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 
-import { BrandLogo } from "@/components/brand-logos";
-import {
-  EqualizerBars,
-  FadeInUp,
-  SpotlightCard,
-  StaggerGrid,
-  StaggerItem,
-} from "@/components/motion-primitives";
+import { BankLogo } from "@/components/bank-logos";
+import { AnimatedMoneyFlip, FadeInUp, StaggerGrid, StaggerItem } from "@/components/motion-primitives";
+import type { UserAnalyticsDto } from "@/data/analytics";
+import type { FinancialAccountDto } from "@/data/financial-accounts";
 import type { PrivateOverview } from "@/data/private-overview";
+import { MEXICAN_BANKS, resolveAccountInstitutionLabel } from "@/lib/mexican-banks";
 
 type DashboardExperienceProps = {
-  userName: string;
   overview: PrivateOverview;
   radarItemCount: number;
+  perspectives: UserAnalyticsDto["perspectives"];
+  accounts: FinancialAccountDto[];
 };
 
-const FEATURED_BRANDS = [
-  { name: "Gasolina", category: "essentials" },
-  { name: "CFE", category: "essentials" },
-  { name: "Supermercado", category: "essentials" },
-  { name: "Spotify", category: "music" },
-  { name: "Netflix", category: "streaming" },
-  { name: "ChatGPT", category: "ai" },
-  { name: "OXXO", category: "ant" },
-  { name: "Tacos", category: "ant" },
-] as const;
+const ACCOUNT_TYPE_LABELS: Record<FinancialAccountDto["type"], string> = {
+  CASH: "Efectivo",
+  CHECKING: "Débito / Banco",
+  SAVINGS: "Ahorro",
+  CREDIT_CARD: "Tarjeta de crédito",
+  INVESTMENT: "Inversión",
+};
 
 export function DashboardExperience({
-  userName,
   overview,
   radarItemCount,
+  perspectives,
+  accounts,
 }: DashboardExperienceProps) {
-  const metrics = [
-    { label: "Cuentas activas", value: overview.accounts, icon: Landmark, href: "/app/accounts", accent: "#34d399", tone: "text-emerald-300" },
-    { label: "Operaciones", value: overview.operations, icon: ReceiptText, href: "/app/operations", accent: "#38bdf8", tone: "text-sky-300" },
-    { label: "Suscripciones", value: overview.activeSubscriptions, icon: Repeat2, href: "/app/radar", accent: "#a78bfa", tone: "text-violet-300" },
-    { label: "Cuotas abiertas", value: overview.openInstallments, icon: CreditCard, href: "/app/operations", accent: "#fbbf24", tone: "text-amber-300" },
-  ];
+  const isNewUser = overview.accounts === 0;
+  const liquidAccounts = accounts.filter((acc) => acc.type !== "CREDIT_CARD").slice(0, 4);
+  const creditCards = accounts.filter((acc) => acc.type === "CREDIT_CARD").slice(0, 4);
 
   return (
-    <section className="space-y-7 py-7 sm:py-10">
-      <FadeInUp>
-        <p className="text-sm font-medium text-emerald-300">Resumen privado</p>
-        <h2 className="mt-2 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-5xl">
-          Hola, {userName}.
-        </h2>
-        <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-300 sm:text-base">
-          Tu sesión está aislada por propietario. Controla tus cuentas, operaciones MSI y tu radar interactivo desde web o celular.
-        </p>
+    <div className="space-y-5 sm:space-y-6">
+      {/* First-time guidance if no accounts yet */}
+      {isNewUser ? (
+        <FadeInUp>
+          <section className="rounded-2xl border border-[#d6e7df] bg-[#eaf3ef] p-5">
+            <h2 className="text-base font-bold text-[#155e4b]">Empieza en 2 pasos</h2>
+            <p className="mt-1 text-sm text-[#2c5347]">
+              Crea tu primera cuenta en Cartera (efectivo, débito o tarjeta) y después registra tu primer gasto o escanea un ticket.
+            </p>
+            <div className="mt-4">
+              <Link
+                href="/app/accounts"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white hover:bg-[#0f493a]"
+              >
+                1. Abrir Cartera y crear cuenta
+                <ArrowRight aria-hidden="true" className="size-3.5" />
+              </Link>
+            </div>
+          </section>
+        </FadeInUp>
+      ) : null}
+
+      {/* Core Fusion Block: 3 Perspectives by Money Type (Efectivo · Deuda TDC · Consumo) */}
+      <FadeInUp delay={0.03}>
+        <section aria-label="Resumen por tipo de dinero" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+          <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.985 }} className="col-span-2 md:col-span-1">
+            <Link
+              href="/app/accounts?view=cash"
+              className="block h-full rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] transition hover:border-[#155e4b]/40"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[#5e5b52]">Efectivo y débito</p>
+                <Wallet aria-hidden="true" className="size-4 text-[#155e4b]" />
+              </div>
+              <p
+                data-private-money="true"
+                className="mt-2 font-mono text-2xl font-bold tabular-nums tracking-tight text-[#155e4b] sm:text-3xl"
+              >
+                <AnimatedMoneyFlip value={perspectives.netCashFlowFormatted} />
+              </p>
+              <p className="mt-2 text-xs text-[#5e5b52]">
+                Ingresos:{" "}
+                <span data-private-money="true" className="font-mono font-semibold text-[#181816]">
+                  {perspectives.totalIncomeFormatted}
+                </span>
+              </p>
+            </Link>
+          </motion.div>
+
+          <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.985 }}>
+            <Link
+              href="/app/accounts?view=cards"
+              className="block h-full rounded-2xl border border-[#e5e1d8] bg-white p-4 shadow-[0_1px_2px_rgba(24,24,22,0.04)] transition hover:border-[#2b4c7e]/40 sm:p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[#5e5b52]">Deuda TDC</p>
+                <CreditCard aria-hidden="true" className="size-4 text-[#2b4c7e]" />
+              </div>
+              <p
+                data-private-money="true"
+                className="mt-2 font-mono text-lg font-bold tabular-nums tracking-tight text-[#2b4c7e] sm:text-2xl"
+              >
+                <AnimatedMoneyFlip value={perspectives.creditDebtFormatted} />
+              </p>
+              <p className="mt-1.5 text-[11px] text-[#5e5b52]">
+                {overview.openInstallments} {overview.openInstallments === 1 ? "cuota MSI" : "cuotas MSI"}
+              </p>
+            </Link>
+          </motion.div>
+
+          <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.985 }}>
+            <Link
+              href="/app/operations"
+              className="block h-full rounded-2xl border border-[#e5e1d8] bg-white p-4 shadow-[0_1px_2px_rgba(24,24,22,0.04)] transition hover:border-[#b4432c]/40 sm:p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[#5e5b52]">Consumo</p>
+                <Flame aria-hidden="true" className="size-4 text-[#b4432c]" />
+              </div>
+              <p
+                data-private-money="true"
+                className="mt-2 font-mono text-lg font-bold tabular-nums tracking-tight text-[#b4432c] sm:text-2xl"
+              >
+                <AnimatedMoneyFlip value={perspectives.recognizedConsumptionFormatted} />
+              </p>
+              <p className="mt-1.5 text-[11px] text-[#5e5b52]">
+                {overview.operations} {overview.operations === 1 ? "movimiento" : "movimientos"}
+              </p>
+            </Link>
+          </motion.div>
+        </section>
       </FadeInUp>
 
-      <StaggerGrid className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {metrics.map(({ label, value, icon: Icon, href, accent, tone }) => (
-          <StaggerItem key={label}>
-            <Link href={href} className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300">
-              <SpotlightCard
-                accent={accent}
-                className="rounded-3xl border border-white/10 bg-white/[0.045] p-4 transition-colors hover:border-white/25"
-              >
-                <Icon aria-hidden="true" className={`size-4 ${tone}`} />
-                <p className="mt-5 text-2xl font-semibold tabular-nums text-white">{value}</p>
-                <p className="mt-1 text-xs leading-5 text-zinc-400">{label}</p>
-              </SpotlightCard>
+      {/* Minimalist 2 Primary Actions + Clean Secondary Strip */}
+      <FadeInUp delay={0.05}>
+        <section aria-label="Acciones principales" className="space-y-2.5">
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              href="/app/operations"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#155e4b] px-4 text-sm font-semibold text-white transition hover:bg-[#0f493a]"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              Nuevo gasto
             </Link>
-          </StaggerItem>
-        ))}
-      </StaggerGrid>
 
-      {/* Featured interactive radar card with real brand logos */}
-      <FadeInUp delay={0.1}>
-        <SpotlightCard
-          accent="#10B981"
-          className="rounded-[2rem] border border-emerald-400/25 bg-gradient-to-br from-emerald-400/[0.09] via-violet-500/[0.06] to-amber-400/[0.06] p-5 sm:p-7"
-        >
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="max-w-xl">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
-                <EqualizerBars active color="#1DB954" />
-                Radar interactivo en vivo
-              </div>
-              <h3 className="mt-2.5 text-2xl font-semibold tracking-tight text-white">
-                Música, Streaming, IA y Gastos Hormiga
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-zinc-300">
-                {radarItemCount > 0
-                  ? `Tienes ${radarItemCount} conceptos detectados. Simula recortes, mide costo por uso y traduce fugas a horas de vida.`
-                  : "Gestiona tus suscripciones reales o explora el simulador MX con logos y animaciones reactivas."}
-              </p>
+            <Link
+              href="/app/operations?tab=ticket"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#d3cec2] bg-white px-4 text-sm font-semibold text-[#181816] transition hover:bg-[#f0eee8]"
+            >
+              <Camera aria-hidden="true" className="size-4 text-[#155e4b]" />
+              Escanear ticket
+            </Link>
+          </div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                {FEATURED_BRANDS.map((brand) => (
-                  <BrandLogo key={brand.name} name={brand.name} category={brand.category} size="sm" active />
-                ))}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <Link
+              href="/app/operations?view=ant"
+              className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#e5e1d8] bg-white px-2.5 text-xs font-semibold text-[#181816] transition hover:border-[#9a6700]/40"
+            >
+              <Flame aria-hidden="true" className="size-3.5 text-[#9a6700]" />
+              <span>Hormiga</span>
+            </Link>
+            <Link
+              href="/app/operations?tab=msi"
+              className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#e5e1d8] bg-white px-2.5 text-xs font-semibold text-[#181816] transition hover:border-[#2b4c7e]/40"
+            >
+              <Layers aria-hidden="true" className="size-3.5 text-[#2b4c7e]" />
+              <span>Compra MSI</span>
+            </Link>
+            <Link
+              href="/app/operations?tab=payment"
+              className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#e5e1d8] bg-white px-2.5 text-xs font-semibold text-[#181816] transition hover:border-[#155e4b]/40"
+            >
+              <CreditCard aria-hidden="true" className="size-3.5 text-[#155e4b]" />
+              <span>Pagar TDC</span>
+            </Link>
+          </div>
+        </section>
+      </FadeInUp>
+
+      {/* Two-column Minimalist Overview: Cartera by Money Type + Control & Análisis */}
+      <FadeInUp delay={0.08}>
+        <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+          {/* Cartera split cleanly: Efectivo/Débito vs Tarjetas */}
+          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#e5e1d8] pb-3.5">
+              <div>
+                <h2 className="text-base font-bold text-[#181816]">Tu cartera por tipo</h2>
+                <p className="text-xs text-[#5e5b52]">
+                  {overview.accounts} {overview.accounts === 1 ? "cuenta activa" : "cuentas activas"}
+                </p>
               </div>
+              <Link
+                href="/app/accounts"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#155e4b] hover:underline"
+              >
+                Abrir cartera
+                <ArrowRight aria-hidden="true" className="size-3.5" />
+              </Link>
             </div>
 
-            <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} className="shrink-0">
-              <Link
-                href="/app/radar"
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-6 text-sm font-semibold text-emerald-950 shadow-[0_0_28px_rgba(52,211,153,0.34)] transition hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 sm:w-auto"
-              >
-                Abrir radar interactivo
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-            </motion.div>
-          </div>
-        </SpotlightCard>
-      </FadeInUp>
-
-      {/* Quick actions */}
-      <FadeInUp delay={0.16}>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Link href="/app/analytics" className="block">
-            <SpotlightCard
-              accent="#8B5CF6"
-              className="rounded-2xl border border-violet-400/20 bg-violet-400/[0.05] px-5 py-4 transition hover:border-violet-400/45"
-            >
-              <div className="flex min-h-10 items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-white">Analítica y Oxígeno</p>
-                  <p className="mt-0.5 text-xs text-zinc-400">ECharts, fecha de corte, metas y cierre</p>
+            {accounts.length === 0 ? (
+              <div className="py-6 text-center">
+                <p className="text-sm text-[#5e5b52]">
+                  Aún no has agregado cuentas. Elige entre los 15 bancos de México o efectivo en Cartera.
+                </p>
+                <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                  {MEXICAN_BANKS.slice(0, 8).map((bank) => (
+                    <BankLogo key={bank.key} bankKey={bank.key} size="sm" />
+                  ))}
                 </div>
-                <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-violet-300" />
               </div>
-            </SpotlightCard>
-          </Link>
+            ) : (
+              <div className="mt-4 space-y-4">
+                {liquidAccounts.length > 0 ? (
+                  <div>
+                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#858074]">
+                      Efectivo, débito y ahorro
+                    </p>
+                    <StaggerGrid className="divide-y divide-[#e5e1d8]">
+                      {liquidAccounts.map((account) => (
+                        <StaggerItem key={account.id}>
+                          <AccountMiniRow account={account} />
+                        </StaggerItem>
+                      ))}
+                    </StaggerGrid>
+                  </div>
+                ) : null}
 
-          <Link href="/app/accounts" className="block">
-            <SpotlightCard
-              accent="#34D399"
-              className="rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4 transition hover:border-emerald-400/35"
-            >
-              <div className="flex min-h-10 items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-white">Administrar cuentas</p>
-                  <p className="mt-0.5 text-xs text-zinc-400">Efectivo, débito, ahorro y tarjetas 3D</p>
-                </div>
-                <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-emerald-300" />
+                {creditCards.length > 0 ? (
+                  <div>
+                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#858074]">
+                      Tarjetas de crédito
+                    </p>
+                    <StaggerGrid className="divide-y divide-[#e5e1d8]">
+                      {creditCards.map((account) => (
+                        <StaggerItem key={account.id}>
+                          <AccountMiniRow account={account} />
+                        </StaggerItem>
+                      ))}
+                    </StaggerGrid>
+                  </div>
+                ) : null}
               </div>
-            </SpotlightCard>
-          </Link>
+            )}
+          </section>
 
-          <Link href="/app/operations" className="block">
-            <SpotlightCard
-              accent="#38BDF8"
-              className="rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4 transition hover:border-sky-400/35"
-            >
-              <div className="flex min-h-10 items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-white">Registrar operación</p>
-                  <p className="mt-0.5 text-xs text-zinc-400">Compras, MSI, CSV, pagos y reversos</p>
-                </div>
-                <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-sky-300" />
+          {/* Clean 3-row Navigation Hub for Fijos, Hormiga & Análisis */}
+          <section className="flex flex-col justify-between rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
+            <div>
+              <h2 className="text-base font-bold text-[#181816]">Control y seguimiento</h2>
+              <p className="mt-0.5 text-xs text-[#5e5b52]">
+                Todo organizado sin perderte entre menús.
+              </p>
+
+              <div className="mt-4 space-y-2.5">
+                <Link
+                  href="/app/accounts?view=bills"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-3.5 transition hover:border-[#155e4b]/40"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#eaf3ef] text-[#155e4b]">
+                      <Repeat aria-hidden="true" className="size-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#181816]">Fijos y suscripciones</p>
+                      <p className="truncate text-xs text-[#5e5b52]">
+                        {overview.activeSubscriptions > 0
+                          ? `${overview.activeSubscriptions} activos (CFE, agua, internet, apps)`
+                          : "CFE, agua, gas, internet, plan celular y apps"}
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-[#858074]" />
+                </Link>
+
+                <Link
+                  href="/app/operations?view=ant"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-3.5 transition hover:border-[#9a6700]/40"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fef8e7] text-[#9a6700]">
+                      <Flame aria-hidden="true" className="size-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#181816]">Gastos hormiga</p>
+                      <p className="truncate text-xs text-[#5e5b52]">
+                        {radarItemCount > 0
+                          ? `${radarItemCount} conceptos detectados · catálogo de 20 gastos MX`
+                          : "Anota café, OXXO, tacos o transporte en 1 clic"}
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-[#858074]" />
+                </Link>
+
+                <Link
+                  href="/app/analytics"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-3.5 transition hover:border-[#2b4c7e]/40"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#eef3fa] text-[#2b4c7e]">
+                      <BarChart3 aria-hidden="true" className="size-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#181816]">Análisis y simulador</p>
+                      <p className="truncate text-xs text-[#5e5b52]">
+                        Gráficas, metas, cortes de tarjeta y ahorro anual
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-[#858074]" />
+                </Link>
               </div>
-            </SpotlightCard>
-          </Link>
+            </div>
+          </section>
         </div>
       </FadeInUp>
-    </section>
+    </div>
+  );
+}
+
+function AccountMiniRow({ account }: { account: FinancialAccountDto }) {
+  const resolved = resolveAccountInstitutionLabel({
+    institution: account.institution,
+    accountName: account.name,
+    accountType: account.type,
+  });
+
+  return (
+    <div className="flex items-center justify-between gap-3 py-2.5">
+      <div className="flex min-w-0 items-center gap-3">
+        <BankLogo
+          bankKey={resolved.bank?.key}
+          institution={account.institution}
+          accountName={account.name}
+          accountType={account.type}
+          size="md"
+        />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="truncate text-sm font-semibold text-[#181816]">{account.name}</p>
+            <span
+              className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                resolved.bank || account.institution
+                  ? "bg-[#eaf3ef] text-[#155e4b]"
+                  : resolved.isCashFallback
+                    ? "bg-[#f0eee8] text-[#181816]"
+                    : "bg-[#f0eee8] text-[#858074]"
+              }`}
+            >
+              {resolved.displayLabel}
+            </span>
+          </div>
+          <p className="truncate text-xs text-[#5e5b52]">
+            {ACCOUNT_TYPE_LABELS[account.type]}
+            {account.lastFour ? ` · •••• ${account.lastFour}` : ""}
+          </p>
+        </div>
+      </div>
+      <p data-private-money="true" className="shrink-0 font-mono text-sm font-semibold tabular-nums text-[#181816]">
+        {account.currentBalance}
+      </p>
+    </div>
   );
 }

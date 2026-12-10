@@ -1,95 +1,119 @@
 import { randomUUID } from "node:crypto";
 
-import { WalletCards } from "lucide-react";
+import { Temporal } from "@js-temporal/polyfill";
 import { Suspense } from "react";
 
 import { AppShell } from "@/components/app-shell";
-import { FadeInUp, RadarEmblem, StaggerGrid, StaggerItem } from "@/components/motion-primitives";
+import { RadarEmblem } from "@/components/motion-primitives";
 import { listFinancialAccounts } from "@/data/financial-accounts";
+import { listUserInstallmentPlans } from "@/data/financial-operations";
 import { requireCurrentUser } from "@/data/session";
+import { listUserSubscriptions } from "@/data/subscriptions";
+import { ensureUserOnboarding } from "@/data/user-onboarding";
+import { getUserTimezone } from "@/data/user-settings";
 
 import { SignOutButton } from "../sign-out-button";
-import { AccountCard } from "./account-card";
-import { AccountForm } from "./account-form";
+import { type WalletView, WalletWorkspace } from "./wallet-workspace";
 
-async function AccountsContent() {
-  const user = await requireCurrentUser();
-  const accounts = await listFinancialAccounts(user.id, { includeArchived: true });
+type AccountsSearchParams = Promise<{
+  view?: string | string[];
+}>;
+
+function resolveWalletView(value: string | string[] | undefined): WalletView {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (raw === "cards" || raw === "bills") return raw;
+  return "cash";
+}
+
+async function AccountsContent({ searchParams }: { searchParams: AccountsSearchParams }) {
+  const [user, resolvedSearchParams] = await Promise.all([
+    requireCurrentUser(),
+    searchParams,
+  ]);
+  await ensureUserOnboarding(user.id);
+
+  const [accounts, msiPlans, subscriptions, userTimezone] = await Promise.all([
+    listFinancialAccounts(user.id, { includeArchived: true }),
+    listUserInstallmentPlans(user.id),
+    listUserSubscriptions(user.id),
+    getUserTimezone(user.id),
+  ]);
+
   const activeAccounts = accounts.filter((account) => account.status === "ACTIVE");
-  const archivedAccounts = accounts.filter((account) => account.status === "ARCHIVED");
-  const requestId = randomUUID();
+  const archivedAccounts = accounts
+    .filter((account) => account.status === "ARCHIVED")
+    .map((account) => ({
+      account,
+      editRequestId: randomUUID(),
+      archiveRequestId: randomUUID(),
+    }));
+
+  const liquidAccounts = activeAccounts
+    .filter((account) => account.type !== "CREDIT_CARD")
+    .map((account) => ({
+      account,
+      editRequestId: randomUUID(),
+      archiveRequestId: randomUUID(),
+    }));
+
+  const creditCards = activeAccounts
+    .filter((account) => account.type === "CREDIT_CARD")
+    .map((account) => ({
+      account,
+      editRequestId: randomUUID(),
+      archiveRequestId: randomUUID(),
+    }));
+
+  const defaultNextChargeDate = Temporal.Now.plainDateISO(userTimezone).add({ months: 1 }).toString();
+  const subRowRequestIds: Record<string, { status: string; cancel: string; price: string }> = {};
+  for (const sub of subscriptions) {
+    subRowRequestIds[sub.id] = { status: randomUUID(), cancel: randomUUID(), price: randomUUID() };
+  }
+
+  const initialView = resolveWalletView(resolvedSearchParams.view);
 
   return (
     <AppShell
-      title="Cuentas"
-      subtitle="Patrimonio operativo"
+      title="Cartera"
+      subtitle="Efectivo, bancos, tarjetas de crédito, MSI y servicios fijos"
       headerRight={<SignOutButton />}
     >
-      <section className="py-8">
-        {activeAccounts.length === 0 ? (
-          <FadeInUp>
-            <div className="rounded-3xl border border-dashed border-white/15 bg-white/[0.03] p-8 text-center">
-              <WalletCards aria-hidden="true" className="mx-auto size-7 text-emerald-300" />
-              <p className="mt-3 font-medium text-white">Todavía no hay cuentas activas</p>
-              <p className="mt-1 text-sm text-zinc-400">El usuario demo permanece separado de tu información.</p>
-            </div>
-          </FadeInUp>
-        ) : (
-          <StaggerGrid className="grid gap-3 sm:grid-cols-2">
-            {activeAccounts.map((account) => {
-              const editRequestId = randomUUID();
-              return (
-                <StaggerItem key={`${account.id}:${editRequestId}`}>
-                  <AccountCard
-                    account={account}
-                    editRequestId={editRequestId}
-                    archiveRequestId={randomUUID()}
-                  />
-                </StaggerItem>
-              );
-            })}
-          </StaggerGrid>
-        )}
-      </section>
-
-      {archivedAccounts.length > 0 ? (
-        <section aria-labelledby="archived-accounts-title" className="border-t border-white/10 py-8">
-          <FadeInUp>
-            <h2 id="archived-accounts-title" className="text-lg font-semibold text-white">Cuentas archivadas</h2>
-            <p className="mt-1 text-sm text-zinc-400">Conservan su historial completo y ya no aceptan operaciones nuevas.</p>
-          </FadeInUp>
-          <StaggerGrid className="mt-4 grid gap-3 sm:grid-cols-2">
-            {archivedAccounts.map((account) => (
-              <StaggerItem key={account.id}>
-                <AccountCard
-                  account={account}
-                  editRequestId={randomUUID()}
-                  archiveRequestId={randomUUID()}
-                />
-              </StaggerItem>
-            ))}
-          </StaggerGrid>
-        </section>
-      ) : null}
-
-      <AccountForm requestId={requestId} />
+      <WalletWorkspace
+        key={initialView}
+        initialView={initialView}
+        liquidAccounts={liquidAccounts}
+        creditCards={creditCards}
+        archivedAccounts={archivedAccounts}
+        allAccountOptions={activeAccounts.map(({ id, name, type, lastFour }) => ({
+          id,
+          name,
+          type,
+          lastFour,
+        }))}
+        msiPlans={msiPlans}
+        subscriptions={subscriptions}
+        defaultNextChargeDate={defaultNextChargeDate}
+        createAccountRequestId={randomUUID()}
+        createSubRequestId={randomUUID()}
+        subRowRequestIds={subRowRequestIds}
+      />
     </AppShell>
   );
 }
 
-export default function AccountsPage() {
+export default function AccountsPage({ searchParams }: { searchParams: AccountsSearchParams }) {
   return (
     <Suspense
       fallback={
-        <main className="grid min-h-screen place-items-center bg-[#080b0f] text-sm text-zinc-300">
+        <main className="grid min-h-screen place-items-center bg-[#f7f6f2] text-sm text-[#5e5b52]">
           <div role="status" aria-live="polite" className="flex items-center gap-3">
             <RadarEmblem size="sm" />
-            Cargando cuentas…
+            Cargando tu cartera…
           </div>
         </main>
       }
     >
-      <AccountsContent />
+      <AccountsContent searchParams={searchParams} />
     </Suspense>
   );
 }

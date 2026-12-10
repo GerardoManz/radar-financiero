@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowDownToLine, ShoppingBag } from "lucide-react";
-import { motion } from "motion/react";
 import { useActionState, useState } from "react";
 
 import { BrandLogo } from "@/components/brand-logos";
@@ -45,55 +44,64 @@ export function OperationForm({
   const fieldError = (name: string) => state.errors?.[name]?.[0];
 
   return (
-    <form action={formAction} className="rounded-[2rem] border border-white/10 bg-white/[0.045] p-5 sm:p-7">
+    <form
+      action={formAction}
+      className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-7"
+    >
       <input type="hidden" name="requestId" value={requestId} />
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">Nueva operación</p>
-      <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">Registra un hecho, no una suposición</h2>
+      <h2 className="text-lg font-bold tracking-tight text-[#181816]">Registrar gasto o ingreso</h2>
+      <p className="mt-1 text-xs text-[#5e5b52]">
+        El comercio y la categoría se clasifican automáticamente al guardar.
+      </p>
 
-      <div className="mt-6 grid grid-cols-2 gap-3">
-        <motion.label
-          whileTap={{ scale: 0.97 }}
-          className={`cursor-pointer rounded-2xl border p-4 transition ${type === "PURCHASE" ? "border-emerald-400/45 bg-emerald-400/12" : "border-white/10 bg-black/20 hover:border-white/20"}`}
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        <label
+          className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition ${
+            type === "PURCHASE"
+              ? "border-[#155e4b] bg-[#eaf3ef] text-[#155e4b]"
+              : "border-[#e5e1d8] bg-[#f7f6f2] text-[#5e5b52] hover:border-[#d3cec2]"
+          }`}
         >
           <input type="radio" name="type" value="PURCHASE" checked={type === "PURCHASE"} onChange={() => setType("PURCHASE")} className="sr-only" />
-          <ShoppingBag aria-hidden="true" className="size-5 text-emerald-300" />
-          <span className="mt-3 block text-sm font-semibold text-white">Compra</span>
-        </motion.label>
-        <motion.label
-          whileTap={{ scale: 0.97 }}
-          className={`cursor-pointer rounded-2xl border p-4 transition ${type === "INCOME" ? "border-emerald-400/45 bg-emerald-400/12" : "border-white/10 bg-black/20 hover:border-white/20"}`}
+          <ShoppingBag aria-hidden="true" className="size-4 shrink-0" />
+          <span className="text-sm font-semibold">Compra / Gasto</span>
+        </label>
+        <label
+          className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition ${
+            type === "INCOME"
+              ? "border-[#155e4b] bg-[#eaf3ef] text-[#155e4b]"
+              : "border-[#e5e1d8] bg-[#f7f6f2] text-[#5e5b52] hover:border-[#d3cec2]"
+          }`}
         >
           <input type="radio" name="type" value="INCOME" checked={type === "INCOME"} onChange={() => setType("INCOME")} className="sr-only" />
-          <ArrowDownToLine aria-hidden="true" className="size-5 text-emerald-300" />
-          <span className="mt-3 block text-sm font-semibold text-white">Ingreso</span>
-        </motion.label>
+          <ArrowDownToLine aria-hidden="true" className="size-4 shrink-0" />
+          <span className="text-sm font-semibold">Ingreso</span>
+        </label>
       </div>
 
       {type === "PURCHASE" ? (
         <div className="mt-4">
-          <p className="text-xs text-zinc-400">Atajos rápidos (cotidianos, servicios, plataformas y hormiga):</p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <p className="text-xs font-medium text-[#5e5b52]">Atajos cotidianos:</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
             {QUICK_PRESETS.map(({ label, amount: presetValue, category }) => (
-              <motion.button
+              <button
                 key={label}
                 type="button"
-                whileHover={{ y: -2, scale: 1.03 }}
-                whileTap={{ scale: 0.94 }}
                 onClick={() => {
                   setConcept(label);
                   setAmount(presetValue);
                 }}
-                className="inline-flex min-h-10 items-center gap-2 rounded-2xl border border-white/10 bg-black/25 pl-1.5 pr-3 text-xs font-medium text-zinc-200 transition hover:border-emerald-400/40 hover:text-white"
+                className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] pl-1.5 pr-3 text-xs font-medium text-[#181816] transition hover:border-[#155e4b]/40 hover:bg-[#eaf3ef]/50"
               >
                 <BrandLogo name={label} category={category} size="sm" active />
                 {label} · ${presetValue}
-              </motion.button>
+              </button>
             ))}
           </div>
         </div>
       ) : null}
 
-      <div className="mt-5 grid gap-5 sm:grid-cols-2">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <Field label="Concepto" error={fieldError("concept")}>
           <input
             name="concept"
@@ -102,7 +110,7 @@ export function OperationForm({
             maxLength={120}
             value={concept}
             onChange={(event) => setConcept(event.target.value)}
-            placeholder={type === "PURCHASE" ? "Supermercado" : "Nómina"}
+            placeholder={type === "PURCHASE" ? "Ej. Supermercado, Gasolina" : "Ej. Nómina"}
             className={inputClass}
           />
         </Field>
@@ -133,28 +141,31 @@ export function OperationForm({
         </Field>
       </div>
 
-      {state.message ? <p role="alert" className="mt-5 text-sm leading-6 text-amber-200">{state.message}</p> : null}
-      <motion.button
+      {state.message ? (
+        <p role="alert" className="mt-4 rounded-xl border border-[#9a6700]/25 bg-[#fef8e7] px-3.5 py-2.5 text-xs font-medium text-[#6b4800]">
+          {state.message}
+        </p>
+      ) : null}
+      <button
         type="submit"
         disabled={isPending || accounts.length === 0}
-        whileHover={{ scale: isPending || accounts.length === 0 ? 1 : 1.015 }}
-        whileTap={{ scale: isPending || accounts.length === 0 ? 1 : 0.97 }}
-        className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#155e4b] px-5 text-sm font-semibold text-white transition hover:bg-[#0f493a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e4b] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
-        {isPending ? "Guardando…" : "Guardar operación"}
-      </motion.button>
+        {isPending ? "Guardando…" : "Guardar movimiento"}
+      </button>
     </form>
   );
 }
 
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
   return (
-    <label className="block text-sm font-medium text-zinc-200">
+    <label className="block text-xs font-semibold text-[#181816]">
       {label}
-      <span className="mt-2 block">{children}</span>
-      {error ? <span className="mt-1 block text-xs font-normal text-amber-200">{error}</span> : null}
+      <span className="mt-1.5 block">{children}</span>
+      {error ? <span className="mt-1 block text-xs font-normal text-[#b4432c]">{error}</span> : null}
     </label>
   );
 }
 
-const inputClass = "min-h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15";
+const inputClass =
+  "min-h-11 w-full rounded-xl border border-[#d3cec2] bg-white px-3.5 text-sm text-[#181816] outline-none transition placeholder:text-[#858074] focus:border-[#155e4b] focus:ring-2 focus:ring-[#155e4b]/15";

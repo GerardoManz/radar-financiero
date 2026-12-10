@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, CreditCard, FileSpreadsheet, Layers, Repeat2, ShoppingBag } from "lucide-react";
+import { Camera, ChevronDown, CreditCard, FileSpreadsheet, Layers, Repeat2, ShoppingBag } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
@@ -57,10 +57,59 @@ export function OperationCaptureTabs({
   initialTab?: CaptureTab;
 }) {
   const [activeTab, setActiveTab] = useState<CaptureTab>(initialTab ?? "basic");
+  const [mobileExpanded, setMobileExpanded] = useState<boolean>(
+    Boolean(initialTab && initialTab !== "basic") || Boolean(presetConcept) || Boolean(presetAmount),
+  );
+  const activeTabInfo = TABS.find((t) => t.key === activeTab) ?? TABS[0];
 
   return (
-    <section aria-label="Captura de operaciones" className="space-y-4">
-      <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.04] p-1.5 backdrop-blur-md">
+    <section aria-label="Captura de operaciones" className="space-y-3.5">
+      {/* Mobile-first 3x2 clear action grid (no hidden horizontal scroll) */}
+      <div className="space-y-2 sm:hidden">
+        <div className="grid grid-cols-3 gap-2">
+          {TABS.map(({ key, label, icon: Icon }) => {
+            const active = activeTab === key && mobileExpanded;
+            return (
+              <motion.button
+                key={key}
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => {
+                  if (activeTab === key && mobileExpanded) {
+                    setMobileExpanded(false);
+                  } else {
+                    setActiveTab(key);
+                    setMobileExpanded(true);
+                  }
+                }}
+                className={`flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-center transition ${
+                  active
+                    ? "border-[#155e4b] bg-[#155e4b] text-white"
+                    : "border-[#e5e1d8] bg-white text-[#181816]"
+                }`}
+              >
+                <Icon aria-hidden="true" className="size-4" />
+                <span className="text-[11px] font-semibold leading-tight">{label}</span>
+              </motion.button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileExpanded((prev) => !prev)}
+          className="flex min-h-9 w-full items-center justify-between rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] px-3.5 text-xs font-medium text-[#5e5b52]"
+        >
+          <span>{mobileExpanded ? `Ocultar formulario (${activeTabInfo.label})` : `Abrir formulario (${activeTabInfo.label})`}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`size-4 transition-transform ${mobileExpanded ? "rotate-180" : ""}`}
+          />
+        </button>
+      </div>
+
+      {/* Desktop horizontal segmented tabs */}
+      <div className="hidden items-center gap-1 rounded-2xl border border-[#e5e1d8] bg-white p-1.5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:flex">
         {TABS.map(({ key, label, icon: Icon }) => {
           const active = activeTab === key;
           return (
@@ -68,15 +117,17 @@ export function OperationCaptureTabs({
               key={key}
               type="button"
               onClick={() => setActiveTab(key)}
-              className={`relative inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:flex-1 sm:text-sm ${
-                active ? "text-emerald-950" : "text-zinc-300 hover:text-white"
+              className={`relative inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e4b] ${
+                active
+                  ? "text-white"
+                  : "text-[#5e5b52] hover:bg-[#f7f6f2] hover:text-[#181816]"
               }`}
             >
               {active ? (
                 <motion.span
-                  layoutId="operation-capture-tab"
-                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-xl bg-emerald-400"
+                  layoutId="capture-tab-desktop-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  className="absolute inset-0 rounded-xl bg-[#155e4b]"
                 />
               ) : null}
               <Icon aria-hidden="true" className="relative z-10 size-4" />
@@ -86,7 +137,8 @@ export function OperationCaptureTabs({
         })}
       </div>
 
-      <AnimatePresence mode="wait">
+      <div className={mobileExpanded ? "block" : "hidden sm:block"}>
+        <AnimatePresence mode="wait">
         {activeTab === "basic" ? (
           <motion.div
             key="basic"
@@ -176,6 +228,7 @@ export function OperationCaptureTabs({
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </section>
   );
 }

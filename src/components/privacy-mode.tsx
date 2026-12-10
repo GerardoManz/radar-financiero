@@ -53,10 +53,10 @@ export function PrivacyModeToggle() {
       onClick={toggle}
       aria-pressed={hidden}
       title={hidden ? "Mostrar importes" : "Modo privacidad (difuminar importes)"}
-      className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
+      className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e4b] ${
         hidden
-          ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-200"
-          : "border-white/10 bg-white/[0.05] text-zinc-300 hover:bg-white/10 hover:text-white"
+          ? "border-[#155e4b]/30 bg-[#eaf3ef] text-[#155e4b]"
+          : "border-[#e5e1d8] bg-white text-[#5e5b52] hover:border-[#d3cec2] hover:text-[#181816]"
       }`}
     >
       {hidden ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}

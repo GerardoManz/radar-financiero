@@ -7,13 +7,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { product } from "@/config/product";
 import { requireCurrentUser } from "@/data/session";
 import {
   createUserSubscription,
   transitionUserSubscriptionStatus,
   updateUserSubscriptionPrice,
 } from "@/data/subscriptions";
+import { getUserTimezone } from "@/data/user-settings";
 import { FinancialAccountAccessError } from "@/lib/financial-account";
 import {
   SUBSCRIPTION_FREQUENCIES,
@@ -65,9 +65,10 @@ export async function createSubscriptionAction(
   }
 
   revalidatePath("/app");
+  revalidatePath("/app/accounts");
   revalidatePath("/app/radar");
   revalidatePath("/app/analytics");
-  redirect("/app/radar?subCreated=1");
+  redirect("/app/accounts?view=bills&subCreated=1");
 }
 
 const statusSchema = z.object({
@@ -104,9 +105,10 @@ export async function updateSubscriptionStatusAction(
   }
 
   revalidatePath("/app");
+  revalidatePath("/app/accounts");
   revalidatePath("/app/radar");
   revalidatePath("/app/analytics");
-  redirect("/app/radar?subUpdated=1");
+  redirect("/app/accounts?view=bills&subUpdated=1");
 }
 
 const priceSchema = z.object({
@@ -130,7 +132,8 @@ export async function updateSubscriptionPriceAction(
     return { message: "Ingresa un precio decimal válido." };
   }
 
-  const today = Temporal.Now.plainDateISO(product.timezone).toString();
+  const userTimezone = await getUserTimezone(user.id);
+  const today = Temporal.Now.plainDateISO(userTimezone).toString();
   try {
     await updateUserSubscriptionPrice(
       user.id,
@@ -145,7 +148,8 @@ export async function updateSubscriptionPriceAction(
   }
 
   revalidatePath("/app");
+  revalidatePath("/app/accounts");
   revalidatePath("/app/radar");
   revalidatePath("/app/analytics");
-  redirect("/app/radar?priceUpdated=1");
+  redirect("/app/accounts?view=bills&priceUpdated=1");
 }

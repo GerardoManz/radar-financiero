@@ -15,6 +15,19 @@ describe("auto-clasificación de compras y parser de tickets mexicanos", () => {
     expect(cfe.categorySlug).toBe("servicios");
     expect(cfe.isAntExpenseCandidate).toBe(false);
 
+    const agua = autoClassifyPurchase("Agua potable", 12000n, 15000n);
+    expect(agua.categorySlug).toBe("servicios");
+    expect(agua.necessity).toBe("NEED");
+    expect(agua.isAntExpenseCandidate).toBe(false);
+
+    const gas = autoClassifyPurchase("Gas LP", 45000n, 15000n);
+    expect(gas.categorySlug).toBe("servicios");
+    expect(gas.necessity).toBe("NEED");
+
+    const internet = autoClassifyPurchase("Internet en casa", 55000n, 15000n);
+    expect(internet.merchantName).toBe("Internet en casa");
+    expect(internet.categorySlug).toBe("servicios");
+
     const cine = autoClassifyPurchase("Boletos Cinépolis", 41800n, 15000n);
     expect(cine.merchantName).toBe("Cinépolis");
     expect(cine.categorySlug).toBe("entretenimiento");

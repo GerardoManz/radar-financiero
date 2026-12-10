@@ -40,7 +40,7 @@ Abre `http://localhost:3000`. Ajusta `DATABASE_URL`, `BETTER_AUTH_SECRET` y `DEM
 | `npm run lint` | Reglas ESLint (incluye React Compiler) |
 | `npm run typecheck` | TypeScript estricto sin emitir archivos |
 | `npm test` | Pruebas unitarias deterministas (Vitest) |
-| `npm run test:e2e` | Flujo end-to-end completo contra PostgreSQL |
+| `npm run test:integration` | Integración end-to-end de servicios contra PostgreSQL (alias `test:e2e`) |
 | `npm run db:generate` | Genera Prisma Client |
 | `npm run db:local:start` | Inicia la instancia local aislada en Windows (puerto 5433) |
 | `npm run db:local:stop` | Detiene la instancia local aislada en Windows |

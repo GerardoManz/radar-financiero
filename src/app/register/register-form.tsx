@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, ShieldAlert, UserPlus } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { Eye, EyeOff, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useState, useTransition } from "react";
 
 import { AnimatedProgressBar, RadarEmblem } from "@/components/motion-primitives";
+import { ThemeToggle } from "@/components/theme-mode";
 import { authClient } from "@/lib/auth-client";
 
 function evaluatePasswordStrength(password: string): {
@@ -14,7 +14,7 @@ function evaluatePasswordStrength(password: string): {
   label: string;
   color: string;
 } {
-  if (!password) return { score: 0, label: "Mínimo 12 caracteres", color: "#52525b" };
+  if (!password) return { score: 0, label: "Mínimo 12 caracteres", color: "#d3cec2" };
 
   let points = 0;
   if (password.length >= 12) points += 40;
@@ -23,10 +23,10 @@ function evaluatePasswordStrength(password: string): {
   if (/[0-9]/.test(password)) points += 20;
   if (/[^A-Za-z0-9]/.test(password)) points += 20;
 
-  if (password.length < 12) return { score: Math.min(points, 45), label: `Faltan ${12 - password.length} caracteres`, color: "#f59e0b" };
-  if (points >= 90) return { score: 100, label: "Contraseña robusta", color: "#34d399" };
-  if (points >= 70) return { score: 75, label: "Contraseña sólida", color: "#38bdf8" };
-  return { score: 55, label: "Aceptable (agrega números o símbolos)", color: "#fbbf24" };
+  if (password.length < 12) return { score: Math.min(points, 45), label: `Faltan ${12 - password.length} caracteres`, color: "#9a6700" };
+  if (points >= 90) return { score: 100, label: "Contraseña fuerte", color: "#155e4b" };
+  if (points >= 70) return { score: 75, label: "Contraseña sólida", color: "#2b4c7e" };
+  return { score: 55, label: "Aceptable (agrega números o símbolos)", color: "#9a6700" };
 }
 
 export function RegisterForm({ signUpEnabled }: { signUpEnabled: boolean }) {
@@ -46,15 +46,12 @@ export function RegisterForm({ signUpEnabled }: { signUpEnabled: boolean }) {
     event.preventDefault();
     setError("");
 
-    const trimmedName = name.trim();
-    const trimmedEmail = email.trim();
-
-    if (trimmedName.length < 2) {
-      setError("Escribe tu nombre (al menos 2 caracteres).");
+    if (name.trim().length < 2) {
+      setError("Escribe tu nombre (mínimo 2 caracteres).");
       return;
     }
     if (password.length < 12) {
-      setError("La contraseña debe tener al menos 12 caracteres.");
+      setError("Tu contraseña debe tener al menos 12 caracteres.");
       return;
     }
     if (password !== confirmPassword) {
@@ -64,17 +61,13 @@ export function RegisterForm({ signUpEnabled }: { signUpEnabled: boolean }) {
 
     startTransition(async () => {
       const result = await authClient.signUp.email({
-        name: trimmedName,
-        email: trimmedEmail,
+        name: name.trim(),
+        email: email.trim(),
         password,
       });
 
       if (result.error) {
-        setError(
-          result.error.message?.toLowerCase().includes("exist")
-            ? "Ya existe una cuenta registrada con ese correo."
-            : "No fue posible crear la cuenta. Verifica tus datos o intenta más tarde.",
-        );
+        setError(result.error.message || "No fue posible crear la cuenta. Revisa si el correo ya está registrado.");
         return;
       }
 
@@ -84,188 +77,137 @@ export function RegisterForm({ signUpEnabled }: { signUpEnabled: boolean }) {
   }
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 18, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="w-full rounded-[2rem] border border-white/10 bg-white/[0.045] p-6 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-8"
-    >
-      <div className="flex items-center justify-between gap-4">
-        <RadarEmblem size="lg" />
-        <div className="inline-flex rounded-xl border border-white/10 bg-black/30 p-1 text-xs font-semibold">
-          <Link
-            href="/login"
-            className="rounded-lg px-3 py-1.5 text-zinc-400 transition hover:text-white"
-          >
-            Entrar
+    <section className="w-full rounded-2xl border border-[#e5e1d8] bg-white p-6 shadow-[0_2px_12px_rgba(24,24,22,0.05)] sm:p-8">
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/" className="flex items-center gap-2.5">
+          <RadarEmblem size="sm" />
+          <span className="text-sm font-bold tracking-tight text-[#181816]">Radar Financiero</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle compact />
+          <Link href="/login" className="text-xs font-medium text-[#5e5b52] hover:text-[#181816]">
+            Ya tengo cuenta
           </Link>
-          <span className="rounded-lg bg-emerald-400 px-3 py-1.5 text-emerald-950">
-            Registro
-          </span>
         </div>
       </div>
 
-      <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">
-        Espacio privado por propietario
-      </p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">Crea tu cuenta</h1>
-      <p className="mt-2 text-sm leading-6 text-zinc-300">
-        Tus cuentas, suscripciones, MSI, metas y analítica quedan 100% aislados bajo tu sesión.
+      <h1 className="mt-6 text-2xl font-bold tracking-tight text-[#181816]">Crear cuenta</h1>
+      <p className="mt-1.5 text-sm text-[#5e5b52]">
+        Tus datos son privados y nunca te pediremos contraseñas de tu banco ni números completos de tarjeta.
       </p>
 
       {!signUpEnabled ? (
-        <div className="mt-6 space-y-4 rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] p-5">
-          <div className="flex items-center gap-2 text-amber-200">
-            <ShieldAlert aria-hidden="true" className="size-5 shrink-0" />
-            <p className="text-sm font-semibold">Registro público deshabilitado</p>
-          </div>
-          <p className="text-sm leading-6 text-zinc-300">
-            Esta instancia mantiene el alta abierta cerrada por política de seguridad (`ALLOW_SIGN_UP`). Si ya tienes cuenta, inicia sesión.
+        <div className="mt-6 rounded-xl border border-[#9a6700]/25 bg-[#fef8e7] p-4 text-sm text-[#6b4800]">
+          <p className="flex items-center gap-2 font-semibold">
+            <ShieldAlert aria-hidden="true" className="size-4" />
+            Registro cerrado en este entorno
+          </p>
+          <p className="mt-1.5 text-xs leading-5">
+            Por seguridad, el alta pública está desactivada. Inicia sesión con una cuenta existente o usa el comando de alta local.
           </p>
           <Link
             href="/login"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300"
+            className="mt-4 inline-flex min-h-10 items-center rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white hover:bg-[#0f493a]"
           >
             Ir a iniciar sesión
-            <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label htmlFor="name" className="text-sm font-medium text-zinc-200">Nombre</label>
+          <label className="block text-sm font-medium text-[#181816]">
+            Tu nombre
             <input
-              id="name"
               name="name"
-              type="text"
-              autoComplete="name"
               required
               minLength={2}
               maxLength={80}
-              disabled={isPending}
+              autoComplete="name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Tu nombre"
-              className={inputClass}
+              placeholder="Ej. Gerardo"
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-[#d3cec2] bg-white px-3.5 text-sm text-[#181816] outline-none transition placeholder:text-[#858074] focus:border-[#155e4b] focus:ring-2 focus:ring-[#155e4b]/15"
             />
-          </div>
+          </label>
 
-          <div>
-            <label htmlFor="email" className="text-sm font-medium text-zinc-200">Correo electrónico</label>
+          <label className="block text-sm font-medium text-[#181816]">
+            Correo electrónico
             <input
-              id="email"
               name="email"
               type="email"
-              inputMode="email"
-              autoComplete="email"
               required
-              disabled={isPending}
+              autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="tu@correo.com"
-              className={inputClass}
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-[#d3cec2] bg-white px-3.5 text-sm text-[#181816] outline-none transition placeholder:text-[#858074] focus:border-[#155e4b] focus:ring-2 focus:ring-[#155e4b]/15"
             />
-          </div>
+          </label>
 
-          <div>
-            <label htmlFor="password" className="text-sm font-medium text-zinc-200">Contraseña (mín. 12 caracteres)</label>
-            <div className="relative mt-2">
+          <label className="block text-sm font-medium text-[#181816]">
+            Contraseña
+            <div className="relative mt-1.5">
               <input
-                id="password"
                 name="password"
                 type={showPassword ? "text" : "password"}
-                autoComplete="new-password"
                 required
                 minLength={12}
-                maxLength={128}
-                disabled={isPending}
+                autoComplete="new-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="Al menos 12 caracteres"
-                className="min-h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 pr-12 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15 disabled:opacity-60"
+                placeholder="Mínimo 12 caracteres"
+                className="min-h-11 w-full rounded-xl border border-[#d3cec2] bg-white px-3.5 pr-11 text-sm text-[#181816] outline-none transition placeholder:text-[#858074] focus:border-[#155e4b] focus:ring-2 focus:ring-[#155e4b]/15"
               />
               <button
                 type="button"
-                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white"
+                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-[#5e5b52] hover:bg-[#f0eee8] hover:text-[#181816]"
               >
-                {showPassword ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
               </button>
             </div>
-            <div className="mt-2.5 space-y-1.5">
-              <AnimatedProgressBar percent={strength.score} color={strength.color} className="h-1.5" />
-              <p className="text-xs text-zinc-400">{strength.label}</p>
-            </div>
-          </div>
+          </label>
 
-          <div>
-            <label htmlFor="confirmPassword" className="text-sm font-medium text-zinc-200">Confirmar contraseña</label>
+          {password.length > 0 ? (
+            <div className="space-y-1">
+              <AnimatedProgressBar percent={strength.score} color={strength.color} className="h-1.5" />
+              <p className="text-xs text-[#5e5b52]">{strength.label}</p>
+            </div>
+          ) : null}
+
+          <label className="block text-sm font-medium text-[#181816]">
+            Confirmar contraseña
             <input
-              id="confirmPassword"
               name="confirmPassword"
               type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
               required
               minLength={12}
-              maxLength={128}
-              disabled={isPending}
+              autoComplete="new-password"
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
               placeholder="Repite tu contraseña"
-              className={inputClass}
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-[#d3cec2] bg-white px-3.5 text-sm text-[#181816] outline-none transition placeholder:text-[#858074] focus:border-[#155e4b] focus:ring-2 focus:ring-[#155e4b]/15"
             />
             {!passwordsMatch ? (
-              <p className="mt-1.5 text-xs text-amber-200">Las contraseñas todavía no coinciden.</p>
-            ) : confirmPassword.length >= 12 ? (
-              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-emerald-300">
-                <CheckCircle2 aria-hidden="true" className="size-3.5" />
-                Las contraseñas coinciden
-              </p>
+              <span className="mt-1 block text-xs text-[#b4432c]">Las contraseñas todavía no coinciden.</span>
             ) : null}
-          </div>
+          </label>
 
-          <AnimatePresence>
-            {error ? (
-              <motion.p
-                role="alert"
-                initial={{ opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: [0, -4, 4, -2, 0] }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3.5 py-2.5 text-sm leading-5 text-amber-200"
-              >
-                {error}
-              </motion.p>
-            ) : null}
-          </AnimatePresence>
+          {error ? (
+            <p role="alert" className="rounded-xl border border-[#b4432c]/25 bg-[#fdf1ee] px-3.5 py-2.5 text-xs font-medium text-[#b4432c]">
+              {error}
+            </p>
+          ) : null}
 
-          <motion.button
+          <button
             type="submit"
             disabled={isPending || !passwordsMatch}
-            whileHover={{ scale: isPending ? 1 : 1.015 }}
-            whileTap={{ scale: isPending ? 1 : 0.97 }}
-            className="mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 shadow-[0_0_24px_rgba(52,211,153,0.25)] transition hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#155e4b] px-4 text-sm font-semibold text-white transition hover:bg-[#0f493a] disabled:opacity-60"
           >
-            <UserPlus aria-hidden="true" className="size-4" />
             {isPending ? "Creando cuenta…" : "Crear cuenta y entrar"}
-          </motion.button>
-
-          <p className="pt-2 text-center text-xs text-zinc-400">
-            ¿Ya tienes cuenta?{" "}
-            <Link href="/login" className="font-semibold text-emerald-300 underline-offset-4 hover:underline">
-              Iniciar sesión
-            </Link>
-          </p>
-
-          <p className="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500">
-            <LockKeyhole aria-hidden="true" className="size-3" />
-            Sesión segura con Better Auth · Sin datos bancarios sensibles
-          </p>
+          </button>
         </form>
       )}
-    </motion.section>
+    </section>
   );
 }
-
-const inputClass = "mt-2 min-h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/15 disabled:opacity-60";

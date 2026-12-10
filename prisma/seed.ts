@@ -73,6 +73,21 @@ function instantAtNoon(date: Temporal.PlainDate): Date {
 
 async function clearDemoScope(tx: Parameters<Parameters<typeof db.$transaction>[0]>[0]) {
   const userId = DEMO_USER_ID;
+
+  // FIN-09: Fail-closed verification of reserved synthetic demo identity BEFORE any delete
+  const [existingById, existingByEmail] = await Promise.all([
+    tx.user.findUnique({ where: { id: userId }, select: { id: true, email: true } }),
+    tx.user.findUnique({ where: { email: DEMO_EMAIL }, select: { id: true, email: true } }),
+  ]);
+
+  if (existingById && existingById.email !== DEMO_EMAIL) {
+    throw new Error("Abortando seed: DEMO_USER_ID pertenece a un usuario distinto del demo reservado.");
+  }
+  if (existingByEmail && existingByEmail.id !== userId) {
+    throw new Error("Abortando seed: DEMO_EMAIL pertenece a un usuario distinto del demo reservado.");
+  }
+  if (!existingById) return;
+
   await tx.monthlyCloseOperation.deleteMany({ where: { close: { userId } } });
   await tx.auditEvent.deleteMany({ where: { userId } });
   await tx.paymentApplication.deleteMany({ where: { userId } });

@@ -6,21 +6,25 @@ import { Suspense } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { FadeInUp, RadarEmblem } from "@/components/motion-primitives";
-import { product } from "@/config/product";
 import { listFinancialAccounts } from "@/data/financial-accounts";
-import { listRecentOperations, listUserInstallmentPlans } from "@/data/financial-operations";
+import {
+  countUserOperations,
+  listRecentOperations,
+  listUserInstallmentPlans,
+} from "@/data/financial-operations";
 import { listUserOperationFingerprints } from "@/data/monthly-closes";
+import { getUserRadarWorkspace } from "@/data/radar-insights";
 import { requireCurrentUser } from "@/data/session";
+import { getUserTimezone } from "@/data/user-settings";
 
 import { SignOutButton } from "../sign-out-button";
-import { MsiPlansPanel } from "./msi-plans-panel";
-import { OperationCaptureTabs } from "./operation-capture-tabs";
-import { OperationsExplorer } from "./operations-explorer";
+import { type ActivityView, ActivityWorkspace } from "./activity-workspace";
 
 type OperationsSearchParams = Promise<{
   presetConcept?: string | string[];
   presetAmount?: string | string[];
   tab?: string | string[];
+  view?: string | string[];
 }>;
 
 function firstParam(value: string | string[] | undefined): string | undefined {
@@ -35,12 +39,16 @@ async function OperationsContent({ searchParams }: { searchParams: OperationsSea
     searchParams,
   ]);
 
-  const [accounts, operations, msiPlans, existingFingerprints] = await Promise.all([
-    listFinancialAccounts(user.id),
-    listRecentOperations(user.id),
-    listUserInstallmentPlans(user.id),
-    listUserOperationFingerprints(user.id),
-  ]);
+  const [accounts, operations, totalOperationsCount, msiPlans, existingFingerprints, userTimezone, radarWorkspace] =
+    await Promise.all([
+      listFinancialAccounts(user.id),
+      listRecentOperations(user.id),
+      countUserOperations(user.id),
+      listUserInstallmentPlans(user.id),
+      listUserOperationFingerprints(user.id),
+      getUserTimezone(user.id),
+      getUserRadarWorkspace(user.id),
+    ]);
 
   const accountOptions = accounts.map(({ id, name, type, lastFour }) => ({ id, name, type, lastFour }));
   const nonCreditAccounts = accounts
@@ -50,7 +58,7 @@ async function OperationsContent({ searchParams }: { searchParams: OperationsSea
     .filter((account) => account.type === "CREDIT_CARD")
     .map(({ id, name, lastFour }) => ({ id, name, lastFour }));
 
-  const defaultDate = Temporal.Now.plainDateISO(product.timezone).toString();
+  const defaultDate = Temporal.Now.plainDateISO(userTimezone).toString();
   const presetConcept = firstParam(resolvedSearchParams.presetConcept)?.slice(0, 120);
   const rawPresetAmount = firstParam(resolvedSearchParams.presetAmount);
   const presetAmount = rawPresetAmount && /^\d+(?:\.\d{1,2})?$/.test(rawPresetAmount)
@@ -66,6 +74,9 @@ async function OperationsContent({ searchParams }: { searchParams: OperationsSea
       ? requestedTab
       : "basic";
 
+  const initialView: ActivityView = firstParam(resolvedSearchParams.view) === "ant" ? "ant" : "movements";
+  const detectedAntItems = radarWorkspace.realItems.filter((item) => item.category === "ant");
+
   const rowRequestIds: Record<string, { reverse: string; replace: string; refund: string; split: string }> = {};
   for (const op of operations) {
     rowRequestIds[op.id] = {
@@ -78,20 +89,23 @@ async function OperationsContent({ searchParams }: { searchParams: OperationsSea
 
   return (
     <AppShell
-      title="Operaciones"
-      subtitle="Tickets OCR · MSI · Devoluciones · Filtros"
+      title="Actividad"
+      subtitle="Movimientos, fotos de tickets, gastos hormiga, transferencias y pagos"
       headerRight={<SignOutButton />}
     >
-      <section className="py-6 sm:py-7">
+      <div className="space-y-5 pb-8">
         {accounts.length === 0 ? (
           <FadeInUp>
-            <div className="mb-5 rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] p-4 text-sm text-amber-100">
-              Primero <Link href="/app/accounts" className="font-semibold underline underline-offset-4">crea una cuenta</Link> para registrar operaciones o escanear tickets.
+            <div className="rounded-xl border border-[#9a6700]/25 bg-[#fef8e7] p-4 text-sm text-[#6b4800]">
+              Primero <Link href="/app/accounts" className="font-semibold underline underline-offset-4">crea una cuenta en Cartera</Link> para registrar movimientos o escanear tickets.
             </div>
           </FadeInUp>
         ) : null}
 
-        <OperationCaptureTabs
+        <ActivityWorkspace
+          key={`${initialView}:${initialTab}`}
+          initialView={initialView}
+          initialTab={initialTab}
           defaultDate={defaultDate}
           basicRequestId={randomUUID()}
           ticketRequestId={randomUUID()}
@@ -105,19 +119,14 @@ async function OperationsContent({ searchParams }: { searchParams: OperationsSea
           existingFingerprints={existingFingerprints}
           presetConcept={presetConcept}
           presetAmount={presetAmount}
-          initialTab={initialTab}
-        />
-      </section>
-
-      <section className="pb-8 pt-2">
-        <OperationsExplorer
           operations={operations}
-          accounts={accountOptions}
+          totalOperationsCount={totalOperationsCount}
           rowRequestIds={rowRequestIds}
+          msiPlansCount={msiPlans.length}
+          antThresholdFormatted={radarWorkspace.antThresholdFormatted}
+          detectedAntItems={detectedAntItems}
         />
-
-        <MsiPlansPanel plans={msiPlans} />
-      </section>
+      </div>
     </AppShell>
   );
 }
@@ -126,10 +135,10 @@ export default function OperationsPage({ searchParams }: { searchParams: Operati
   return (
     <Suspense
       fallback={
-        <main className="grid min-h-screen place-items-center bg-[#080b0f] text-sm text-zinc-300">
+        <main className="grid min-h-screen place-items-center bg-[#f7f6f2] text-sm text-[#5e5b52]">
           <div role="status" aria-live="polite" className="flex items-center gap-3">
             <RadarEmblem size="sm" />
-            Cargando operaciones…
+            Cargando actividad…
           </div>
         </main>
       }

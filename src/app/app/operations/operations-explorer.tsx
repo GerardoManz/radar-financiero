@@ -12,10 +12,12 @@ type AccountOption = { id: string; name: string; type: string; lastFour: string 
 
 export function OperationsExplorer({
   operations,
+  totalOperationsCount,
   accounts,
   rowRequestIds,
 }: {
   operations: FinancialOperationDto[];
+  totalOperationsCount: number;
   accounts: AccountOption[];
   rowRequestIds: Record<string, { reverse: string; replace: string; refund: string; split: string }>;
 }) {
@@ -24,6 +26,13 @@ export function OperationsExplorer({
   const [accountId, setAccountId] = useState("all");
   const [type, setType] = useState("all");
   const [status, setStatus] = useState("all");
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+
+  const activeFilterCount =
+    (month !== "all" ? 1 : 0) +
+    (accountId !== "all" ? 1 : 0) +
+    (type !== "all" ? 1 : 0) +
+    (status !== "all" ? 1 : 0);
 
   const availableMonths = useMemo(() => {
     const set = new Set(operations.map((op) => op.civilDate.slice(0, 7)));
@@ -50,18 +59,31 @@ export function OperationsExplorer({
   return (
     <div className="space-y-4">
       {operations.length > 0 ? (
-        <div className="space-y-3 rounded-3xl border border-white/10 bg-white/[0.035] p-4 backdrop-blur-md">
+        <div className="space-y-3 rounded-2xl border border-[#e5e1d8] bg-white p-4 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative min-w-[200px] flex-1">
-              <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#858074]" />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Buscar por comercio, categoría o cuenta…"
                 aria-label="Buscar operaciones"
-                className="min-h-11 w-full rounded-xl border border-white/10 bg-black/30 pl-10 pr-4 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/60"
+                className="min-h-10 w-full rounded-xl border border-[#d3cec2] bg-[#f7f6f2] pl-10 pr-4 text-sm text-[#181816] outline-none placeholder:text-[#858074] focus:border-[#155e4b] focus:bg-white"
               />
             </div>
+
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters((prev) => !prev)}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold sm:hidden ${
+                showMobileFilters || activeFilterCount > 0
+                  ? "border-[#155e4b] bg-[#eaf3ef] text-[#155e4b]"
+                  : "border-[#d3cec2] bg-white text-[#5e5b52]"
+              }`}
+            >
+              <Filter aria-hidden="true" className="size-3.5" />
+              Filtros{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+            </button>
 
             {hasFilters ? (
               <button
@@ -73,7 +95,7 @@ export function OperationsExplorer({
                   setType("all");
                   setStatus("all");
                 }}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-3.5 text-xs font-medium text-zinc-200 hover:bg-white/12"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#d3cec2] bg-white px-3 text-xs font-medium text-[#5e5b52] hover:bg-[#f0eee8] hover:text-[#181816]"
               >
                 <X aria-hidden="true" className="size-3.5" />
                 Limpiar
@@ -81,7 +103,7 @@ export function OperationsExplorer({
             ) : null}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className={`${showMobileFilters ? "grid" : "hidden"} grid-cols-2 gap-2 sm:grid sm:grid-cols-4`}>
             <select
               aria-label="Filtrar por mes"
               value={month}
@@ -135,20 +157,25 @@ export function OperationsExplorer({
             </select>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-zinc-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5e5b52]">
             <span className="inline-flex items-center gap-1.5">
-              <Filter aria-hidden="true" className="size-3.5 text-emerald-300" />
-              Mostrando <strong className="text-white">{filtered.length}</strong> de {operations.length} operaciones
+              <Filter aria-hidden="true" className="size-3.5 text-[#155e4b]" />
+              Mostrando <strong className="text-[#181816]">{filtered.length}</strong> de {operations.length} movimientos recientes
             </span>
+            {totalOperationsCount > operations.length ? (
+              <span className="rounded-full border border-[#9a6700]/25 bg-[#fef8e7] px-2.5 py-0.5 text-[11px] font-medium text-[#6b4800]">
+                Alcance: últimos {operations.length} de {totalOperationsCount} totales (usa Respaldo JSON/CSV para historial completo)
+              </span>
+            ) : null}
           </div>
         </div>
       ) : null}
 
       {filtered.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-white/15 bg-white/[0.03] p-6 text-center text-sm text-zinc-400">
+        <div className="rounded-2xl border border-dashed border-[#d3cec2] bg-white p-8 text-center text-sm text-[#5e5b52]">
           {operations.length === 0
-            ? "No hay operaciones personales todavía. Escanea un ticket o registra tu primer movimiento abajo."
-            : "Ninguna operación coincide con los filtros actuales."}
+            ? "Todavía no hay movimientos registrados. Captura tu primer gasto o escanea un ticket arriba."
+            : "Ningún movimiento coincide con los filtros actuales."}
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -182,4 +209,5 @@ export function OperationsExplorer({
   );
 }
 
-const selectClass = "min-h-10 w-full rounded-xl border border-white/10 bg-black/30 px-3 text-xs text-zinc-200 outline-none focus:border-emerald-400/60";
+const selectClass =
+  "min-h-10 w-full rounded-xl border border-[#d3cec2] bg-white px-3 text-xs text-[#181816] outline-none focus:border-[#155e4b]";

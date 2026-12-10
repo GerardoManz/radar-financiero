@@ -2,6 +2,8 @@ import { Suspense } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { RadarEmblem } from "@/components/motion-primitives";
+import { getUserAnalytics } from "@/data/analytics";
+import { listFinancialAccounts } from "@/data/financial-accounts";
 import { getPrivateOverview } from "@/data/private-overview";
 import { getUserRadarWorkspace } from "@/data/radar-insights";
 import { requireCurrentUser } from "@/data/session";
@@ -13,21 +15,24 @@ import { SignOutButton } from "./sign-out-button";
 async function PrivateDashboard() {
   const user = await requireCurrentUser();
   await ensureUserOnboarding(user.id);
-  const [overview, radar] = await Promise.all([
+  const [overview, radar, analytics, accounts] = await Promise.all([
     getPrivateOverview(user.id),
     getUserRadarWorkspace(user.id),
+    getUserAnalytics(user.id),
+    listFinancialAccounts(user.id),
   ]);
 
   return (
     <AppShell
-      title="Radar Financiero"
-      subtitle={user.email}
+      title="Resumen"
+      subtitle={`Hola, ${user.name} · Tu dinero separado por efectivo, tarjetas y consumo`}
       headerRight={<SignOutButton />}
     >
       <DashboardExperience
-        userName={user.name}
         overview={overview}
         radarItemCount={radar.realItems.length}
+        perspectives={analytics.perspectives}
+        accounts={accounts}
       />
     </AppShell>
   );
@@ -43,10 +48,10 @@ export default function AppPage() {
 
 function PrivateLoading() {
   return (
-    <main className="grid min-h-screen place-items-center bg-[#080b0f] px-5 text-zinc-100">
-      <div role="status" aria-live="polite" className="flex items-center gap-3 text-sm text-zinc-300">
+    <main className="grid min-h-screen place-items-center bg-[#f7f6f2] px-5 text-[#181816]">
+      <div role="status" aria-live="polite" className="flex items-center gap-3 text-sm text-[#5e5b52]">
         <RadarEmblem size="sm" />
-        Abriendo tu radar…
+        Cargando tu resumen…
       </div>
     </main>
   );

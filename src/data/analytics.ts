@@ -47,6 +47,15 @@ export async function getUserAnalytics(userId: string): Promise<UserAnalyticsDto
       include: {
         movements: { select: { accountId: true, kind: true, amountMinor: true } },
         purchaseDetail: { include: { category: { select: { name: true } } } },
+        refundAsRefund: {
+          include: {
+            originalOperation: {
+              include: {
+                purchaseDetail: { include: { category: { select: { name: true } } } },
+              },
+            },
+          },
+        },
       },
       orderBy: { civilDate: "asc" },
     }),
@@ -108,7 +117,14 @@ export async function getUserAnalytics(userId: string): Promise<UserAnalyticsDto
       list.push(op.amountMinor);
       byCategory.set(categoryName, list);
     }
-    if (op.type === "REFUND") bucket.consumption.push(-op.amountMinor);
+    if (op.type === "REFUND") {
+      bucket.consumption.push(-op.amountMinor);
+      const refundCategoryName =
+        op.refundAsRefund?.originalOperation?.purchaseDetail?.category?.name ?? "Compras generales";
+      const list = byCategory.get(refundCategoryName) ?? [];
+      list.push(-op.amountMinor);
+      byCategory.set(refundCategoryName, list);
+    }
     if (op.type === "CARD_PAYMENT") bucket.payments.push(op.amountMinor);
 
     byMonth.set(month, bucket);
@@ -132,18 +148,19 @@ export async function getUserAnalytics(userId: string): Promise<UserAnalyticsDto
       };
     });
 
-  const totalCatMinor = sumMinor([...byCategory.values()].flat());
-  const categoryBreakdown: CategoryBreakdownPoint[] = [...byCategory.entries()]
-    .map(([name, list]) => {
-      const amount = sumMinor(list);
-      return {
-        name,
-        amount,
-        decimalAmount: minorToDecimalString(amount),
-        formatted: formatMxn(amount),
-        sharePercent: computeSharePercent(amount, totalCatMinor),
-      };
-    })
+  const positiveCategories = [...byCategory.entries()]
+    .map(([name, list]) => ({ name, amount: sumMinor(list) }))
+    .filter((entry) => entry.amount > 0n);
+
+  const totalCatMinor = sumMinor(positiveCategories.map((entry) => entry.amount));
+  const categoryBreakdown: CategoryBreakdownPoint[] = positiveCategories
+    .map(({ name, amount }) => ({
+      name,
+      amount,
+      decimalAmount: minorToDecimalString(amount),
+      formatted: formatMxn(amount),
+      sharePercent: computeSharePercent(amount, totalCatMinor),
+    }))
     .sort((a, b) => (b.amount > a.amount ? 1 : b.amount < a.amount ? -1 : 0))
     .slice(0, 8)
     .map(({ name, decimalAmount, formatted, sharePercent }) => ({

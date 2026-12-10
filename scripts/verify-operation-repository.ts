@@ -515,6 +515,7 @@ function canonicalBasicOperationHash(
     civilDate: request.civilDate,
     accountId: request.accountId,
     accountType,
+    splits: [],
   });
 }
 

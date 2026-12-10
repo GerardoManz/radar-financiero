@@ -26,8 +26,14 @@ describe("reglas puras del radar de suscripciones y gastos hormiga", () => {
     expect(classifyRadarCategory({ concept: "Viaje corto Uber" })).toBe("ant");
     expect(classifyRadarCategory({ concept: "Parquímetro centro" })).toBe("ant");
     expect(classifyRadarCategory({ concept: "Recibo CFE bimestral" })).toBe("essentials");
+    expect(classifyRadarCategory({ concept: "Agua potable municipal" })).toBe("essentials");
+    expect(classifyRadarCategory({ concept: "Gas LP estacionario" })).toBe("essentials");
     expect(classifyRadarCategory({ concept: "Gasolina Pemex" })).toBe("essentials");
-    expect(classifyRadarCategory({ concept: "Internet Totalplay" })).toBe("essentials");
+    expect(classifyRadarCategory({ concept: "Internet Megacable" })).toBe("essentials");
+    expect(classifyRadarCategory({ concept: "Internet Starlink" })).toBe("essentials");
+    expect(classifyRadarCategory({ concept: "Plan celular Bait" })).toBe("essentials");
+    expect(classifyRadarCategory({ concept: "Seguro de auto" })).toBe("essentials");
+    expect(classifyRadarCategory({ concept: "Agua embotellada" })).toBe("ant");
     expect(classifyRadarCategory({ categorySlug: "vivienda", concept: "Renta" })).toBe("essentials");
     expect(classifyRadarCategory({ categorySlug: "otros", concept: "Regalo especial" })).toBeNull();
   });

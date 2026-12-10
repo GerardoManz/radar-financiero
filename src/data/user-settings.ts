@@ -1,6 +1,9 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { Prisma } from "@/generated/prisma/client";
+import { product } from "@/config/product";
 import { recordAudit } from "@/data/audit-events";
 import {
   completeIdempotency,
@@ -11,10 +14,16 @@ import {
 import { db } from "@/lib/db";
 import { hashCanonicalRequest } from "@/lib/idempotency";
 import { formatMxn, minorToDecimalString, minorToJson } from "@/lib/money";
-import { buildUserSettingsUpdate, type UserSettingsUpdateInput } from "@/lib/user-settings";
+import {
+  ALLOWED_MX_TIMEZONES,
+  buildUserSettingsUpdate,
+  type AllowedMxTimezone,
+  type UserSettingsUpdateInput,
+} from "@/lib/user-settings";
 
 export type UserSettingsDto = {
   userId: string;
+  ownerScope: string;
   name: string;
   email: string;
   timezone: string;
@@ -23,6 +32,19 @@ export type UserSettingsDto = {
   antExpenseThresholdFormatted: string;
   activeSessionsCount: number;
 };
+
+export function deriveOfflineOwnerScope(userId: string): string {
+  return createHash("sha256").update(`radar-owner:${userId}`).digest("hex").slice(0, 16);
+}
+
+export async function getUserTimezone(userId: string): Promise<AllowedMxTimezone> {
+  const settings = await db.userSettings.findUnique({
+    where: { userId },
+    select: { timezone: true },
+  });
+  const match = ALLOWED_MX_TIMEZONES.find((zone) => zone.value === settings?.timezone);
+  return match?.value ?? (product.timezone as AllowedMxTimezone);
+}
 
 export async function getUserSettingsDto(userId: string): Promise<UserSettingsDto> {
   const [user, settings, activeSessionsCount] = await Promise.all([
@@ -43,6 +65,7 @@ export async function getUserSettingsDto(userId: string): Promise<UserSettingsDt
 
   return {
     userId: user.id,
+    ownerScope: deriveOfflineOwnerScope(user.id),
     name: user.name,
     email: user.email,
     timezone: settings?.timezone ?? "America/Mexico_City",

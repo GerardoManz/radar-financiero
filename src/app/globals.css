@@ -1,24 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  --background: #080b0f;
-  --foreground: #f4f4f5;
+  --background: #f7f6f2;
+  --surface: #ffffff;
+  --surface-subtle: #f0eee8;
+  --foreground: #181816;
+  --foreground-muted: #5e5b52;
+  --border: #e5e1d8;
+  --brand: #155e4b;
+  --brand-hover: #0f493a;
+  --brand-soft: #eaf3ef;
+  --negative: #b4432c;
+  --warning: #9a6700;
+  --slate-accent: #2b4c7e;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #141413;
+  --surface: #1d1c1a;
+  --surface-subtle: #262522;
+  --foreground: #f2efe9;
+  --foreground-muted: #b5b0a4;
+  --border: #2f2d29;
+  --brand: #2d8a6e;
+  --brand-hover: #379d7e;
+  --brand-soft: #172b25;
+  --negative: #e0765e;
+  --warning: #e0a83e;
+  --slate-accent: #7da6e0;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-jakarta-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 * {
-  border-color: color-mix(in srgb, white 10%, transparent);
+  border-color: var(--border);
   -webkit-tap-highlight-color: transparent;
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
   scroll-behavior: smooth;
 }
 
@@ -26,21 +52,175 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-jakarta-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 ::selection {
-  background: rgba(52, 211, 153, 0.28);
+  background: rgba(21, 94, 75, 0.18);
+  color: var(--foreground);
 }
 
+html[data-theme="dark"] ::selection {
+  background: rgba(61, 163, 132, 0.28);
+  color: #f2efe9;
+}
+
+/* Warm Editorial Dark Theme Token Mapping (Carbón Cálido, Marfil y Salvia — cero neón IA) */
+html[data-theme="dark"] .bg-\[\#f7f6f2\],
+html[data-theme="dark"] .bg-\[\#f7f6f2\]\/95 {
+  background-color: #141413;
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/95,
+html[data-theme="dark"] .bg-white\/80 {
+  background-color: #1d1c1a;
+}
+
+html[data-theme="dark"] .bg-\[\#f0eee8\],
+html[data-theme="dark"] .bg-\[\#eae6dc\],
+html[data-theme="dark"] .hover\:bg-\[\#f0eee8\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#eae6dc\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#f7f6f2\]:hover {
+  background-color: #262522;
+}
+
+html[data-theme="dark"] .bg-\[\#eaf3ef\],
+html[data-theme="dark"] .bg-\[\#eaf3ef\]\/60,
+html[data-theme="dark"] .bg-\[\#eaf3ef\]\/50,
+html[data-theme="dark"] .bg-\[\#f7faf8\],
+html[data-theme="dark"] .hover\:bg-\[\#dcece4\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#eaf3ef\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#eaf3ef\]\/50:hover,
+html[data-theme="dark"] .hover\:bg-\[\#eaf3ef\]\/40:hover {
+  background-color: #172b25;
+}
+
+html[data-theme="dark"] .bg-\[\#eef3fa\],
+html[data-theme="dark"] .bg-\[\#f7f9fc\],
+html[data-theme="dark"] .hover\:bg-\[\#e1eaf7\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#dfe9f7\]:hover {
+  background-color: #1b2433;
+}
+
+html[data-theme="dark"] .bg-\[\#fef8e7\],
+html[data-theme="dark"] .hover\:bg-\[\#fcedc4\]:hover {
+  background-color: #2c2416;
+}
+
+html[data-theme="dark"] .bg-\[\#fdf1ee\],
+html[data-theme="dark"] .hover\:bg-\[\#fae2dc\]:hover {
+  background-color: #2e1d19;
+}
+
+html[data-theme="dark"] .bg-\[\#edf6f6\] {
+  background-color: #18292b;
+}
+
+html[data-theme="dark"] .bg-\[\#181816\] {
+  background-color: #f2efe9;
+  color: #141413;
+}
+
+html[data-theme="dark"] .border-\[\#e5e1d8\],
+html[data-theme="dark"] .divide-\[\#e5e1d8\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #2f2d29;
+}
+
+html[data-theme="dark"] .border-\[\#d3cec2\],
+html[data-theme="dark"] .hover\:border-\[\#d3cec2\]:hover {
+  border-color: #3f3c36;
+}
+
+html[data-theme="dark"] .border-\[\#d6e7df\],
+html[data-theme="dark"] .border-\[\#c7dfd4\] {
+  border-color: #264a3f;
+}
+
+html[data-theme="dark"] .border-\[\#d6e0f0\],
+html[data-theme="dark"] .border-\[\#cbd9ed\] {
+  border-color: #2d405c;
+}
+
+html[data-theme="dark"] .border-\[\#ebd9a7\] {
+  border-color: #54411c;
+}
+
+html[data-theme="dark"] .border-\[\#f0cfc7\] {
+  border-color: #59332b;
+}
+
+html[data-theme="dark"] .border-\[\#c5e0e1\] {
+  border-color: #294a4d;
+}
+
+html[data-theme="dark"] .text-\[\#181816\],
+html[data-theme="dark"] .hover\:text-\[\#181816\]:hover {
+  color: #f2efe9;
+}
+
+html[data-theme="dark"] .text-\[\#5e5b52\] {
+  color: #b5b0a4;
+}
+
+html[data-theme="dark"] .text-\[\#858074\] {
+  color: #8a8579;
+}
+
+html[data-theme="dark"] .text-\[\#155e4b\],
+html[data-theme="dark"] .text-\[\#2c5347\] {
+  color: #5cc4a3;
+}
+
+html[data-theme="dark"] .text-\[\#2b4c7e\] {
+  color: #8ab4ee;
+}
+
+html[data-theme="dark"] .text-\[\#b4432c\] {
+  color: #ea8670;
+}
+
+html[data-theme="dark"] .text-\[\#9a6700\],
+html[data-theme="dark"] .text-\[\#6b4800\],
+html[data-theme="dark"] .text-\[\#7a5a14\] {
+  color: #e8b85c;
+}
+
+html[data-theme="dark"] .text-\[\#285e61\] {
+  color: #6bc4c9;
+}
+
+html[data-theme="dark"] .bg-\[\#155e4b\] {
+  background-color: #267d63;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#0f493a\]:hover {
+  background-color: #2f9476;
+}
+
+html[data-theme="dark"] .bg-\[\#2b4c7e\] {
+  background-color: #365f9c;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .bg-\[\#181816\]\/45 {
+  background-color: rgba(0, 0, 0, 0.72);
+}
+
+html[data-theme="dark"] select option {
+  background-color: #1d1c1a;
+  color: #f2efe9;
+}
+
+html[data-privacy="true"] [data-private-money="true"],
 html[data-privacy="true"] .font-mono.tabular-nums {
   filter: blur(8px);
   user-select: none;
-  transition: filter 0.2s ease;
-}
-
-html[data-privacy="true"] .font-mono.tabular-nums:hover {
-  filter: blur(0px);
+  pointer-events: none;
+  transition: filter 0.18s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -51,5 +231,27 @@ html[data-privacy="true"] .font-mono.tabular-nums:hover {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* iPhone & iOS Safari ergonomics: zero auto-zoom on form focus, crisp date inputs, instant tap */
+button,
+a,
+summary,
+label,
+[role="button"],
+[role="switch"] {
+  touch-action: manipulation;
+}
+
+input[type="date"] {
+  min-height: 2.75rem;
+}
+
+@media (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }

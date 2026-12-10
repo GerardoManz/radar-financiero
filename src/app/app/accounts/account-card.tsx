@@ -1,22 +1,21 @@
 "use client";
 
-import { Archive, CreditCard, Landmark, Pencil, X } from "lucide-react";
+import { Archive, Pencil, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useActionState, useState } from "react";
 
+import { BankLogo } from "@/components/bank-logos";
 import type { FinancialAccountDto } from "@/data/financial-accounts";
-
 import { initialFormState } from "@/lib/form-state";
+import { resolveAccountInstitutionLabel } from "@/lib/mexican-banks";
 
 import { Field, inputClass } from "./account-form";
-import {
-  archiveAccountAction,
-  updateAccountAction,
-} from "./actions";
+import { archiveAccountAction, updateAccountAction } from "./actions";
+import { BankPicker } from "./bank-picker";
 
 const typeLabels = {
   CASH: "Efectivo",
-  CHECKING: "Cuenta bancaria",
+  CHECKING: "Cuenta de débito",
   SAVINGS: "Ahorro",
   CREDIT_CARD: "Tarjeta de crédito",
   INVESTMENT: "Inversión",
@@ -31,61 +30,93 @@ type AccountCardProps = {
 export function AccountCard({ account, editRequestId, archiveRequestId }: AccountCardProps) {
   const [mode, setMode] = useState<"idle" | "edit" | "confirm">("idle");
   const [selectedType, setSelectedType] = useState(account.type);
+  const [editInstitution, setEditInstitution] = useState(account.institution ?? "");
   const [editState, editAction, editPending] = useActionState(updateAccountAction, initialFormState);
   const [archiveState, archiveAction, archivePending] = useActionState(archiveAccountAction, initialFormState);
 
   const archived = account.status === "ARCHIVED";
-  const Icon = account.type === "CREDIT_CARD" ? CreditCard : Landmark;
   const showCardFields = selectedType === "CREDIT_CARD" && selectedType !== account.type;
+  const resolvedInstitution = resolveAccountInstitutionLabel({
+    institution: account.institution,
+    accountName: account.name,
+    accountType: account.type,
+  });
 
   return (
-    <motion.article
-      layout
-      whileHover={{ y: -2 }}
-      transition={{ type: "spring", stiffness: 320, damping: 28 }}
-      className="rounded-3xl border border-white/10 bg-white/[0.045] p-5 transition-colors hover:border-white/20"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="truncate font-semibold text-white">{account.name}</p>
-          <p className="mt-1 text-xs text-zinc-400">{typeLabels[account.type]}{account.lastFour ? ` · •••• ${account.lastFour}` : ""}</p>
-          {account.institution ? <p className="mt-1 truncate text-xs text-zinc-500">{account.institution}</p> : null}
+    <article className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] transition-colors hover:border-[#d3cec2]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <BankLogo
+            bankKey={resolvedInstitution.bank?.key}
+            institution={account.institution}
+            accountName={account.name}
+            accountType={account.type}
+            size="lg"
+          />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="truncate text-base font-bold text-[#181816]">{account.name}</p>
+              <span
+                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                  resolvedInstitution.bank || account.institution
+                    ? "bg-[#eaf3ef] text-[#155e4b]"
+                    : resolvedInstitution.isCashFallback
+                      ? "bg-[#f0eee8] text-[#181816]"
+                      : "bg-[#f0eee8] text-[#858074]"
+                }`}
+              >
+                {resolvedInstitution.displayLabel}
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-[#5e5b52]">
+              {typeLabels[account.type]}
+              {account.lastFour ? ` · •••• ${account.lastFour}` : ""}
+            </p>
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {archived ? (
-            <span className="rounded-full border border-white/15 bg-white/[0.06] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-300">Archivada</span>
-          ) : null}
-          <Icon aria-hidden="true" className="size-5 text-emerald-300" />
-        </div>
+
+        {archived ? (
+          <span className="shrink-0 rounded-full bg-[#f0eee8] px-2.5 py-0.5 text-[11px] font-semibold text-[#5e5b52]">
+            Archivada
+          </span>
+        ) : null}
       </div>
 
-      <p className="mt-6 text-xs text-zinc-400">Saldo actual</p>
-      <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-white">{account.currentBalance}</p>
-      <p className="mt-2 text-xs text-zinc-500">Saldo inicial: {account.openingBalance}</p>
-      {account.creditLimit ? <p className="mt-1 text-xs text-zinc-400">Límite: {account.creditLimit}</p> : null}
+      <p className="mt-5 text-xs font-medium text-[#5e5b52]">Saldo actual</p>
+      <p data-private-money="true" className="mt-0.5 font-mono text-xl font-bold tabular-nums text-[#181816]">
+        {account.currentBalance}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#5e5b52]">
+        <span>
+          Saldo inicial: <span data-private-money="true" className="font-mono">{account.openingBalance}</span>
+        </span>
+        {account.creditLimit ? (
+          <span>
+            Límite: <span data-private-money="true" className="font-mono">{account.creditLimit}</span>
+          </span>
+        ) : null}
+      </div>
 
       {!archived ? (
-        <div className="mt-5 flex flex-wrap gap-2">
-          <motion.button
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-[#e5e1d8] pt-4">
+          <button
             type="button"
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setMode((current) => current === "edit" ? "idle" : "edit")}
+            onClick={() => setMode((current) => (current === "edit" ? "idle" : "edit"))}
             aria-expanded={mode === "edit"}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-4 text-sm font-medium text-zinc-100 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#e5e1d8] bg-[#f7f6f2] px-3 text-xs font-semibold text-[#181816] transition hover:bg-[#eae6dc]"
           >
-            <Pencil aria-hidden="true" className="size-4" />
+            <Pencil aria-hidden="true" className="size-3.5" />
             Editar
-          </motion.button>
-          <motion.button
+          </button>
+          <button
             type="button"
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setMode((current) => current === "confirm" ? "idle" : "confirm")}
+            onClick={() => setMode((current) => (current === "confirm" ? "idle" : "confirm"))}
             aria-expanded={mode === "confirm"}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 text-sm font-medium text-amber-100 transition hover:bg-amber-400/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#e5e1d8] bg-white px-3 text-xs font-medium text-[#5e5b52] transition hover:border-[#9a6700]/40 hover:text-[#9a6700]"
           >
-            <Archive aria-hidden="true" className="size-4" />
+            <Archive aria-hidden="true" className="size-3.5" />
             Archivar
-          </motion.button>
+          </button>
         </div>
       ) : null}
 
@@ -96,15 +127,15 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.2 }}
             action={editAction}
-            className="mt-5 overflow-hidden"
+            className="mt-4 overflow-hidden"
           >
-            <div className="space-y-4 rounded-2xl border border-white/10 bg-black/20 p-4">
+            <div className="space-y-4 rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-4">
               <input type="hidden" name="requestId" value={editRequestId} />
               <input type="hidden" name="accountId" value={account.id} />
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">Editar cuenta</p>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <p className="text-xs font-bold text-[#181816]">Editar cuenta y banco</p>
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Nombre" error={editState.errors?.name?.[0]}>
                   <input name="name" required minLength={2} maxLength={80} defaultValue={account.name} className={inputClass} />
                 </Field>
@@ -112,20 +143,34 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
                   <select
                     name="type"
                     value={selectedType}
-                    onChange={(event) => setSelectedType(event.target.value as typeof account.type)}
+                    onChange={(event) => {
+                      const next = event.target.value as typeof account.type;
+                      setSelectedType(next);
+                      if (next === "CASH") setEditInstitution("");
+                    }}
                     className={inputClass}
                   >
                     <option value="CASH">Efectivo</option>
-                    <option value="CHECKING">Cuenta bancaria</option>
+                    <option value="CHECKING">Cuenta de débito</option>
                     <option value="SAVINGS">Ahorro</option>
                     <option value="CREDIT_CARD">Tarjeta de crédito</option>
                     <option value="INVESTMENT">Inversión</option>
                   </select>
                 </Field>
-                <Field label="Institución" error={editState.errors?.institution?.[0]}>
-                  <input name="institution" maxLength={80} defaultValue={account.institution ?? ""} placeholder="Opcional" className={inputClass} />
-                </Field>
-                <Field label="Últimos cuatro" error={editState.errors?.lastFour?.[0]}>
+              </div>
+
+              {selectedType !== "CASH" ? (
+                <BankPicker
+                  value={editInstitution}
+                  onChange={setEditInstitution}
+                  error={editState.errors?.institution?.[0]}
+                />
+              ) : (
+                <input type="hidden" name="institution" value="" />
+              )}
+
+              {selectedType !== "CASH" ? (
+                <Field label="Últimos 4 dígitos" error={editState.errors?.lastFour?.[0]}>
                   <input
                     name="lastFour"
                     inputMode="numeric"
@@ -137,47 +182,41 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
                     className={inputClass}
                   />
                 </Field>
-              </div>
+              ) : (
+                <input type="hidden" name="lastFour" value="" />
+              )}
 
-              <AnimatePresence initial={false}>
-                {showCardFields ? (
-                  <motion.fieldset
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    className="grid gap-4 overflow-hidden rounded-2xl border border-emerald-400/15 bg-emerald-400/[0.04] p-4 sm:grid-cols-3"
-                  >
-                    <legend className="px-2 text-sm font-medium text-emerald-200">Configuración de la nueva tarjeta</legend>
-                    <Field label="Día de corte" error={editState.errors?.statementDay?.[0]}>
-                      <input name="statementDay" type="number" min={1} max={31} required className={inputClass} />
-                    </Field>
-                    <Field label="Día límite" error={editState.errors?.paymentDueDay?.[0]}>
-                      <input name="paymentDueDay" type="number" min={1} max={31} required className={inputClass} />
-                    </Field>
-                    <Field label="Límite (MXN)" error={editState.errors?.creditLimit?.[0]}>
-                      <input name="creditLimit" inputMode="decimal" required pattern="[0-9]+([.][0-9]+)?" placeholder="50000.00" className={inputClass} />
-                    </Field>
-                  </motion.fieldset>
-                ) : null}
-              </AnimatePresence>
+              {showCardFields ? (
+                <fieldset className="grid gap-3 rounded-xl border border-[#d6e7df] bg-white p-3.5 sm:grid-cols-3">
+                  <legend className="px-1 text-xs font-semibold text-[#155e4b]">Datos de tarjeta</legend>
+                  <Field label="Día de corte" error={editState.errors?.statementDay?.[0]}>
+                    <input name="statementDay" type="number" min={1} max={31} required className={inputClass} />
+                  </Field>
+                  <Field label="Día límite" error={editState.errors?.paymentDueDay?.[0]}>
+                    <input name="paymentDueDay" type="number" min={1} max={31} required className={inputClass} />
+                  </Field>
+                  <Field label="Límite (MXN)" error={editState.errors?.creditLimit?.[0]}>
+                    <input name="creditLimit" inputMode="decimal" required pattern="[0-9]+([.][0-9]+)?" placeholder="50000.00" className={inputClass} />
+                  </Field>
+                </fieldset>
+              ) : null}
 
-              {editState.message ? <p role="alert" className="text-sm leading-6 text-amber-200">{editState.message}</p> : null}
+              {editState.message ? <p role="alert" className="text-xs font-medium text-[#b4432c]">{editState.message}</p> : null}
 
               <div className="flex flex-wrap gap-2">
-                <motion.button
+                <button
                   type="submit"
                   disabled={editPending}
-                  whileTap={{ scale: 0.96 }}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 disabled:cursor-wait disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a] disabled:opacity-60"
                 >
                   {editPending ? "Guardando…" : "Guardar cambios"}
-                </motion.button>
+                </button>
                 <button
                   type="button"
                   onClick={() => setMode("idle")}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 px-4 text-sm font-medium text-zinc-200 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#d3cec2] bg-white px-3.5 text-xs font-medium text-[#5e5b52] hover:text-[#181816]"
                 >
-                  <X aria-hidden="true" className="size-4" />
+                  <X aria-hidden="true" className="size-3.5" />
                   Cancelar
                 </button>
               </div>
@@ -191,36 +230,35 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.2 }}
             action={archiveAction}
-            className="mt-5 overflow-hidden"
+            className="mt-4 overflow-hidden"
           >
-            <div className="space-y-4 rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] p-4">
+            <div className="space-y-3 rounded-xl border border-[#9a6700]/25 bg-[#fef8e7] p-4">
               <input type="hidden" name="requestId" value={archiveRequestId} />
               <input type="hidden" name="accountId" value={account.id} />
               <div>
-                <p className="text-sm font-semibold text-amber-100">¿Archivar esta cuenta?</p>
-                <p className="mt-1 text-sm leading-6 text-amber-100/80">
-                  Conserva todo su historial, pero deja de aceptar operaciones y cambios nuevos.
+                <p className="text-sm font-semibold text-[#6b4800]">¿Archivar esta cuenta?</p>
+                <p className="mt-1 text-xs leading-5 text-[#7a5a14]">
+                  Conserva todo su historial, pero deja de aceptar movimientos y cambios nuevos.
                 </p>
               </div>
-              {archiveState.message ? <p role="alert" className="text-sm leading-6 text-amber-200">{archiveState.message}</p> : null}
+              {archiveState.message ? <p role="alert" className="text-xs text-[#b4432c]">{archiveState.message}</p> : null}
               <div className="flex flex-wrap gap-2">
-                <motion.button
+                <button
                   type="submit"
                   disabled={archivePending}
-                  whileTap={{ scale: 0.96 }}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-amber-950 transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300 disabled:cursor-wait disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#9a6700] px-4 text-xs font-semibold text-white transition hover:bg-[#7d5300] disabled:opacity-60"
                 >
-                  <Archive aria-hidden="true" className="size-4" />
+                  <Archive aria-hidden="true" className="size-3.5" />
                   {archivePending ? "Archivando…" : "Sí, archivar"}
-                </motion.button>
+                </button>
                 <button
                   type="button"
                   onClick={() => setMode("idle")}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 px-4 text-sm font-medium text-zinc-200 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#d3cec2] bg-white px-3.5 text-xs font-medium text-[#5e5b52]"
                 >
-                  <X aria-hidden="true" className="size-4" />
+                  <X aria-hidden="true" className="size-3.5" />
                   Cancelar
                 </button>
               </div>
@@ -228,6 +266,6 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
           </motion.form>
         ) : null}
       </AnimatePresence>
-    </motion.article>
+    </article>
   );
 }

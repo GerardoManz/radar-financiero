@@ -1,4 +1,4 @@
-const CACHE_VERSION = "radar-static-v1";
+const CACHE_VERSION = "radar-static-v2";
 const PRECACHE_URLS = ["/offline.html", "/radar-icon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -60,18 +60,17 @@ self.addEventListener("fetch", (event) => {
   if (!isCacheableStatic) return;
 
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
-        .then((response) => {
-          if (response.ok && response.type === "basic") {
-            const copy = response.clone();
-            void caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached || new Response("", { status: 504 }));
-
-      return cached || networkFetch;
-    }),
+    fetch(request)
+      .then((response) => {
+        if (response.ok && response.type === "basic") {
+          const copy = response.clone();
+          void caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(request);
+        return cached || new Response("", { status: 504 });
+      }),
   );
 });

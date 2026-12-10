@@ -1,7 +1,6 @@
 "use client";
 
 import { Repeat2 } from "lucide-react";
-import { motion } from "motion/react";
 import { useActionState } from "react";
 
 import { initialFormState } from "@/lib/form-state";
@@ -23,27 +22,32 @@ export function TransferForm({
   const fieldError = (name: string) => state.errors?.[name]?.[0];
 
   return (
-    <form action={formAction} className="rounded-[2rem] border border-sky-400/15 bg-sky-400/[0.04] p-5 sm:p-7">
+    <form
+      action={formAction}
+      className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-7"
+    >
       <input type="hidden" name="requestId" value={requestId} />
       <div className="flex items-center gap-3">
-        <span className="grid size-10 place-items-center rounded-xl bg-sky-400/10 text-sky-300"><Repeat2 aria-hidden="true" className="size-5" /></span>
+        <span className="grid size-10 place-items-center rounded-xl bg-[#eef3fa] text-[#2b4c7e]">
+          <Repeat2 aria-hidden="true" className="size-5" />
+        </span>
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-sky-300">Movimiento propio</p>
-          <h2 className="mt-1 text-xl font-semibold text-white">Transferir entre cuentas</h2>
+          <h2 className="text-lg font-bold text-[#181816]">Transferir entre tus cuentas</h2>
+          <p className="text-xs text-[#5e5b52]">Mueve dinero entre efectivo, débito o ahorro sin contarlo como gasto.</p>
         </div>
       </div>
 
-      <div className="mt-6 grid gap-5 sm:grid-cols-2">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <Field label="Concepto" error={fieldError("concept")}>
           <input name="concept" required minLength={2} maxLength={120} defaultValue="Transferencia propia" className={inputClass} />
         </Field>
         <Field label="Importe (MXN)" error={fieldError("amount")}>
           <input name="amount" inputMode="decimal" required pattern="[0-9]+([.][0-9]+)?" placeholder="0.00" className={inputClass} />
         </Field>
-        <Field label="Origen" error={fieldError("sourceAccountId")}>
+        <Field label="Cuenta origen" error={fieldError("sourceAccountId")}>
           <AccountSelect name="sourceAccountId" accounts={accounts} />
         </Field>
-        <Field label="Destino" error={fieldError("destinationAccountId")}>
+        <Field label="Cuenta destino" error={fieldError("destinationAccountId")}>
           <AccountSelect name="destinationAccountId" accounts={accounts} />
         </Field>
         <Field label="Fecha" error={fieldError("civilDate")}>
@@ -51,11 +55,19 @@ export function TransferForm({
         </Field>
       </div>
 
-      {state.message ? <p role="alert" className="mt-5 text-sm leading-6 text-amber-200">{state.message}</p> : null}
-      <motion.button type="submit" disabled={isPending || accounts.length < 2} whileHover={{ scale: isPending || accounts.length < 2 ? 1 : 1.015 }} whileTap={{ scale: isPending || accounts.length < 2 ? 1 : 0.97 }} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-sky-300 px-5 text-sm font-semibold text-sky-950 transition hover:bg-sky-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-300 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+      {state.message ? (
+        <p role="alert" className="mt-4 rounded-xl border border-[#9a6700]/25 bg-[#fef8e7] px-3.5 py-2.5 text-xs font-medium text-[#6b4800]">
+          {state.message}
+        </p>
+      ) : null}
+      <button
+        type="submit"
+        disabled={isPending || accounts.length < 2}
+        className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#2b4c7e] px-5 text-sm font-semibold text-white transition hover:bg-[#223d66] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+      >
         <Repeat2 aria-hidden="true" className="size-4" />
         {isPending ? "Transfiriendo…" : "Guardar transferencia"}
-      </motion.button>
+      </button>
     </form>
   );
 }
@@ -64,18 +76,23 @@ function AccountSelect({ name, accounts }: { name: string; accounts: AccountOpti
   return (
     <select name={name} required defaultValue="" className={inputClass}>
       <option value="" disabled>Selecciona una cuenta</option>
-      {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}{account.lastFour ? ` · ${account.lastFour}` : ""}</option>)}
+      {accounts.map((account) => (
+        <option key={account.id} value={account.id}>
+          {account.name}{account.lastFour ? ` · ${account.lastFour}` : ""}
+        </option>
+      ))}
     </select>
   );
 }
 
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
   return (
-    <label className="block text-sm font-medium text-zinc-200">
-      {label}<span className="mt-2 block">{children}</span>
-      {error ? <span className="mt-1 block text-xs font-normal text-amber-200">{error}</span> : null}
+    <label className="block text-xs font-semibold text-[#181816]">
+      {label}<span className="mt-1.5 block">{children}</span>
+      {error ? <span className="mt-1 block text-xs font-normal text-[#b4432c]">{error}</span> : null}
     </label>
   );
 }
 
-const inputClass = "min-h-12 w-full rounded-xl border border-white/10 bg-black/25 px-4 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-sky-400/60 focus:ring-2 focus:ring-sky-400/15";
+const inputClass =
+  "min-h-11 w-full rounded-xl border border-[#d3cec2] bg-white px-3.5 text-sm text-[#181816] outline-none transition placeholder:text-[#858074] focus:border-[#2b4c7e] focus:ring-2 focus:ring-[#2b4c7e]/15";

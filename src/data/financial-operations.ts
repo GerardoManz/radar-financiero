@@ -30,7 +30,7 @@ import {
 } from "@/lib/financial-operation";
 import { db } from "@/lib/db";
 import { hashCanonicalRequest } from "@/lib/idempotency";
-import { formatMxn, minorToDecimalString, sumMinor } from "@/lib/money";
+import { decimalToMinor, formatMxn, minorToDecimalString, sumMinor } from "@/lib/money";
 
 export type BasicOperationRequest = {
   type: BasicOperationType;
@@ -156,6 +156,10 @@ const STATE_LABELS: Record<OperationStatusValue, string> = {
   REVERSED: "Revertida",
 };
 
+export async function countUserOperations(userId: string): Promise<number> {
+  return db.financialOperation.count({ where: { userId } });
+}
+
 export async function listRecentOperations(userId: string): Promise<FinancialOperationDto[]> {
   const operations = await db.financialOperation.findMany({
     where: { userId },
@@ -168,7 +172,10 @@ export async function listRecentOperations(userId: string): Promise<FinancialOpe
           splits: { orderBy: { createdAt: "asc" } },
         },
       },
-      refundAsOriginal: { select: { amountMinor: true } },
+      refundAsOriginal: {
+        where: { refundOperation: { status: "POSTED" } },
+        select: { amountMinor: true },
+      },
     },
     orderBy: [{ civilDate: "desc" }, { createdAt: "desc" }],
     take: 100,
@@ -176,7 +183,9 @@ export async function listRecentOperations(userId: string): Promise<FinancialOpe
 
   return operations.map((operation) => {
     const reversal = operation.derivedOperations.find((derived) => derived.type === "REVERSAL");
-    const replacement = operation.derivedOperations.find((derived) => derived.type !== "REVERSAL");
+    const replacement = operation.derivedOperations.find(
+      (derived) => derived.type !== "REVERSAL" && derived.type !== "REFUND",
+    );
     const refundedMinor = sumMinor(operation.refundAsOriginal.map((r) => r.amountMinor));
     const remainingMinor = operation.amountMinor > refundedMinor ? operation.amountMinor - refundedMinor : 0n;
 
@@ -223,6 +232,9 @@ export async function createBasicFinancialOperation(
     return await withSerializableRetry(async (tx) => {
       const [account] = await requireActiveAccounts(tx, userId, [request.accountId]);
       const operation = buildBasicOperation({ ...request, accountType: account.type });
+      const builtSplits = operation.purchase && request.splits && request.splits.length > 0
+        ? buildPurchaseSplits(operation.amountMinor, request.splits)
+        : undefined;
       requestHash = hashCanonicalRequest({
         type: operation.type,
         concept: operation.concept,
@@ -230,13 +242,13 @@ export async function createBasicFinancialOperation(
         civilDate: operation.civilDate,
         accountId: operation.accountId,
         accountType: account.type,
+        splits: builtSplits?.map((split) => ({
+          description: split.description,
+          amountMinor: split.amountMinor,
+        })) ?? [],
       });
       const reservation = await reserveIdempotency(tx, { ...idempotencyKey, requestHash });
       if (reservation.reused) return completedOperationId(reservation.response);
-
-      const builtSplits = operation.purchase && request.splits && request.splits.length > 0
-        ? buildPurchaseSplits(operation.amountMinor, request.splits)
-        : undefined;
 
       const created = await insertPreparedOperation(tx, userId, {
         type: operation.type,
@@ -368,6 +380,7 @@ export async function createCardPaymentOperation(
         sourceAccountType: source.type,
         creditAccountId: payment.creditAccountId,
         creditAccountType: credit.type,
+        applyToInstallments: request.applyToInstallments ?? true,
       });
       const reservation = await reserveIdempotency(tx, { ...idempotencyKey, requestHash });
       if (reservation.reused) return completedOperationId(reservation.response);
@@ -668,27 +681,32 @@ export async function replaceFinancialOperation(
       ? {
           kind: replacement.kind,
           type: replacement.request.type,
-          concept: replacement.request.concept,
-          amount: replacement.request.amount,
+          concept: replacement.request.concept.trim(),
+          amountMinor: safeCanonicalAmount(replacement.request.amount),
           civilDate: replacement.request.civilDate,
           accountId: replacement.request.accountId,
+          splits: (replacement.request.splits ?? []).map((split) => ({
+            description: split.description.trim(),
+            amountMinor: safeCanonicalAmount(split.amount),
+          })),
         }
       : replacement.kind === "transfer"
         ? {
             kind: replacement.kind,
-            concept: replacement.request.concept,
-            amount: replacement.request.amount,
+            concept: replacement.request.concept.trim(),
+            amountMinor: safeCanonicalAmount(replacement.request.amount),
             civilDate: replacement.request.civilDate,
             sourceAccountId: replacement.request.sourceAccountId,
             destinationAccountId: replacement.request.destinationAccountId,
           }
         : {
             kind: replacement.kind,
-            concept: replacement.request.concept,
-            amount: replacement.request.amount,
+            concept: replacement.request.concept.trim(),
+            amountMinor: safeCanonicalAmount(replacement.request.amount),
             civilDate: replacement.request.civilDate,
             sourceAccountId: replacement.request.sourceAccountId,
             creditAccountId: replacement.request.creditAccountId,
+            applyToInstallments: replacement.request.applyToInstallments ?? true,
           },
   });
   const idempotencyKey = { userId, scope, key: requestId };
@@ -700,7 +718,7 @@ export async function replaceFinancialOperation(
 
       const original = await loadModifiableOperation(tx, userId, operationId);
       const existingReplacement = await tx.financialOperation.findFirst({
-        where: { sourceOperationId: original.id, userId, type: { not: "REVERSAL" } },
+        where: { sourceOperationId: original.id, userId, type: { notIn: ["REVERSAL", "REFUND"] } },
         select: { id: true },
       });
       if (existingReplacement) {
@@ -758,6 +776,9 @@ async function prepareReplacement(
   if (replacement.kind === "basic") {
     const [account] = await requireActiveAccounts(tx, userId, [replacement.request.accountId]);
     const operation = buildBasicOperation({ ...replacement.request, accountType: account.type });
+    const builtSplits = operation.purchase && replacement.request.splits && replacement.request.splits.length > 0
+      ? buildPurchaseSplits(operation.amountMinor, replacement.request.splits)
+      : undefined;
     return {
       type: operation.type,
       concept: operation.concept,
@@ -770,7 +791,9 @@ async function prepareReplacement(
         kind: operation.movement.kind,
         amountMinor: operation.movement.amountMinor,
       }],
-      purchase: operation.purchase,
+      purchase: operation.purchase
+        ? { financingMode: operation.purchase.financingMode, splits: builtSplits }
+        : null,
       payment: null,
     };
   }
@@ -835,7 +858,12 @@ async function prepareReplacement(
       amountMinor: movement.amountMinor,
     })),
     purchase: null,
-    payment: { creditAccountId: payment.creditAccountId, amountMinor: payment.amountMinor, paidAt },
+    payment: {
+      creditAccountId: payment.creditAccountId,
+      amountMinor: payment.amountMinor,
+      paidAt,
+      applyToInstallments: replacement.request.applyToInstallments ?? true,
+    },
   };
 }
 
@@ -876,6 +904,78 @@ async function markOperationReversed(
   if (updated.count !== 1) {
     throw new FinancialOperationRuleError("La operación cambió de estado; vuelve a intentar el reverso.");
   }
+
+  let reversedApplicationsCount = 0;
+  let canceledInstallmentsCount = 0;
+
+  // FIN-01: If reversing a CARD_PAYMENT, reverse Payment status, delete its applications,
+  // and recompute paidMinor & status of every affected MSI installment from remaining POSTED payments.
+  const payment = await tx.payment.findUnique({
+    where: { operationId },
+    include: { applications: { select: { installmentId: true } } },
+  });
+  if (payment) {
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: { status: "VOIDED" },
+    });
+
+    const affectedInstallmentIds = [...new Set(payment.applications.map((app) => app.installmentId))];
+    if (affectedInstallmentIds.length > 0) {
+      const deleted = await tx.paymentApplication.deleteMany({
+        where: { userId, paymentId: payment.id },
+      });
+      reversedApplicationsCount = deleted.count;
+
+      const installments = await tx.installment.findMany({
+        where: { userId, id: { in: affectedInstallmentIds } },
+        include: {
+          applications: {
+            where: { payment: { status: "POSTED" } },
+            select: { amountMinor: true },
+          },
+        },
+      });
+
+      for (const installment of installments) {
+        const nextPaidMinor = sumMinor(installment.applications.map((app) => app.amountMinor));
+        const nextStatus = installment.status === "CANCELED"
+          ? "CANCELED"
+          : nextPaidMinor >= installment.principalMinor
+            ? "PAID"
+            : nextPaidMinor > 0n
+              ? "PARTIALLY_PAID"
+              : "SCHEDULED";
+
+        await tx.installment.update({
+          where: { id: installment.id },
+          data: { paidMinor: nextPaidMinor, status: nextStatus },
+        });
+      }
+    }
+  }
+
+  // FIN-01: If reversing an MSI PURCHASE, cancel its installment schedule and clear open applications.
+  const installmentPlan = await tx.installmentPlan.findUnique({
+    where: { purchaseOperationId: operationId },
+    include: { installments: { select: { id: true } } },
+  });
+  if (installmentPlan) {
+    const planInstallmentIds = installmentPlan.installments.map((item) => item.id);
+    if (planInstallmentIds.length > 0) {
+      const deletedApps = await tx.paymentApplication.deleteMany({
+        where: { userId, installmentId: { in: planInstallmentIds } },
+      });
+      reversedApplicationsCount += deletedApps.count;
+
+      const canceled = await tx.installment.updateMany({
+        where: { userId, planId: installmentPlan.id },
+        data: { paidMinor: 0n, status: "CANCELED" },
+      });
+      canceledInstallmentsCount = canceled.count;
+    }
+  }
+
   await recordAudit(tx, {
     userId,
     operationId,
@@ -883,7 +983,12 @@ async function markOperationReversed(
     entityId: operationId,
     action: "UPDATE",
     before: { status: previousStatus },
-    after: { status: "REVERSED", reversalOperationId: reversalId },
+    after: {
+      status: "REVERSED",
+      reversalOperationId: reversalId,
+      ...(reversedApplicationsCount > 0 ? { reversedApplicationsCount } : {}),
+      ...(canceledInstallmentsCount > 0 ? { canceledInstallmentsCount } : {}),
+    },
   });
 }
 
@@ -935,7 +1040,7 @@ export async function createRefundOperation(
   const requestHash = hashCanonicalRequest({
     originalOperationId: request.originalOperationId,
     concept: request.concept.trim(),
-    amount: request.amount.trim(),
+    amountMinor: safeCanonicalAmount(request.amount),
     civilDate: request.civilDate,
   });
 
@@ -949,7 +1054,11 @@ export async function createRefundOperation(
         throw new FinancialOperationRuleError("La compra original no tiene cuenta asociada.");
       }
       const existingRefunds = await tx.refund.findMany({
-        where: { userId, originalOperationId: original.id },
+        where: {
+          userId,
+          originalOperationId: original.id,
+          refundOperation: { status: "POSTED" },
+        },
         select: { amountMinor: true },
       });
       const alreadyRefundedMinor = sumMinor(existingRefunds.map((item) => item.amountMinor));
@@ -1025,7 +1134,13 @@ export async function savePurchaseSplits(
 ): Promise<string> {
   const scope = "financial-operation:splits";
   const idempotencyKey = { userId, scope, key: requestId };
-  const requestHash = hashCanonicalRequest({ operationId, drafts });
+  const requestHash = hashCanonicalRequest({
+    operationId,
+    drafts: drafts.map((draft) => ({
+      description: draft.description.trim(),
+      amountMinor: safeCanonicalAmount(draft.amount),
+    })),
+  });
 
   try {
     return await withSerializableRetry(async (tx) => {
@@ -1129,7 +1244,10 @@ async function insertPreparedOperation(
     const openInstallments = await tx.installment.findMany({
       where: {
         userId,
-        plan: { creditAccountId: prepared.payment.creditAccountId },
+        plan: {
+          creditAccountId: prepared.payment.creditAccountId,
+          purchaseOperation: { status: "POSTED" },
+        },
         status: { in: ["SCHEDULED", "PARTIALLY_PAID", "OVERDUE"] },
       },
       orderBy: [{ dueDate: "asc" }, { installmentNo: "asc" }],
@@ -1201,6 +1319,7 @@ function operationStateLabel(operation: {
     return STATE_LABELS[operation.status];
   }
   if (operation.type === "REVERSAL") return "Reverso";
+  if (operation.type === "REFUND") return "Devolución";
   if (operation.sourceOperationId) return "Reemplazo";
   return null;
 }
@@ -1221,8 +1340,17 @@ function operationStateNote(
   }
   if (operation.status === "PENDING") return "Pendiente: todavía no entra en saldos.";
   if (operation.type === "REVERSAL") return "Reverso de una operación anterior.";
+  if (operation.type === "REFUND") return "Devolución vinculada a una compra anterior.";
   if (operation.sourceOperationId) return "Reemplazo de una operación revertida.";
   return null;
+}
+
+function safeCanonicalAmount(raw: string): bigint | string {
+  try {
+    return decimalToMinor(raw.trim());
+  } catch {
+    return raw.trim();
+  }
 }
 
 function completedOperationId(response: Prisma.JsonValue | null): string {

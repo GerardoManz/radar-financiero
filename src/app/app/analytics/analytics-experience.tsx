@@ -14,7 +14,6 @@ import {
   Wallet,
   Wind,
 } from "lucide-react";
-import { motion } from "motion/react";
 import { useActionState, useState } from "react";
 
 import {
@@ -70,72 +69,71 @@ export function AnalyticsExperience({
 
   const perspectiveCards = [
     {
-      title: "Consumo reconocido",
+      title: "Gasto neto",
       value: analytics.perspectives.recognizedConsumptionFormatted,
-      note: "Compras netas menos devoluciones (sin duplicar pagos de tarjeta)",
+      note: "Compras menos devoluciones (sin duplicar pagos de tarjeta)",
       icon: ShoppingBag,
-      tone: "border-rose-400/25 bg-rose-400/[0.06] text-rose-300",
+      valueClass: "text-[#b4432c]",
+      badgeClass: "bg-[#fdf1ee] text-[#b4432c]",
     },
     {
-      title: "Flujo neto de efectivo",
+      title: "Flujo en efectivo y banco",
       value: analytics.perspectives.netCashFlowFormatted,
-      note: "Movimientos reales en efectivo, banco, ahorro e inversión",
+      note: "Movimientos en efectivo, débito, ahorro e inversión",
       icon: Wallet,
-      tone: "border-emerald-400/25 bg-emerald-400/[0.06] text-emerald-300",
+      valueClass: "text-[#155e4b]",
+      badgeClass: "bg-[#eaf3ef] text-[#155e4b]",
     },
     {
       title: "Deuda en tarjetas",
       value: analytics.perspectives.creditDebtFormatted,
-      note: "Pasivo vivo en cuentas de crédito después de pagos y devoluciones",
+      note: "Saldo por pagar en cuentas de crédito",
       icon: CreditCard,
-      tone: "border-amber-400/25 bg-amber-400/[0.06] text-amber-300",
+      valueClass: "text-[#2b4c7e]",
+      badgeClass: "bg-[#eef3fa] text-[#2b4c7e]",
     },
     {
-      title: "Ingresos publicados",
+      title: "Ingresos registrados",
       value: analytics.perspectives.totalIncomeFormatted,
-      note: "Entradas registradas y verificadas en tu historial",
+      note: "Entradas publicadas en tu historial",
       icon: TrendingUp,
-      tone: "border-sky-400/25 bg-sky-400/[0.06] text-sky-300",
+      valueClass: "text-[#181816]",
+      badgeClass: "bg-[#f0eee8] text-[#181816]",
     },
   ];
 
   return (
-    <div className="space-y-7 py-6 sm:space-y-8 sm:py-8">
-      {/* 3+1 Separated Perspectives */}
-      <StaggerGrid className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {perspectiveCards.map(({ title, value, note, icon: Icon, tone }) => (
+    <div className="space-y-6">
+      <StaggerGrid className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        {perspectiveCards.map(({ title, value, note, icon: Icon, valueClass, badgeClass }) => (
           <StaggerItem key={title}>
-            <motion.article
-              whileHover={{ y: -3 }}
-              className={`h-full rounded-3xl border p-5 ${tone.split(" ").slice(0, 2).join(" ")}`}
-            >
-              <Icon aria-hidden="true" className={`size-4 ${tone.split(" ")[2]}`} />
-              <p className="mt-4 text-xs font-medium text-zinc-300">{title}</p>
-              <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-white">{value}</p>
-              <p className="mt-2 text-[11px] leading-4 text-zinc-400">{note}</p>
-            </motion.article>
+            <article className="h-full rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
+              <span className={`inline-grid size-8 place-items-center rounded-lg ${badgeClass}`}>
+                <Icon aria-hidden="true" className="size-4" />
+              </span>
+              <p className="mt-3 text-xs font-medium text-[#5e5b52]">{title}</p>
+              <p data-private-money="true" className={`mt-1 font-mono text-xl font-bold tabular-nums ${valueClass}`}>
+                {value}
+              </p>
+              <p className="mt-1.5 text-[11px] leading-4 text-[#858074]">{note}</p>
+            </article>
           </StaggerItem>
         ))}
       </StaggerGrid>
 
-      {/* Interactive ECharts */}
-      <FadeInUp delay={0.08}>
+      <FadeInUp delay={0.05}>
         <div className="grid gap-4 lg:grid-cols-[1.35fr_0.95fr]">
-          <section className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-md">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-300">
-              Serie mensual interactiva
-            </p>
-            <h2 className="mt-1 text-lg font-semibold text-white">Ingresos vs. Consumo vs. Pagos</h2>
+          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
+            <h2 className="text-base font-bold text-[#181816]">Ingresos vs. Gasto vs. Pagos por mes</h2>
+            <p className="mt-0.5 text-xs text-[#5e5b52]">Comparativo de los últimos meses registrados</p>
             <div className="mt-4">
               <MonthlyPerspectiveChart series={analytics.monthlySeries} />
             </div>
           </section>
 
-          <section className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-md">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">
-              Distribución por categoría
-            </p>
-            <h2 className="mt-1 text-lg font-semibold text-white">¿Dónde se concentra tu consumo?</h2>
+          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
+            <h2 className="text-base font-bold text-[#181816]">Distribución por categoría</h2>
+            <p className="mt-0.5 text-xs text-[#5e5b52]">Descontando devoluciones de su rubro original</p>
             <div className="mt-4">
               <CategoryDonutChart breakdown={analytics.categoryBreakdown} />
             </div>
@@ -143,73 +141,68 @@ export function AnalyticsExperience({
         </div>
       </FadeInUp>
 
-      {/* Curva de Oxígeno Financiero + Calculadora de Fecha de Corte */}
-      <FadeInUp delay={0.1}>
+      <FadeInUp delay={0.08}>
         <div className="grid gap-4 lg:grid-cols-[1.25fr_0.95fr]">
-          <section className="rounded-[2rem] border border-emerald-400/20 bg-emerald-400/[0.04] p-5 backdrop-blur-md">
+          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-emerald-300">
+              <div className="flex items-center gap-2 text-[#155e4b]">
                 <Wind aria-hidden="true" className="size-4" />
-                <p className="text-xs font-semibold uppercase tracking-[0.16em]">Curva de oxígeno financiero</p>
+                <h2 className="text-base font-bold text-[#181816]">Compromisos vs. Ingreso libre (6 meses)</h2>
               </div>
-              <span className="font-mono text-xs text-zinc-400">
+              <span data-private-money="true" className="font-mono text-xs text-[#5e5b52]">
                 Ingreso base: {oxygen.estimatedMonthlyIncomeFormatted}/mes
               </span>
             </div>
-            <h2 className="mt-1 text-lg font-semibold text-white">
-              Compromisos MSI + Suscripciones vs. Ingreso libre (6 meses)
-            </h2>
             <div className="mt-4">
               <OxygenCurveChart curve={oxygen.curve} />
             </div>
             {oxygen.curve[0] ? (
-              <p className="mt-3 text-xs text-zinc-300">
+              <p className="mt-3 text-xs text-[#5e5b52]">
                 Mes actual ({oxygen.curve[0].month}): comprometido{" "}
-                <strong className="font-mono text-white">{oxygen.curve[0].committedFormatted}</strong>{" "}
-                ({oxygen.curve[0].committedPercent}% de tu ingreso estimado) · Oxígeno libre{" "}
-                <strong className="font-mono text-emerald-200">{oxygen.curve[0].freeIncomeFormatted}</strong>.
+                <strong data-private-money="true" className="font-mono text-[#181816]">{oxygen.curve[0].committedFormatted}</strong>{" "}
+                ({oxygen.curve[0].committedPercent}%) · Ingreso libre{" "}
+                <strong data-private-money="true" className="font-mono text-[#155e4b]">{oxygen.curve[0].freeIncomeFormatted}</strong>.
               </p>
             ) : null}
           </section>
 
-          <section className="rounded-[2rem] border border-amber-400/20 bg-amber-400/[0.04] p-5 backdrop-blur-md">
-            <div className="flex items-center gap-2 text-amber-300">
+          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
+            <div className="flex items-center gap-2 text-[#9a6700]">
               <CalendarCheck2 aria-hidden="true" className="size-4" />
-              <p className="text-xs font-semibold uppercase tracking-[0.16em]">Calculadora de fecha de corte</p>
+              <h2 className="text-base font-bold text-[#181816]">¿Conviene comprar hoy con tarjeta?</h2>
             </div>
-            <h2 className="mt-1 text-lg font-semibold text-white">¿Conviene comprar hoy con tarjeta?</h2>
 
             {oxygen.cardAdvices.length === 0 ? (
-              <p className="mt-4 text-xs leading-6 text-zinc-400">
-                Registra una tarjeta de crédito en Cuentas con su día de corte y límite de pago para activar recomendaciones automáticas de ventana de financiamiento.
+              <p className="mt-4 text-xs leading-6 text-[#5e5b52]">
+                Registra una tarjeta de crédito en Cuentas con su día de corte y límite de pago para ver qué día conviene comprar.
               </p>
             ) : (
               <div className="mt-4 space-y-3">
                 {oxygen.cardAdvices.map((card) => (
                   <article
                     key={card.accountId}
-                    className={`rounded-2xl border p-4 ${
+                    className={`rounded-xl border p-4 ${
                       card.waitRecommended
-                        ? "border-amber-400/35 bg-amber-400/[0.08]"
-                        : "border-emerald-400/25 bg-black/25"
+                        ? "border-[#9a6700]/25 bg-[#fef8e7]"
+                        : "border-[#d6e7df] bg-[#eaf3ef]/60"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-semibold text-white">
+                      <p className="text-sm font-bold text-[#181816]">
                         {card.accountName}{card.lastFour ? ` · •••• ${card.lastFour}` : ""}
                       </p>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                           card.waitRecommended
-                            ? "bg-amber-300 text-amber-950"
-                            : "bg-emerald-400/20 text-emerald-200"
+                            ? "bg-[#9a6700] text-white"
+                            : "bg-[#155e4b] text-white"
                         }`}
                       >
-                        {card.waitRecommended ? "Conviene esperar" : "Ventana óptima"}
+                        {card.waitRecommended ? "Conviene esperar" : "Buen momento"}
                       </span>
                     </div>
-                    <p className="mt-2 text-xs leading-5 text-zinc-200">{card.recommendation}</p>
-                    <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-zinc-400">
+                    <p className="mt-1.5 text-xs leading-5 text-[#181816]">{card.recommendation}</p>
+                    <div className="mt-2.5 flex flex-wrap gap-3 text-[11px] text-[#5e5b52]">
                       <span>Corte: día {card.statementDay} ({card.nextCutoffDate})</span>
                       <span>Pago si compras hoy: {card.paymentDateIfBoughtToday}</span>
                     </div>
@@ -222,31 +215,30 @@ export function AnalyticsExperience({
       </FadeInUp>
 
       {/* Goals */}
-      <FadeInUp delay={0.12}>
-        <section className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 sm:p-7">
+      <FadeInUp delay={0.1}>
+        <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
-                <Target aria-hidden="true" className="size-5" />
+              <span className="grid size-9 place-items-center rounded-xl bg-[#eaf3ef] text-[#155e4b]">
+                <Target aria-hidden="true" className="size-4" />
               </span>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-300">Metas de ahorro</p>
-                <h2 className="text-lg font-semibold text-white">Convierte recortes en objetivos reales</h2>
+                <h2 className="text-base font-bold text-[#181816]">Metas de ahorro</h2>
+                <p className="text-xs text-[#5e5b52]">Sigue tus objetivos paso a paso</p>
               </div>
             </div>
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.95 }}
               onClick={() => setShowGoalForm((prev) => !prev)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 text-xs font-semibold text-emerald-200 hover:bg-emerald-400/20"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#d6e7df] bg-[#eaf3ef] px-3.5 text-xs font-semibold text-[#155e4b] hover:bg-[#dcece4]"
             >
               <Plus aria-hidden="true" className="size-3.5" />
               {showGoalForm ? "Ocultar" : "Nueva meta"}
-            </motion.button>
+            </button>
           </div>
 
           {goals.length > 0 ? (
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {goals.map((goal) => (
                 <GoalCard
                   key={goal.id}
@@ -258,54 +250,53 @@ export function AnalyticsExperience({
           ) : null}
 
           {showGoalForm ? (
-            <form action={goalAction} className="mt-5 grid gap-4 rounded-2xl border border-white/10 bg-black/25 p-4 sm:grid-cols-2">
+            <form action={goalAction} className="mt-4 grid gap-4 rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-4 sm:grid-cols-2">
               <input type="hidden" name="requestId" value={goalRequestId} />
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-semibold text-[#181816]">
                 Nombre de la meta
                 <input name="name" required minLength={2} maxLength={80} placeholder="Fondo de emergencia" className={inputClass} />
               </label>
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-semibold text-[#181816]">
                 Objetivo (MXN)
                 <input name="targetAmount" inputMode="decimal" required pattern="[0-9]+([.][0-9]+)?" placeholder="60000.00" className={inputClass} />
               </label>
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-semibold text-[#181816]">
                 Aportación inicial (opcional)
                 <input name="initialContribution" inputMode="decimal" pattern="[0-9]+([.][0-9]+)?" placeholder="0.00" className={inputClass} />
               </label>
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-semibold text-[#181816]">
                 Fecha objetivo (opcional)
                 <input name="targetDate" type="date" className={inputClass} />
               </label>
-              {goalState.message ? <p role="alert" className="sm:col-span-2 text-xs text-amber-200">{goalState.message}</p> : null}
+              {goalState.message ? <p role="alert" className="sm:col-span-2 text-xs font-medium text-[#b4432c]">{goalState.message}</p> : null}
               <div className="sm:col-span-2">
-                <motion.button
+                <button
                   type="submit"
                   disabled={goalPending}
-                  whileTap={{ scale: 0.96 }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 hover:bg-emerald-300 disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white hover:bg-[#0f493a] disabled:opacity-60"
                 >
                   <PiggyBank aria-hidden="true" className="size-4" />
                   {goalPending ? "Guardando…" : "Crear meta"}
-                </motion.button>
+                </button>
               </div>
             </form>
           ) : null}
         </section>
       </FadeInUp>
 
-      {/* Budgets + Verifiable Export */}
-      <FadeInUp delay={0.16}>
+      {/* Budgets + Export */}
+      <FadeInUp delay={0.12}>
         <div className="grid gap-4 lg:grid-cols-2">
-          <section className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 sm:p-6">
+          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-300">Presupuestos mensuales</p>
-                <h2 className="mt-1 text-lg font-semibold text-white">Topes claros por rubro</h2>
+                <h2 className="text-base font-bold text-[#181816]">Presupuestos mensuales</h2>
+                <p className="text-xs text-[#5e5b52]">Define topes claros por rubro</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowBudgetForm((prev) => !prev)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 text-xs font-semibold text-amber-200"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] px-3 text-xs font-semibold text-[#181816] hover:bg-[#eae6dc]"
               >
                 <Plus aria-hidden="true" className="size-3.5" />
                 {showBudgetForm ? "Ocultar" : "Nuevo"}
@@ -315,96 +306,85 @@ export function AnalyticsExperience({
             {budgets.length > 0 ? (
               <div className="mt-4 space-y-2.5">
                 {budgets.map((budget) => (
-                  <div key={budget.id} className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/25 px-4 py-3">
+                  <div key={budget.id} className="flex items-center justify-between rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] px-4 py-3">
                     <div>
-                      <p className="text-sm font-semibold text-white">{budget.name}</p>
-                      <p className="text-xs text-zinc-400">Desde {budget.startsOn} · Mensual</p>
+                      <p className="text-sm font-semibold text-[#181816]">{budget.name}</p>
+                      <p className="text-xs text-[#5e5b52]">Desde {budget.startsOn} · Mensual</p>
                     </div>
-                    <p className="font-mono text-sm font-semibold text-amber-200">{budget.limitFormatted}</p>
+                    <p data-private-money="true" className="font-mono text-sm font-bold text-[#9a6700]">{budget.limitFormatted}</p>
                   </div>
                 ))}
               </div>
             ) : null}
 
             {showBudgetForm ? (
-              <form action={budgetAction} className="mt-4 space-y-3 rounded-2xl border border-white/10 bg-black/25 p-4">
+              <form action={budgetAction} className="mt-4 space-y-3 rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-4">
                 <input type="hidden" name="requestId" value={budgetRequestId} />
-                <label className="block text-xs font-medium text-zinc-300">
+                <label className="block text-xs font-semibold text-[#181816]">
                   Rubro o nombre
                   <input name="name" required minLength={2} maxLength={80} placeholder="Streaming e IA" className={inputClass} />
                 </label>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="block text-xs font-medium text-zinc-300">
+                  <label className="block text-xs font-semibold text-[#181816]">
                     Tope mensual (MXN)
                     <input name="limitAmount" inputMode="decimal" required pattern="[0-9]+([.][0-9]+)?" placeholder="1500.00" className={inputClass} />
                   </label>
-                  <label className="block text-xs font-medium text-zinc-300">
+                  <label className="block text-xs font-semibold text-[#181816]">
                     Inicio
                     <input name="startsOn" type="date" required defaultValue={defaultDate} className={inputClass} />
                   </label>
                 </div>
-                {budgetState.message ? <p role="alert" className="text-xs text-amber-200">{budgetState.message}</p> : null}
-                <motion.button
+                {budgetState.message ? <p role="alert" className="text-xs font-medium text-[#b4432c]">{budgetState.message}</p> : null}
+                <button
                   type="submit"
                   disabled={budgetPending}
-                  whileTap={{ scale: 0.96 }}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-amber-300 px-4 text-xs font-semibold text-amber-950 hover:bg-amber-200 disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#181816] px-4 text-xs font-semibold text-white hover:bg-[#302f2b] disabled:opacity-60"
                 >
                   {budgetPending ? "Guardando…" : "Guardar presupuesto"}
-                </motion.button>
+                </button>
               </form>
             ) : null}
           </section>
 
-          <section className="flex flex-col justify-between rounded-[2rem] border border-sky-400/20 bg-sky-400/[0.05] p-5 sm:p-6">
+          <section className="flex flex-col justify-between rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-300">Portabilidad auditable</p>
-              <h2 className="mt-1 text-lg font-semibold text-white">Exporta tu información exacta</h2>
-              <p className="mt-2 text-sm leading-6 text-zinc-300">
-                Descarga tus cuentas, operaciones, suscripciones, planes MSI, metas y presupuestos. En JSON todos los importes se exportan como cadenas enteras de centavos MXN; en CSV listos para Excel o Google Sheets.
+              <h2 className="text-base font-bold text-[#181816]">Respaldo y exportación</h2>
+              <p className="mt-2 text-xs leading-6 text-[#5e5b52]">
+                Descarga tus cuentas, movimientos, suscripciones, planes MSI, metas y presupuestos. En JSON todos los importes salen exactos en centavos; en CSV quedan listos para Excel o Google Sheets.
               </p>
             </div>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <motion.a
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.96 }}
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <a
                 href="/api/export?format=json"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-sky-300 px-5 text-sm font-semibold text-sky-950 transition hover:bg-sky-200"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a]"
               >
                 <FileJson aria-hidden="true" className="size-4" />
-                Descargar JSON exacto
-              </motion.a>
-              <motion.a
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.96 }}
+                Descargar JSON
+              </a>
+              <a
                 href="/api/export?format=csv"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-5 text-sm font-semibold text-white transition hover:bg-white/12"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#d3cec2] bg-[#f7f6f2] px-4 text-xs font-semibold text-[#181816] transition hover:bg-[#eae6dc]"
               >
                 <Download aria-hidden="true" className="size-4" />
                 Descargar CSV
-              </motion.a>
+              </a>
             </div>
           </section>
         </div>
       </FadeInUp>
 
-      {/* Immutable Monthly Close */}
-      <FadeInUp delay={0.2}>
-        <section className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 sm:p-7">
+      {/* Monthly Close */}
+      <FadeInUp delay={0.14}>
+        <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.08] text-emerald-300">
-                <Lock aria-hidden="true" className="size-5" />
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f0eee8] text-[#181816]">
+                <Lock aria-hidden="true" className="size-4" />
               </span>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-300">
-                  Cierre mensual inmutable
-                </p>
-                <h2 className="mt-1 text-lg font-semibold text-white">
-                  Congela tu foto financiera mes a mes
-                </h2>
-                <p className="mt-1 max-w-xl text-xs leading-5 text-zinc-400">
-                  Al cerrar un periodo se guarda un snapshot versionado y sus operaciones quedan protegidas contra reversos o reemplazos silenciosos.
+                <h2 className="text-base font-bold text-[#181816]">Cierre de mes</h2>
+                <p className="mt-0.5 max-w-xl text-xs leading-5 text-[#5e5b52]">
+                  Cuando termines de revisar un mes, ciérralo aquí para guardar su resumen y evitar cambios accidentales.
                 </p>
               </div>
             </div>
@@ -417,63 +397,62 @@ export function AnalyticsExperience({
                 required
                 defaultValue={defaultPeriodKey}
                 aria-label="Periodo a cerrar"
-                className="min-h-11 rounded-xl border border-white/15 bg-black/30 px-3.5 text-sm text-white outline-none focus:border-emerald-400/60"
+                className="min-h-10 rounded-xl border border-[#d3cec2] bg-white px-3 text-sm text-[#181816] outline-none focus:border-[#155e4b]"
               />
-              <motion.button
+              <button
                 type="submit"
                 disabled={closePending}
-                whileTap={{ scale: 0.96 }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-400 px-4 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300 disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#181816] px-4 text-xs font-semibold text-white transition hover:bg-[#302f2b] disabled:opacity-60"
               >
-                <Lock aria-hidden="true" className="size-4" />
+                <Lock aria-hidden="true" className="size-3.5" />
                 {closePending ? "Cerrando…" : "Cerrar mes"}
-              </motion.button>
+              </button>
             </form>
           </div>
 
-          {closeState.message ? <p role="alert" className="mt-3 text-xs text-amber-200">{closeState.message}</p> : null}
+          {closeState.message ? <p role="alert" className="mt-3 text-xs font-medium text-[#b4432c]">{closeState.message}</p> : null}
 
           {monthlyCloses.length > 0 ? (
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {monthlyCloses.map((close) => (
-                <article key={close.id} className="rounded-2xl border border-white/10 bg-black/25 p-4">
+                <article key={close.id} className="rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-mono text-sm font-semibold text-white">
+                    <p className="font-mono text-sm font-bold text-[#181816]">
                       {close.periodKey} · v{close.version}
                     </p>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                         close.status === "CLOSED"
-                          ? "bg-emerald-400/15 text-emerald-200"
-                          : "bg-zinc-500/20 text-zinc-400"
+                          ? "bg-[#eaf3ef] text-[#155e4b]"
+                          : "bg-[#eae6dc] text-[#5e5b52]"
                       }`}
                     >
                       {close.status === "CLOSED" ? "Vigente" : "Sustituido"}
                     </span>
                   </div>
-                  <p className="mt-2 text-xs text-zinc-400">
-                    {close.operationCount} operaciones congeladas · {close.closedAt}
+                  <p className="mt-1.5 text-xs text-[#5e5b52]">
+                    {close.operationCount} movimientos · {close.closedAt}
                   </p>
                   <div className="mt-3 space-y-1 text-xs">
-                    <p className="flex justify-between text-zinc-300">
+                    <p className="flex justify-between text-[#5e5b52]">
                       <span>Ingresos:</span>
-                      <span className="font-mono tabular-nums text-emerald-200">{close.incomeFormatted}</span>
+                      <span data-private-money="true" className="font-mono tabular-nums font-semibold text-[#155e4b]">{close.incomeFormatted}</span>
                     </p>
-                    <p className="flex justify-between text-zinc-300">
-                      <span>Consumo neto:</span>
-                      <span className="font-mono tabular-nums text-rose-200">{close.netConsumptionFormatted}</span>
+                    <p className="flex justify-between text-[#5e5b52]">
+                      <span>Gasto neto:</span>
+                      <span data-private-money="true" className="font-mono tabular-nums font-semibold text-[#b4432c]">{close.netConsumptionFormatted}</span>
                     </p>
-                    <p className="flex justify-between text-zinc-300">
+                    <p className="flex justify-between text-[#5e5b52]">
                       <span>Pagos tarjeta:</span>
-                      <span className="font-mono tabular-nums text-amber-200">{close.cardPaymentFormatted}</span>
+                      <span data-private-money="true" className="font-mono tabular-nums font-semibold text-[#2b4c7e]">{close.cardPaymentFormatted}</span>
                     </p>
                   </div>
                 </article>
               ))}
             </div>
           ) : (
-            <p className="mt-4 text-xs text-zinc-500">
-              Todavía no hay cierres mensuales registrados. Cuando termines de capturar un mes, ciérralo aquí para congelarlo.
+            <p className="mt-4 text-xs text-[#858074]">
+              Todavía no hay cierres registrados.
             </p>
           )}
         </section>
@@ -486,32 +465,29 @@ function GoalCard({ goal, contributeRequestId }: { goal: GoalDto; contributeRequ
   const [state, action, pending] = useActionState(contributeGoalAction, initialFormState);
 
   return (
-    <motion.article
-      layout
-      whileHover={{ y: -2 }}
-      className="rounded-2xl border border-white/10 bg-black/25 p-4"
-    >
+    <article className="rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-semibold text-white">{goal.name}</p>
-          <p className="mt-0.5 text-xs text-zinc-400">
-            {goal.contributedFormatted} de {goal.targetFormatted}
+          <p className="font-semibold text-[#181816]">{goal.name}</p>
+          <p className="mt-0.5 text-xs text-[#5e5b52]">
+            <span data-private-money="true" className="font-mono">{goal.contributedFormatted}</span> de{" "}
+            <span data-private-money="true" className="font-mono">{goal.targetFormatted}</span>
           </p>
         </div>
-        <span className="font-mono text-xs font-semibold text-emerald-300">{goal.progressPercent}%</span>
+        <span className="font-mono text-xs font-bold text-[#155e4b]">{goal.progressPercent}%</span>
       </div>
 
       <div className="mt-3">
-        <AnimatedProgressBar percent={goal.progressPercent} color="#34d399" className="h-2" />
+        <AnimatedProgressBar percent={goal.progressPercent} color="#155e4b" className="h-2" />
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-xs text-zinc-400">
-        <span>Faltan: <strong className="font-mono text-zinc-200">{goal.remainingFormatted}</strong></span>
+      <div className="mt-3 flex items-center justify-between text-xs text-[#5e5b52]">
+        <span>Faltan: <strong data-private-money="true" className="font-mono text-[#181816]">{goal.remainingFormatted}</strong></span>
         {goal.targetDate ? <span>Meta: {goal.targetDate}</span> : null}
       </div>
 
       {goal.status !== "COMPLETED" ? (
-        <form action={action} className="mt-3 flex items-center gap-2 border-t border-white/10 pt-3">
+        <form action={action} className="mt-3 flex items-center gap-2 border-t border-[#e5e1d8] pt-3">
           <input type="hidden" name="requestId" value={contributeRequestId} />
           <input type="hidden" name="goalId" value={goal.id} />
           <input
@@ -521,24 +497,24 @@ function GoalCard({ goal, contributeRequestId }: { goal: GoalDto; contributeRequ
             pattern="[0-9]+([.][0-9]+)?"
             placeholder="Abonar MXN"
             aria-label={`Abonar a ${goal.name}`}
-            className="min-h-9 flex-1 rounded-lg border border-white/10 bg-black/35 px-3 font-mono text-xs text-white outline-none focus:border-emerald-400/60"
+            className="min-h-9 flex-1 rounded-lg border border-[#d3cec2] bg-white px-3 font-mono text-xs text-[#181816] outline-none focus:border-[#155e4b]"
           />
-          <motion.button
+          <button
             type="submit"
             disabled={pending}
-            whileTap={{ scale: 0.94 }}
-            className="min-h-9 rounded-lg bg-emerald-400 px-3 text-xs font-semibold text-emerald-950 hover:bg-emerald-300 disabled:opacity-60"
+            className="min-h-9 rounded-lg bg-[#155e4b] px-3 text-xs font-semibold text-white hover:bg-[#0f493a] disabled:opacity-60"
           >
             {pending ? "…" : "Abonar"}
-          </motion.button>
+          </button>
         </form>
       ) : (
-        <p className="mt-3 text-xs font-semibold text-emerald-300">¡Meta completada!</p>
+        <p className="mt-3 text-xs font-semibold text-[#155e4b]">Meta completada</p>
       )}
 
-      {state.message ? <p role="alert" className="mt-2 text-xs text-amber-200">{state.message}</p> : null}
-    </motion.article>
+      {state.message ? <p role="alert" className="mt-2 text-xs text-[#b4432c]">{state.message}</p> : null}
+    </article>
   );
 }
 
-const inputClass = "mt-1.5 min-h-11 w-full rounded-xl border border-white/10 bg-black/30 px-3.5 text-sm text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-400/60";
+const inputClass =
+  "mt-1.5 min-h-10 w-full rounded-xl border border-[#d3cec2] bg-white px-3.5 text-sm text-[#181816] outline-none transition placeholder:text-[#858074] focus:border-[#155e4b]";

@@ -17,10 +17,16 @@ async function SettingsContent() {
   return (
     <AppShell
       title="Ajustes y seguridad"
-      subtitle={user.email}
+      subtitle="Preferencias personales, contraseña, sesiones y respaldo"
       headerRight={<SignOutButton />}
     >
       <SettingsExperience settings={settings} />
+      <div className="mt-6 lg:hidden">
+        <div className="rounded-2xl border border-[#e5e1d8] bg-white p-4">
+          <p className="mb-3 text-xs font-medium text-[#5e5b52]">Sesión en este dispositivo</p>
+          <SignOutButton />
+        </div>
+      </div>
     </AppShell>
   );
 }
@@ -35,8 +41,8 @@ export default function SettingsPage() {
 
 function SettingsLoading() {
   return (
-    <main className="grid min-h-screen place-items-center bg-[#080b0f] px-5 text-zinc-100">
-      <div role="status" aria-live="polite" className="flex items-center gap-3 text-sm text-zinc-300">
+    <main className="grid min-h-screen place-items-center bg-[#f7f6f2] px-5 text-[#181816]">
+      <div role="status" aria-live="polite" className="flex items-center gap-3 text-sm text-[#5e5b52]">
         <RadarEmblem size="sm" />
         Cargando ajustes…
       </div>

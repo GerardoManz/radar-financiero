@@ -69,6 +69,9 @@ jobs:
       - name: Verify operation repository and concurrency
         run: npm run db:verify:operations
 
+      - name: Verify end-to-end service integration
+        run: npm run test:integration
+
       - name: Verify authentication security
         run: npm run auth:verify
 

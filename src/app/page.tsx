@@ -18,10 +18,10 @@ export default function Home() {
   return (
     <Suspense
       fallback={
-        <main className="grid min-h-screen place-items-center bg-[#080b0f] text-zinc-100">
-          <div role="status" aria-live="polite" className="flex items-center gap-3 text-sm text-zinc-300">
+        <main className="grid min-h-screen place-items-center bg-[#f7f6f2] text-[#181816]">
+          <div role="status" aria-live="polite" className="flex items-center gap-3 text-sm text-[#5e5b52]">
             <RadarEmblem size="sm" />
-            Verificando la fundación de datos…
+            Cargando…
           </div>
         </main>
       }

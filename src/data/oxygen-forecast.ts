@@ -2,7 +2,7 @@ import "server-only";
 
 import { Temporal } from "@js-temporal/polyfill";
 
-import { product } from "@/config/product";
+import { getUserTimezone } from "@/data/user-settings";
 import { db } from "@/lib/db";
 import { formatMxn, minorToJson, sumMinor } from "@/lib/money";
 import {
@@ -20,7 +20,8 @@ export type OxygenWorkspaceDto = {
 };
 
 export async function getUserOxygenWorkspace(userId: string): Promise<OxygenWorkspaceDto> {
-  const today = Temporal.Now.plainDateISO(product.timezone);
+  const userTimezone = await getUserTimezone(userId);
+  const today = Temporal.Now.plainDateISO(userTimezone);
   const startMonth = today.toPlainYearMonth().toString();
 
   const [installments, subscriptions, recentIncomes, cards] = await Promise.all([
@@ -28,6 +29,7 @@ export async function getUserOxygenWorkspace(userId: string): Promise<OxygenWork
       where: {
         userId,
         status: { in: ["SCHEDULED", "PARTIALLY_PAID", "OVERDUE"] },
+        plan: { purchaseOperation: { status: "POSTED" } },
       },
       select: { dueDate: true, principalMinor: true, paidMinor: true },
     }),

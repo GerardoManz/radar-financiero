@@ -90,20 +90,21 @@ export function CsvImportPanel({
   );
 
   return (
-    <form action={formAction} className="rounded-[2rem] border border-emerald-400/20 bg-emerald-400/[0.04] p-5 sm:p-7">
+    <form
+      action={formAction}
+      className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-7"
+    >
       <input type="hidden" name="requestId" value={requestId} />
       <input type="hidden" name="rowsJson" value={serializedPayload} />
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
+          <span className="grid size-10 place-items-center rounded-xl bg-[#eaf3ef] text-[#155e4b]">
             <FileSpreadsheet aria-hidden="true" className="size-5" />
           </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
-              Cero credenciales bancarias
-            </p>
-            <h2 className="mt-1 text-xl font-semibold text-white">Importador CSV con vista previa</h2>
+            <h2 className="text-lg font-bold text-[#181816]">Importar archivo CSV del banco</h2>
+            <p className="text-xs text-[#5e5b52]">Sin contraseñas bancarias · detecta duplicados antes de guardar.</p>
           </div>
         </div>
         <button
@@ -112,25 +113,25 @@ export function CsvImportPanel({
             setCsvText(SAMPLE_CSV);
             setDeselected(new Set());
           }}
-          className="min-h-9 rounded-xl border border-white/15 bg-black/25 px-3 text-xs font-medium text-zinc-200 hover:bg-white/10"
+          className="min-h-9 rounded-xl border border-[#d3cec2] bg-[#f7f6f2] px-3 text-xs font-medium text-[#181816] hover:bg-[#eae6dc]"
         >
           Cargar ejemplo CSV
         </button>
       </div>
 
-      <p className="mt-3 text-xs leading-5 text-zinc-400">
-        Sube o pega un CSV de tu banco (`Fecha,Descripción,Cargo,Abono` o `Fecha,Concepto,Monto`). Detectamos duplicados automáticamente antes de guardar en lote atómico.
+      <p className="mt-3 text-xs leading-5 text-[#5e5b52]">
+        Sube o pega un CSV de tu estado de cuenta (`Fecha,Descripción,Cargo,Abono` o `Fecha,Concepto,Monto`).
       </p>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <label className="block text-xs font-medium text-zinc-300">
+        <label className="block text-xs font-semibold text-[#181816]">
           Cuenta destino
           <select
             name="accountId"
             required
             value={accountId}
             onChange={(event) => setAccountId(event.target.value)}
-            className="mt-1.5 min-h-11 w-full rounded-xl border border-white/10 bg-black/30 px-3.5 text-sm text-white outline-none focus:border-emerald-400/60"
+            className="mt-1.5 min-h-11 w-full rounded-xl border border-[#d3cec2] bg-white px-3.5 text-sm text-[#181816] outline-none focus:border-[#155e4b]"
           >
             <option value="" disabled>Selecciona una cuenta activa</option>
             {accounts.map((account) => (
@@ -141,17 +142,17 @@ export function CsvImportPanel({
           </select>
         </label>
 
-        <label className="block text-xs font-medium text-zinc-300">
+        <label className="block text-xs font-semibold text-[#181816]">
           Archivo CSV (opcional)
-          <span className="mt-1.5 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 bg-black/25 px-3 text-xs font-medium text-zinc-200 hover:border-emerald-400/50">
-            <Upload aria-hidden="true" className="size-4 text-emerald-300" />
+          <span className="mt-1.5 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#d3cec2] bg-[#f7f6f2] px-3 text-xs font-medium text-[#181816] hover:border-[#155e4b]">
+            <Upload aria-hidden="true" className="size-4 text-[#155e4b]" />
             Seleccionar .csv desde equipo o celular
             <input type="file" accept=".csv,text/csv" onChange={handleFileUpload} className="sr-only" />
           </span>
         </label>
       </div>
 
-      <label className="mt-4 block text-xs font-medium text-zinc-300">
+      <label className="mt-4 block text-xs font-semibold text-[#181816]">
         Contenido CSV (puedes pegar filas directamente)
         <textarea
           rows={4}
@@ -161,22 +162,22 @@ export function CsvImportPanel({
             setDeselected(new Set());
           }}
           placeholder={"Fecha,Descripción,Cargo,Abono\n2026-12-01,Spotify Premium,129.00,"}
-          className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/30 p-3 font-mono text-xs text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/60"
+          className="mt-1.5 w-full rounded-xl border border-[#d3cec2] bg-white p-3 font-mono text-xs text-[#181816] outline-none placeholder:text-[#858074] focus:border-[#155e4b]"
         />
       </label>
 
       {preview.rows.length > 0 ? (
         <div className="mt-4 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-300">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5e5b52]">
             <span>
-              Vista previa: <strong>{selectedRows.length}</strong> de {preview.rows.length} movimientos seleccionados
+              Vista previa: <strong className="text-[#181816]">{selectedRows.length}</strong> de {preview.rows.length} movimientos seleccionados
             </span>
             {preview.skippedLines > 0 ? (
-              <span className="text-zinc-500">{preview.skippedLines} líneas omitidas</span>
+              <span className="text-[#858074]">{preview.skippedLines} líneas omitidas</span>
             ) : null}
           </div>
 
-          <div className="max-h-64 space-y-1.5 overflow-y-auto rounded-2xl border border-white/10 bg-black/25 p-2.5">
+          <div className="max-h-64 space-y-1.5 overflow-y-auto rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-2.5">
             {preview.rows.map((row) => {
               const checked = isRowSelected(row.rowIndex, row.possibleDuplicate);
               const blockedIncomeOnCard = selectedAccount?.type === "CREDIT_CARD" && row.type === "INCOME";
@@ -188,21 +189,21 @@ export function CsvImportPanel({
                   onClick={() => toggleRow(row.rowIndex, row.possibleDuplicate)}
                   className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-xs transition ${
                     blockedIncomeOnCard
-                      ? "cursor-not-allowed border-white/5 bg-black/20 opacity-45"
+                      ? "cursor-not-allowed border-[#e5e1d8] bg-white/50 opacity-50"
                       : checked
-                        ? "border-emerald-400/30 bg-emerald-400/[0.08]"
-                        : "border-white/5 bg-black/15 opacity-60"
+                        ? "border-[#155e4b]/35 bg-white"
+                        : "border-[#e5e1d8] bg-[#f7f6f2] opacity-65"
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     {checked && !blockedIncomeOnCard ? (
-                      <CheckSquare aria-hidden="true" className="size-4 shrink-0 text-emerald-300" />
+                      <CheckSquare aria-hidden="true" className="size-4 shrink-0 text-[#155e4b]" />
                     ) : (
-                      <Square aria-hidden="true" className="size-4 shrink-0 text-zinc-500" />
+                      <Square aria-hidden="true" className="size-4 shrink-0 text-[#858074]" />
                     )}
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-white">{row.concept}</p>
-                      <p className="text-[11px] text-zinc-400">
+                      <p className="truncate font-semibold text-[#181816]">{row.concept}</p>
+                      <p className="text-[11px] text-[#5e5b52]">
                         {row.civilDate} · {row.type === "INCOME" ? "Ingreso" : "Compra"}
                         {row.possibleDuplicate ? " · Posible duplicado" : ""}
                         {blockedIncomeOnCard ? " · Ingreso no válido en tarjeta" : ""}
@@ -211,9 +212,9 @@ export function CsvImportPanel({
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {row.possibleDuplicate ? (
-                      <AlertTriangle aria-hidden="true" className="size-3.5 text-amber-300" />
+                      <AlertTriangle aria-hidden="true" className="size-3.5 text-[#9a6700]" />
                     ) : null}
-                    <span className="font-mono font-semibold tabular-nums text-white">
+                    <span data-private-money="true" className="font-mono font-semibold tabular-nums text-[#181816]">
                       {row.type === "INCOME" ? "+" : "−"}{row.amountFormatted}
                     </span>
                   </div>
@@ -224,13 +225,13 @@ export function CsvImportPanel({
         </div>
       ) : null}
 
-      {state.message ? <p role="alert" className="mt-4 text-xs text-amber-200">{state.message}</p> : null}
+      {state.message ? <p role="alert" className="mt-4 text-xs font-medium text-[#b4432c]">{state.message}</p> : null}
 
       <motion.button
         type="submit"
         disabled={isPending || !accountId || selectedRows.length === 0}
-        whileTap={{ scale: 0.97 }}
-        className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+        whileTap={{ scale: 0.98 }}
+        className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#155e4b] px-5 text-sm font-semibold text-white transition hover:bg-[#0f493a] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
       >
         <Upload aria-hidden="true" className="size-4" />
         {isPending ? "Importando lote…" : `Importar ${selectedRows.length} movimientos`}

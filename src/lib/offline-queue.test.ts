@@ -3,13 +3,18 @@ import { describe, expect, it } from "vitest";
 import {
   dequeueOfflineItem,
   enqueueOfflineItem,
+  offlineQueueStorageKey,
   parseOfflineQueue,
   serializeOfflineQueue,
   type OfflineQuickOperation,
 } from "./offline-queue";
 
+const ownerA = "owner-scope-aaaaaaaa";
+const ownerB = "owner-scope-bbbbbbbb";
+
 const sampleItem: OfflineQuickOperation = {
   requestId: "11111111-1111-4111-8111-111111111111",
+  ownerScope: ownerA,
   type: "PURCHASE",
   concept: "Gasolina Pemex",
   amount: "850.00",
@@ -39,12 +44,22 @@ describe("offline quick-capture queue", () => {
     expect(afterRemove[0]?.concept).toBe("Café OXXO");
   });
 
-  it("ignores corrupted JSON or invalid payloads", () => {
+  it("isolates storage keys and parsed payloads by ownerScope (SEC-01)", () => {
+    expect(offlineQueueStorageKey(ownerA)).not.toBe(offlineQueueStorageKey(ownerB));
+
+    const serialized = serializeOfflineQueue([sampleItem]);
+    expect(parseOfflineQueue(serialized, ownerA)).toEqual([sampleItem]);
+    expect(parseOfflineQueue(serialized, ownerB)).toEqual([]);
+  });
+
+  it("ignores corrupted JSON or invalid payloads without ownerScope", () => {
     expect(parseOfflineQueue(null)).toEqual([]);
     expect(parseOfflineQueue("{not valid")).toEqual([]);
     expect(parseOfflineQueue(JSON.stringify([{ concept: "Missing fields" }]))).toEqual([]);
-
-    const serialized = serializeOfflineQueue([sampleItem]);
-    expect(parseOfflineQueue(serialized)).toEqual([sampleItem]);
+    expect(
+      parseOfflineQueue(
+        JSON.stringify([{ ...sampleItem, ownerScope: "" }]),
+      ),
+    ).toEqual([]);
   });
 });

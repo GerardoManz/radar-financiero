@@ -1,12 +1,15 @@
 import "dotenv/config";
 
+import { getUserAnalytics } from "../src/data/analytics";
 import { createFinancialAccount } from "../src/data/financial-accounts";
 import {
   createBasicFinancialOperation,
   createCardPaymentOperation,
   createMsiPurchaseOperation,
   createRefundOperation,
+  listRecentOperations,
   listUserInstallmentPlans,
+  replaceFinancialOperation,
   reverseFinancialOperation,
   savePurchaseSplits,
 } from "../src/data/financial-operations";
@@ -18,9 +21,10 @@ import {
   updateUserSubscriptionPrice,
 } from "../src/data/subscriptions";
 import { ensureUserOnboarding } from "../src/data/user-onboarding";
-import { getUserSettingsDto, updateUserSettings } from "../src/data/user-settings";
+import { getUserSettingsDto, getUserTimezone, updateUserSettings } from "../src/data/user-settings";
 import { db } from "../src/lib/db";
 import { buildFinancialAccount } from "../src/lib/financial-account";
+import { decimalToMinor, minorFromJson } from "../src/lib/money";
 
 const e2eUserId = "e2e-verification-user";
 
@@ -158,13 +162,48 @@ async function run() {
       "La suma de splits debe conciliar exactamente con 100000 centavos",
     );
 
-    // 5. Partial refund + reject over-refund
-    await createRefundOperation(e2eUserId, "e2e-refund-1", {
+    // 4b. Idempotency hash includes splits (FIN-04)
+    const splitPurchaseReq = {
+      type: "PURCHASE" as const,
+      concept: "Compra con splits idempotencia",
+      amount: "400.00",
+      civilDate: "2026-11-12",
+      accountId: cardAccountId,
+      splits: [
+        { description: "Despensa", amount: "250.00" },
+        { description: "Limpieza", amount: "150.00" },
+      ],
+    };
+    const splitPurchaseId = await createBasicFinancialOperation(
+      e2eUserId,
+      "e2e-purchase-splits-hash",
+      splitPurchaseReq,
+    );
+    let splitHashConflict = false;
+    try {
+      await createBasicFinancialOperation(e2eUserId, "e2e-purchase-splits-hash", {
+        ...splitPurchaseReq,
+        splits: [
+          { description: "Despensa", amount: "200.00" },
+          { description: "Limpieza", amount: "200.00" },
+        ],
+      });
+    } catch {
+      splitHashConflict = true;
+    }
+    assert(splitHashConflict, "FIN-04: cambiar splits con mismo requestId debe rechazar por conflicto de idempotencia");
+
+    // 5. Partial refund + reject over-refund + FIN-02 (refund != replacement) + FIN-06 (reversing refund restores capacity)
+    const refund1Id = await createRefundOperation(e2eUserId, "e2e-refund-1", {
       originalOperationId: superOpId,
       concept: "Devolución artículo Walmart",
       amount: "250.00",
       civilDate: "2026-11-13",
     });
+
+    const opsAfterRefund = await listRecentOperations(e2eUserId);
+    const superRow = opsAfterRefund.find((row) => row.id === superOpId);
+    assert(superRow?.replacementId === null, "FIN-02: una devolución nunca debe marcarse como replacementId");
 
     let overRefundBlocked = false;
     try {
@@ -178,6 +217,39 @@ async function run() {
       overRefundBlocked = true;
     }
     assert(overRefundBlocked, "Devolución superior al remanente de la compra debe rechazarse");
+
+    // FIN-06: reversing a refund restores refundable capacity
+    await reverseFinancialOperation(e2eUserId, "e2e-reverse-refund-1", refund1Id);
+    await createRefundOperation(e2eUserId, "e2e-refund-after-reverse", {
+      originalOperationId: superOpId,
+      concept: "Nueva devolución Walmart tras reverso",
+      amount: "800.00",
+      civilDate: "2026-11-14",
+    });
+
+    // FIN-02: a purchase with a partial refund can still be legitimately replaced (not blocked as existing replacement)
+    await createRefundOperation(e2eUserId, "e2e-refund-split-purchase", {
+      originalOperationId: splitPurchaseId,
+      concept: "Devolución parcial antes de reemplazo",
+      amount: "100.00",
+      civilDate: "2026-11-14",
+    });
+    const replacedId = await replaceFinancialOperation(
+      e2eUserId,
+      "e2e-replace-after-refund",
+      splitPurchaseId,
+      {
+        kind: "basic",
+        request: {
+          type: "PURCHASE",
+          concept: "Compra corregida tras devolución",
+          amount: "400.00",
+          civilDate: "2026-11-12",
+          accountId: cardAccountId,
+        },
+      },
+    );
+    assert(typeof replacedId === "string" && replacedId.length > 0, "FIN-02: compra con devolución debe poder reemplazarse");
 
     // 6. MSI purchase (3 cuotas of $1000.00 -> $333.34, $333.33, $333.33) + FIFO payment ($500.00)
     await createBasicFinancialOperation(e2eUserId, "e2e-income-1", {
@@ -196,7 +268,7 @@ async function run() {
       creditAccountId: cardAccountId,
     });
 
-    await createCardPaymentOperation(e2eUserId, "e2e-card-pay-fifo", {
+    const fifoPaymentId = await createCardPaymentOperation(e2eUserId, "e2e-card-pay-fifo", {
       concept: "Abono TDC Nu E2E",
       amount: "500.00",
       civilDate: "2026-11-20",
@@ -204,6 +276,22 @@ async function run() {
       creditAccountId: cardAccountId,
       applyToInstallments: true,
     });
+
+    // FIN-04: changing applyToInstallments with same requestId must conflict
+    let paymentFlagConflict = false;
+    try {
+      await createCardPaymentOperation(e2eUserId, "e2e-card-pay-fifo", {
+        concept: "Abono TDC Nu E2E",
+        amount: "500.00",
+        civilDate: "2026-11-20",
+        sourceAccountId: checkingAccountId,
+        creditAccountId: cardAccountId,
+        applyToInstallments: false,
+      });
+    } catch {
+      paymentFlagConflict = true;
+    }
+    assert(paymentFlagConflict, "FIN-04: cambiar applyToInstallments con mismo requestId debe rechazar por conflicto");
 
     const plans = await listUserInstallmentPlans(e2eUserId);
     assert(plans.length === 1, "Debe existir 1 plan MSI activo");
@@ -221,6 +309,59 @@ async function run() {
       "Total aplicado a cuotas MSI debe ser exactamente 50000 centavos",
     );
 
+    // FIN-01: Reversing the applied card payment must neutralize PaymentApplication and restore installments to SCHEDULED
+    await reverseFinancialOperation(e2eUserId, "e2e-reverse-fifo-pay", fifoPaymentId);
+    const reversedPaymentRecord = await db.payment.findUnique({ where: { operationId: fifoPaymentId } });
+    assert(reversedPaymentRecord?.status === "VOIDED", "FIN-01: Payment debe pasar a VOIDED tras revertir");
+    const appsAfterPayReverse = await db.paymentApplication.findMany({ where: { userId: e2eUserId } });
+    assert(appsAfterPayReverse.length === 0, "FIN-01: PaymentApplication debe limpiarse al revertir pago");
+    const plansAfterPayReverse = await listUserInstallmentPlans(e2eUserId);
+    assert(
+      plansAfterPayReverse[0]?.installments.every((inst) => inst.status === "SCHEDULED"),
+      "FIN-01: todas las cuotas MSI deben restaurar status=SCHEDULED tras revertir el pago",
+    );
+
+    // FIN-01: Reversing an MSI purchase cancels its installments so future card payments cannot apply to them
+    const msiToCancelId = await createMsiPurchaseOperation(e2eUserId, "e2e-msi-to-cancel", {
+      concept: "Silla MSI cancelable",
+      amount: "600.00",
+      civilDate: "2026-11-04",
+      installmentCount: 3,
+      creditAccountId: cardAccountId,
+    });
+    await reverseFinancialOperation(e2eUserId, "e2e-reverse-msi-2", msiToCancelId);
+    const canceledInstallments = await db.installment.findMany({
+      where: { userId: e2eUserId, plan: { purchaseOperationId: msiToCancelId } },
+    });
+    assert(
+      canceledInstallments.length === 3 && canceledInstallments.every((inst) => inst.status === "CANCELED"),
+      "FIN-01: revertir compra MSI debe cancelar todas sus cuotas",
+    );
+
+    // Re-apply a fresh $500 payment and verify it applies ONLY to active MSI #1, ignoring canceled MSI #2
+    await createCardPaymentOperation(e2eUserId, "e2e-card-pay-fifo-2", {
+      concept: "Abono TDC Nu E2E #2",
+      amount: "500.00",
+      civilDate: "2026-11-21",
+      sourceAccountId: checkingAccountId,
+      creditAccountId: cardAccountId,
+      applyToInstallments: true,
+    });
+    const plansFinal = await listUserInstallmentPlans(e2eUserId);
+    assert(plansFinal.length === 1, "Solo debe haber 1 plan MSI activo");
+    assert(plansFinal[0]?.installments[0]?.status === "PAID", "Pago nuevo debe aplicarse al plan MSI vigente");
+
+    // FIN-08: Analytics category breakdown must reconcile with net recognized consumption (after refunds)
+    const analytics = await getUserAnalytics(e2eUserId);
+    const categorySumMinor = analytics.categoryBreakdown.reduce(
+      (sum, item) => sum + decimalToMinor(item.decimalAmount),
+      0n,
+    );
+    assert(
+      categorySumMinor === minorFromJson(analytics.perspectives.recognizedConsumptionMinor),
+      `FIN-08: suma de categorías (${categorySumMinor}) debe conciliar con consumo neto (${analytics.perspectives.recognizedConsumptionMinor})`,
+    );
+
     // 7. Monthly close locks operations against reversal
     await createUserMonthlyClose(e2eUserId, "e2e-close-2026-11", "2026-11");
     let lockedReversalBlocked = false;
@@ -231,18 +372,20 @@ async function run() {
     }
     assert(lockedReversalBlocked, "Operación incluida en cierre mensual debe bloquear reversos");
 
-    // 8. User settings update + readback
+    // 8. User settings update + ARC-01 timezone readback
     await updateUserSettings(e2eUserId, "e2e-settings-1", {
       name: "Gerardo E2E",
       timezone: "America/Monterrey",
       antExpenseThreshold: "220.50",
     });
     const settingsDto = await getUserSettingsDto(e2eUserId);
+    const resolvedTz = await getUserTimezone(e2eUserId);
     assert(settingsDto.name === "Gerardo E2E", "Nombre de usuario debe actualizarse");
     assert(settingsDto.timezone === "America/Monterrey", "Zona horaria debe actualizarse");
+    assert(resolvedTz === "America/Monterrey", "ARC-01: getUserTimezone debe devolver la zona configurada");
     assert(settingsDto.antExpenseThresholdMinor === "22050", "Umbral hormiga debe ser 22050 centavos");
 
-    console.log("E2E verification passed: onboarding, card, subscriptions, auto-classification, splits, refund, MSI FIFO payment, monthly close lock, and settings.");
+    console.log("E2E verification passed: onboarding, card, subscriptions, auto-classification, splits, FIN-01/02/04/06/08, ARC-01, monthly close lock, and settings.");
   } finally {
     await cleanup();
     await db.$disconnect();
