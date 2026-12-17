@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   Camera,
@@ -15,9 +16,10 @@ import { motion } from "motion/react";
 import Link from "next/link";
 
 import { BankLogo } from "@/components/bank-logos";
-import { AnimatedMoneyFlip, FadeInUp, StaggerGrid, StaggerItem } from "@/components/motion-primitives";
-import type { UserAnalyticsDto } from "@/data/analytics";
+import { AnimatedMoneyFlip, AnimatedProgressBar, FadeInUp, StaggerGrid, StaggerItem } from "@/components/motion-primitives";
+import type { CategoryBreakdownPoint, UserAnalyticsDto } from "@/data/analytics";
 import type { FinancialAccountDto } from "@/data/financial-accounts";
+import type { BudgetDto } from "@/data/planning";
 import type { PrivateOverview } from "@/data/private-overview";
 import { MEXICAN_BANKS, resolveAccountInstitutionLabel } from "@/lib/mexican-banks";
 
@@ -25,7 +27,9 @@ type DashboardExperienceProps = {
   overview: PrivateOverview;
   radarItemCount: number;
   perspectives: UserAnalyticsDto["perspectives"];
+  categoryBreakdown: CategoryBreakdownPoint[];
   accounts: FinancialAccountDto[];
+  budgets?: BudgetDto[];
 };
 
 const ACCOUNT_TYPE_LABELS: Record<FinancialAccountDto["type"], string> = {
@@ -40,11 +44,14 @@ export function DashboardExperience({
   overview,
   radarItemCount,
   perspectives,
+  categoryBreakdown,
   accounts,
+  budgets = [],
 }: DashboardExperienceProps) {
   const isNewUser = overview.accounts === 0;
   const liquidAccounts = accounts.filter((acc) => acc.type !== "CREDIT_CARD").slice(0, 4);
   const creditCards = accounts.filter((acc) => acc.type === "CREDIT_CARD").slice(0, 4);
+  const alertBudgets = budgets.filter((budget) => budget.alertLevel !== "safe");
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -119,7 +126,7 @@ export function DashboardExperience({
 
           <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.985 }}>
             <Link
-              href="/app/operations"
+              href="/app/operations?view=history"
               className="block h-full rounded-2xl border border-[#e5e1d8] bg-white p-4 shadow-[0_1px_2px_rgba(24,24,22,0.04)] transition hover:border-[#b4432c]/40 sm:p-5"
             >
               <div className="flex items-center justify-between gap-2">
@@ -139,6 +146,86 @@ export function DashboardExperience({
           </motion.div>
         </section>
       </FadeInUp>
+
+      {/* Live Budget Alert Banner when any monthly budget reaches >=80% or >=100% */}
+      {alertBudgets.length > 0 ? (
+        <FadeInUp delay={0.04}>
+          <section
+            aria-label="Alertas de presupuestos del mes"
+            className="rounded-2xl border border-[#ebd9a7] bg-[#fef8e7] p-4 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="grid size-8 place-items-center rounded-xl bg-[#9a6700] text-white">
+                  <AlertTriangle aria-hidden="true" className="size-4" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-bold text-[#181816]">
+                    {alertBudgets.some((b) => b.alertLevel === "exceeded")
+                      ? "Atención: tienes presupuestos en el límite o excedidos"
+                      : "Aviso: te estás acercando al límite de tu presupuesto"}
+                  </h2>
+                  <p className="text-xs text-[#5e5b52]">
+                    Seguimiento automático de tu consumo neto del mes
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/app/analytics?view=goals"
+                className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#181816] shadow-2xs transition hover:bg-[#f7f6f2]"
+              >
+                Revisar presupuestos
+                <ArrowRight aria-hidden="true" className="size-3.5" />
+              </Link>
+            </div>
+            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              {alertBudgets.slice(0, 4).map((budget) => {
+                const isExceeded = budget.alertLevel === "exceeded";
+                return (
+                  <div
+                    key={budget.id}
+                    className="rounded-xl border border-black/10 bg-white p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-xs font-bold text-[#181816]">{budget.name}</p>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                          isExceeded
+                            ? "bg-[#fdf1ee] text-[#b4432c]"
+                            : "bg-[#fef8e7] text-[#9a6700]"
+                        }`}
+                      >
+                        {budget.usagePercent}%
+                      </span>
+                    </div>
+                    <div className="mt-2">
+                      <AnimatedProgressBar
+                        percent={budget.barPercent}
+                        color={isExceeded ? "#b4432c" : "#9a6700"}
+                        className="h-1.5"
+                      />
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-[#5e5b52]">
+                      <span data-private-money="true" className="font-mono font-semibold text-[#181816]">
+                        {budget.spentFormatted}
+                      </span>{" "}
+                      de{" "}
+                      <span data-private-money="true" className="font-mono">
+                        {budget.limitFormatted}
+                      </span>
+                      {budget.exceededByFormatted ? (
+                        <span className="font-semibold text-[#b4432c]">
+                          {" "}· +{budget.exceededByFormatted}
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </FadeInUp>
+      ) : null}
 
       {/* Minimalist 2 Primary Actions + Clean Secondary Strip */}
       <FadeInUp delay={0.05}>
@@ -184,6 +271,68 @@ export function DashboardExperience({
               <span>Pagar TDC</span>
             </Link>
           </div>
+        </section>
+      </FadeInUp>
+
+      {/* High-visibility Dynamic Spending Breakdown right on Resumen so charts aren't hidden */}
+      <FadeInUp delay={0.07}>
+        <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e1d8] pb-3.5">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-8 place-items-center rounded-xl bg-[#eaf3ef] text-[#155e4b]">
+                <BarChart3 aria-hidden="true" className="size-4" />
+              </span>
+              <div>
+                <h2 className="text-base font-bold text-[#181816]">Panorama visual de tus gastos</h2>
+                <p className="text-xs text-[#5e5b52]">
+                  {categoryBreakdown.length > 0
+                    ? "Principales rubros donde se ha ido tu dinero"
+                    : "Aquí verás tus gráficas dinámicas conforme registres gastos"}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/app/analytics"
+              className="inline-flex items-center gap-1 rounded-xl bg-[#eaf3ef] px-3 py-1.5 text-xs font-bold text-[#155e4b] transition hover:bg-[#dcece4]"
+            >
+              Ver gráficas interactivas
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Link>
+          </div>
+
+          {categoryBreakdown.length === 0 ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f7f6f2] p-4 text-xs text-[#5e5b52]">
+              <span>Aún no tienes compras registradas. Puedes explorar las gráficas interactivas de ejemplo en Análisis.</span>
+              <Link href="/app/analytics" className="font-bold text-[#155e4b] underline underline-offset-4">
+                Probar gráficas →
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {categoryBreakdown.slice(0, 4).map((cat, idx) => {
+                const colors = ["#155e4b", "#2b5592", "#c24129", "#b07600"];
+                const barColor = colors[idx % colors.length];
+                return (
+                  <Link
+                    key={cat.name}
+                    href="/app/analytics"
+                    className="block rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-3.5 transition hover:border-[#155e4b]/40 hover:bg-white"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate font-bold text-[#181816]">{cat.name}</span>
+                      <span className="shrink-0 font-mono font-bold text-[#181816]">
+                        <span data-private-money="true">{cat.formatted}</span>{" "}
+                        <span className="text-[#5e5b52]">({cat.sharePercent}%)</span>
+                      </span>
+                    </div>
+                    <div className="mt-2">
+                      <AnimatedProgressBar percent={cat.sharePercent} color={barColor} className="h-2" />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </section>
       </FadeInUp>
 

@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  AlertTriangle,
   CalendarCheck2,
+  CheckCircle2,
   CreditCard,
   Download,
   FileJson,
@@ -17,6 +19,7 @@ import {
 import { useActionState, useState } from "react";
 
 import {
+  AnimatedMoneyFlip,
   AnimatedProgressBar,
   FadeInUp,
   StaggerGrid,
@@ -27,6 +30,7 @@ import type { MonthlyCloseDto } from "@/data/monthly-closes";
 import type { OxygenWorkspaceDto } from "@/data/oxygen-forecast";
 import type { BudgetDto, GoalDto } from "@/data/planning";
 import { initialFormState } from "@/lib/form-state";
+import { BUDGET_SCOPE_OPTIONS } from "@/lib/planning";
 
 import {
   contributeGoalAction,
@@ -36,7 +40,10 @@ import {
 } from "./actions";
 import { CategoryDonutChart, MonthlyPerspectiveChart, OxygenCurveChart } from "./analytics-charts";
 
+export type AnalyticsSectionMode = "charts" | "forecast" | "goals";
+
 export function AnalyticsExperience({
+  section,
   analytics,
   oxygen,
   monthlyCloses,
@@ -49,6 +56,7 @@ export function AnalyticsExperience({
   closeRequestId,
   contributeRequestIds,
 }: {
+  section: AnalyticsSectionMode;
   analytics: UserAnalyticsDto;
   oxygen: OxygenWorkspaceDto;
   monthlyCloses: MonthlyCloseDto[];
@@ -67,124 +75,148 @@ export function AnalyticsExperience({
   const [showGoalForm, setShowGoalForm] = useState(goals.length === 0);
   const [showBudgetForm, setShowBudgetForm] = useState(budgets.length === 0);
 
-  const perspectiveCards = [
-    {
-      title: "Gasto neto",
-      value: analytics.perspectives.recognizedConsumptionFormatted,
-      note: "Compras menos devoluciones (sin duplicar pagos de tarjeta)",
-      icon: ShoppingBag,
-      valueClass: "text-[#b4432c]",
-      badgeClass: "bg-[#fdf1ee] text-[#b4432c]",
-    },
-    {
-      title: "Flujo en efectivo y banco",
-      value: analytics.perspectives.netCashFlowFormatted,
-      note: "Movimientos en efectivo, débito, ahorro e inversión",
-      icon: Wallet,
-      valueClass: "text-[#155e4b]",
-      badgeClass: "bg-[#eaf3ef] text-[#155e4b]",
-    },
-    {
-      title: "Deuda en tarjetas",
-      value: analytics.perspectives.creditDebtFormatted,
-      note: "Saldo por pagar en cuentas de crédito",
-      icon: CreditCard,
-      valueClass: "text-[#2b4c7e]",
-      badgeClass: "bg-[#eef3fa] text-[#2b4c7e]",
-    },
-    {
-      title: "Ingresos registrados",
-      value: analytics.perspectives.totalIncomeFormatted,
-      note: "Entradas publicadas en tu historial",
-      icon: TrendingUp,
-      valueClass: "text-[#181816]",
-      badgeClass: "bg-[#f0eee8] text-[#181816]",
-    },
-  ];
+  if (section === "charts") {
+    const perspectiveCards = [
+      {
+        title: "Flujo en efectivo y banco",
+        value: analytics.perspectives.netCashFlowFormatted,
+        note: "Efectivo, débito, ahorro e inversión",
+        icon: Wallet,
+        valueClass: "text-[#155e4b]",
+        badgeClass: "bg-[#eaf3ef] text-[#155e4b]",
+      },
+      {
+        title: "Gasto neto",
+        value: analytics.perspectives.recognizedConsumptionFormatted,
+        note: "Compras reales menos devoluciones",
+        icon: ShoppingBag,
+        valueClass: "text-[#b4432c]",
+        badgeClass: "bg-[#fdf1ee] text-[#b4432c]",
+      },
+      {
+        title: "Deuda en tarjetas",
+        value: analytics.perspectives.creditDebtFormatted,
+        note: "Saldo por pagar en crédito",
+        icon: CreditCard,
+        valueClass: "text-[#2b4c7e]",
+        badgeClass: "bg-[#eef3fa] text-[#2b4c7e]",
+      },
+      {
+        title: "Ingresos acumulados",
+        value: analytics.perspectives.totalIncomeFormatted,
+        note: "Entradas registradas en tu historial",
+        icon: TrendingUp,
+        valueClass: "text-[#181816]",
+        badgeClass: "bg-[#f0eee8] text-[#181816]",
+      },
+    ];
 
-  return (
-    <div className="space-y-6">
-      <StaggerGrid className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        {perspectiveCards.map(({ title, value, note, icon: Icon, valueClass, badgeClass }) => (
-          <StaggerItem key={title}>
-            <article className="h-full rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
-              <span className={`inline-grid size-8 place-items-center rounded-lg ${badgeClass}`}>
-                <Icon aria-hidden="true" className="size-4" />
-              </span>
-              <p className="mt-3 text-xs font-medium text-[#5e5b52]">{title}</p>
-              <p data-private-money="true" className={`mt-1 font-mono text-xl font-bold tabular-nums ${valueClass}`}>
-                {value}
+    return (
+      <div className="space-y-6">
+        <StaggerGrid className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {perspectiveCards.map(({ title, value, note, icon: Icon, valueClass, badgeClass }) => (
+            <StaggerItem key={title}>
+              <article className="h-full rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
+                <span className={`inline-grid size-8 place-items-center rounded-lg ${badgeClass}`}>
+                  <Icon aria-hidden="true" className="size-4" />
+                </span>
+                <p className="mt-3 text-xs font-medium text-[#5e5b52]">{title}</p>
+                <p data-private-money="true" className={`mt-1 font-mono text-xl font-bold tabular-nums ${valueClass}`}>
+                  <AnimatedMoneyFlip value={value} />
+                </p>
+                <p className="mt-1.5 text-[11px] leading-4 text-[#858074]">{note}</p>
+              </article>
+            </StaggerItem>
+          ))}
+        </StaggerGrid>
+
+        {/* Full-width Spacious Dynamic Monthly Chart */}
+        <FadeInUp delay={0.04}>
+          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
+            <div>
+              <h2 className="text-lg font-bold text-[#181816]">Comparativo mensual: Ingresos vs. Gastos</h2>
+              <p className="mt-0.5 text-xs text-[#5e5b52]">
+                Cambia entre barras o curva de tendencia y toca cualquier mes para ver su desglose exacto.
               </p>
-              <p className="mt-1.5 text-[11px] leading-4 text-[#858074]">{note}</p>
-            </article>
-          </StaggerItem>
-        ))}
-      </StaggerGrid>
-
-      <FadeInUp delay={0.05}>
-        <div className="grid gap-4 lg:grid-cols-[1.35fr_0.95fr]">
-          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
-            <h2 className="text-base font-bold text-[#181816]">Ingresos vs. Gasto vs. Pagos por mes</h2>
-            <p className="mt-0.5 text-xs text-[#5e5b52]">Comparativo de los últimos meses registrados</p>
-            <div className="mt-4">
+            </div>
+            <div className="mt-5">
               <MonthlyPerspectiveChart series={analytics.monthlySeries} />
             </div>
           </section>
+        </FadeInUp>
 
-          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
-            <h2 className="text-base font-bold text-[#181816]">Distribución por categoría</h2>
-            <p className="mt-0.5 text-xs text-[#5e5b52]">Descontando devoluciones de su rubro original</p>
-            <div className="mt-4">
+        {/* Full-width Spacious Interactive Donut + Category Ranking */}
+        <FadeInUp delay={0.08}>
+          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
+            <div>
+              <h2 className="text-lg font-bold text-[#181816]">¿En qué categorías se va tu dinero?</h2>
+              <p className="mt-0.5 text-xs text-[#5e5b52]">
+                Toca cualquier rubro de la lista o del anillo para inspeccionar su monto y porcentaje.
+              </p>
+            </div>
+            <div className="mt-5">
               <CategoryDonutChart breakdown={analytics.categoryBreakdown} />
             </div>
           </section>
-        </div>
-      </FadeInUp>
+        </FadeInUp>
+      </div>
+    );
+  }
 
-      <FadeInUp delay={0.08}>
-        <div className="grid gap-4 lg:grid-cols-[1.25fr_0.95fr]">
-          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
+  if (section === "forecast") {
+    return (
+      <div className="space-y-6">
+        <FadeInUp>
+          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#155e4b]">
-                <Wind aria-hidden="true" className="size-4" />
-                <h2 className="text-base font-bold text-[#181816]">Compromisos vs. Ingreso libre (6 meses)</h2>
+              <div className="flex items-center gap-2.5 text-[#155e4b]">
+                <span className="grid size-9 place-items-center rounded-xl bg-[#eaf3ef]">
+                  <Wind aria-hidden="true" className="size-4" />
+                </span>
+                <div>
+                  <h2 className="text-lg font-bold text-[#181816]">Tu dinero libre en los próximos 6 meses</h2>
+                  <p className="text-xs text-[#5e5b52]">
+                    Calcula cuánto te queda libre después de cuotas MSI y pagos fijos (semanales, quincenales, mensuales o bimestrales).
+                  </p>
+                </div>
               </div>
-              <span data-private-money="true" className="font-mono text-xs text-[#5e5b52]">
-                Ingreso base: {oxygen.estimatedMonthlyIncomeFormatted}/mes
+              <span data-private-money="true" className="rounded-xl bg-[#f7f6f2] px-3 py-1.5 font-mono text-xs font-semibold text-[#181816]">
+                Ingreso mensual estimado: {oxygen.estimatedMonthlyIncomeFormatted}
               </span>
             </div>
-            <div className="mt-4">
+            <div className="mt-5">
               <OxygenCurveChart curve={oxygen.curve} />
             </div>
-            {oxygen.curve[0] ? (
-              <p className="mt-3 text-xs text-[#5e5b52]">
-                Mes actual ({oxygen.curve[0].month}): comprometido{" "}
-                <strong data-private-money="true" className="font-mono text-[#181816]">{oxygen.curve[0].committedFormatted}</strong>{" "}
-                ({oxygen.curve[0].committedPercent}%) · Ingreso libre{" "}
-                <strong data-private-money="true" className="font-mono text-[#155e4b]">{oxygen.curve[0].freeIncomeFormatted}</strong>.
-              </p>
-            ) : null}
           </section>
+        </FadeInUp>
 
-          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
-            <div className="flex items-center gap-2 text-[#9a6700]">
-              <CalendarCheck2 aria-hidden="true" className="size-4" />
-              <h2 className="text-base font-bold text-[#181816]">¿Conviene comprar hoy con tarjeta?</h2>
+        <FadeInUp delay={0.05}>
+          <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-9 place-items-center rounded-xl bg-[#fef8e7] text-[#9a6700]">
+                <CalendarCheck2 aria-hidden="true" className="size-4" />
+              </span>
+              <div>
+                <h2 className="text-lg font-bold text-[#181816]">Semáforo de tarjetas: ¿conviene comprar hoy?</h2>
+                <p className="text-xs text-[#5e5b52]">
+                  Según el día de corte de cada tarjeta, te avisa si hoy tienes más días para pagar o si conviene esperar unos días.
+                </p>
+              </div>
             </div>
 
             {oxygen.cardAdvices.length === 0 ? (
-              <p className="mt-4 text-xs leading-6 text-[#5e5b52]">
-                Registra una tarjeta de crédito en Cuentas con su día de corte y límite de pago para ver qué día conviene comprar.
-              </p>
+              <div className="mt-5 rounded-xl border border-dashed border-[#d3cec2] bg-[#f7f6f2] p-6 text-center text-xs text-[#5e5b52]">
+                Agrega una tarjeta de crédito en <strong>Cartera → Tarjetas y MSI</strong> con su día de corte y día de pago para activar este semáforo.
+              </div>
             ) : (
-              <div className="mt-4 space-y-3">
+              <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
                 {oxygen.cardAdvices.map((card) => (
                   <article
                     key={card.accountId}
-                    className={`rounded-xl border p-4 ${
+                    className={`rounded-2xl border p-4 ${
                       card.waitRecommended
-                        ? "border-[#9a6700]/25 bg-[#fef8e7]"
-                        : "border-[#d6e7df] bg-[#eaf3ef]/60"
+                        ? "border-[#ebd9a7] bg-[#fef8e7]"
+                        : "border-[#c7dfd4] bg-[#eaf3ef]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -192,7 +224,7 @@ export function AnalyticsExperience({
                         {card.accountName}{card.lastFour ? ` · •••• ${card.lastFour}` : ""}
                       </p>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                           card.waitRecommended
                             ? "bg-[#9a6700] text-white"
                             : "bg-[#155e4b] text-white"
@@ -201,8 +233,8 @@ export function AnalyticsExperience({
                         {card.waitRecommended ? "Conviene esperar" : "Buen momento"}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs leading-5 text-[#181816]">{card.recommendation}</p>
-                    <div className="mt-2.5 flex flex-wrap gap-3 text-[11px] text-[#5e5b52]">
+                    <p className="mt-2 text-xs leading-5 text-[#181816]">{card.recommendation}</p>
+                    <div className="mt-3 flex flex-wrap gap-3 border-t border-black/8 pt-2.5 text-[11px] font-medium text-[#5e5b52]">
                       <span>Corte: día {card.statementDay} ({card.nextCutoffDate})</span>
                       <span>Pago si compras hoy: {card.paymentDateIfBoughtToday}</span>
                     </div>
@@ -211,11 +243,15 @@ export function AnalyticsExperience({
               </div>
             )}
           </section>
-        </div>
-      </FadeInUp>
+        </FadeInUp>
+      </div>
+    );
+  }
 
+  return (
+    <div className="space-y-6">
       {/* Goals */}
-      <FadeInUp delay={0.1}>
+      <FadeInUp>
         <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -285,13 +321,15 @@ export function AnalyticsExperience({
       </FadeInUp>
 
       {/* Budgets + Export */}
-      <FadeInUp delay={0.12}>
+      <FadeInUp delay={0.05}>
         <div className="grid gap-4 lg:grid-cols-2">
           <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[#181816]">Presupuestos mensuales</h2>
-                <p className="text-xs text-[#5e5b52]">Define topes claros por rubro</p>
+                <p className="text-xs text-[#5e5b52]">
+                  Cruce en vivo contra tu gasto neto del mes (aviso al 80% y alerta al 100%)
+                </p>
               </div>
               <button
                 type="button"
@@ -304,16 +342,91 @@ export function AnalyticsExperience({
             </div>
 
             {budgets.length > 0 ? (
-              <div className="mt-4 space-y-2.5">
-                {budgets.map((budget) => (
-                  <div key={budget.id} className="flex items-center justify-between rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] px-4 py-3">
-                    <div>
-                      <p className="text-sm font-semibold text-[#181816]">{budget.name}</p>
-                      <p className="text-xs text-[#5e5b52]">Desde {budget.startsOn} · Mensual</p>
-                    </div>
-                    <p data-private-money="true" className="font-mono text-sm font-bold text-[#9a6700]">{budget.limitFormatted}</p>
-                  </div>
-                ))}
+              <div className="mt-4 space-y-3">
+                {budgets.map((budget) => {
+                  const barColor =
+                    budget.alertLevel === "exceeded"
+                      ? "#b4432c"
+                      : budget.alertLevel === "warning"
+                        ? "#9a6700"
+                        : "#155e4b";
+
+                  const cardTone =
+                    budget.alertLevel === "exceeded"
+                      ? "border-[#f0cfc7] bg-[#fdf1ee]"
+                      : budget.alertLevel === "warning"
+                        ? "border-[#ebd9a7] bg-[#fef8e7]"
+                        : "border-[#e5e1d8] bg-[#f7f6f2]";
+
+                  const badgeTone =
+                    budget.alertLevel === "exceeded"
+                      ? "bg-[#b4432c] text-white"
+                      : budget.alertLevel === "warning"
+                        ? "bg-[#9a6700] text-white"
+                        : "bg-[#eaf3ef] text-[#155e4b]";
+
+                  const statusLabel =
+                    budget.alertLevel === "exceeded"
+                      ? budget.exceededByFormatted
+                        ? `Excedido · ${budget.usagePercent}%`
+                        : "Tope alcanzado · 100%"
+                      : budget.alertLevel === "warning"
+                        ? `Cerca del tope · ${budget.usagePercent}%`
+                        : `En orden · ${budget.usagePercent}%`;
+
+                  return (
+                    <article key={budget.id} className={`rounded-xl border p-4 ${cardTone}`}>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-bold text-[#181816]">{budget.name}</p>
+                          <p className="mt-0.5 text-[11px] font-medium text-[#5e5b52]">
+                            {budget.scopeLabel} · Mes {budget.periodKey}
+                          </p>
+                        </div>
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badgeTone}`}>
+                          {budget.alertLevel === "safe" ? (
+                            <CheckCircle2 aria-hidden="true" className="size-3" />
+                          ) : (
+                            <AlertTriangle aria-hidden="true" className="size-3" />
+                          )}
+                          {statusLabel}
+                        </span>
+                      </div>
+
+                      <div className="mt-3">
+                        <AnimatedProgressBar percent={budget.barPercent} color={barColor} className="h-2" />
+                      </div>
+
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5e5b52]">
+                        <span>
+                          Gastado:{" "}
+                          <strong data-private-money="true" className="font-mono text-[#181816]">
+                            {budget.spentFormatted}
+                          </strong>{" "}
+                          de{" "}
+                          <span data-private-money="true" className="font-mono font-semibold text-[#181816]">
+                            {budget.limitFormatted}
+                          </span>
+                        </span>
+                        {budget.exceededByFormatted ? (
+                          <span className="font-semibold text-[#b4432c]">
+                            Excedido por{" "}
+                            <strong data-private-money="true" className="font-mono">
+                              {budget.exceededByFormatted}
+                            </strong>
+                          </span>
+                        ) : (
+                          <span>
+                            Disponible:{" "}
+                            <strong data-private-money="true" className="font-mono text-[#155e4b]">
+                              {budget.remainingFormatted}
+                            </strong>
+                          </span>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             ) : null}
 
@@ -321,13 +434,23 @@ export function AnalyticsExperience({
               <form action={budgetAction} className="mt-4 space-y-3 rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-4">
                 <input type="hidden" name="requestId" value={budgetRequestId} />
                 <label className="block text-xs font-semibold text-[#181816]">
-                  Rubro o nombre
-                  <input name="name" required minLength={2} maxLength={80} placeholder="Streaming e IA" className={inputClass} />
+                  Nombre de tu presupuesto
+                  <input name="name" required minLength={2} maxLength={80} placeholder="Ej. Despensa y comidas o Tope mensual" className={inputClass} />
+                </label>
+                <label className="block text-xs font-semibold text-[#181816]">
+                  ¿Qué gasto vigila este tope?
+                  <select name="categorySlug" defaultValue="" className={inputClass}>
+                    {BUDGET_SCOPE_OPTIONS.map((option) => (
+                      <option key={option.slug || "all"} value={option.slug}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="block text-xs font-semibold text-[#181816]">
                     Tope mensual (MXN)
-                    <input name="limitAmount" inputMode="decimal" required pattern="[0-9]+([.][0-9]+)?" placeholder="1500.00" className={inputClass} />
+                    <input name="limitAmount" inputMode="decimal" required pattern="[0-9]+([.][0-9]+)?" placeholder="3500.00" className={inputClass} />
                   </label>
                   <label className="block text-xs font-semibold text-[#181816]">
                     Inicio
@@ -338,7 +461,7 @@ export function AnalyticsExperience({
                 <button
                   type="submit"
                   disabled={budgetPending}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#181816] px-4 text-xs font-semibold text-white hover:bg-[#302f2b] disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white hover:bg-[#0f493a] disabled:opacity-60"
                 >
                   {budgetPending ? "Guardando…" : "Guardar presupuesto"}
                 </button>
@@ -350,23 +473,23 @@ export function AnalyticsExperience({
             <div>
               <h2 className="text-base font-bold text-[#181816]">Respaldo y exportación</h2>
               <p className="mt-2 text-xs leading-6 text-[#5e5b52]">
-                Descarga tus cuentas, movimientos, suscripciones, planes MSI, metas y presupuestos. En JSON todos los importes salen exactos en centavos; en CSV quedan listos para Excel o Google Sheets.
+                Descarga todas tus cuentas, movimientos, suscripciones, planes MSI, metas y presupuestos listos para Excel / Google Sheets (CSV) o respaldo completo (JSON).
               </p>
             </div>
             <div className="mt-5 flex flex-wrap gap-2.5">
               <a
-                href="/api/export?format=json"
+                href="/api/export?format=csv"
                 className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a]"
               >
-                <FileJson aria-hidden="true" className="size-4" />
-                Descargar JSON
+                <Download aria-hidden="true" className="size-4" />
+                Descargar para Excel (CSV)
               </a>
               <a
-                href="/api/export?format=csv"
+                href="/api/export?format=json"
                 className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#d3cec2] bg-[#f7f6f2] px-4 text-xs font-semibold text-[#181816] transition hover:bg-[#eae6dc]"
               >
-                <Download aria-hidden="true" className="size-4" />
-                Descargar CSV
+                <FileJson aria-hidden="true" className="size-4" />
+                Respaldo JSON
               </a>
             </div>
           </section>
@@ -374,7 +497,7 @@ export function AnalyticsExperience({
       </FadeInUp>
 
       {/* Monthly Close */}
-      <FadeInUp delay={0.14}>
+      <FadeInUp delay={0.08}>
         <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3">
@@ -384,7 +507,7 @@ export function AnalyticsExperience({
               <div>
                 <h2 className="text-base font-bold text-[#181816]">Cierre de mes</h2>
                 <p className="mt-0.5 max-w-xl text-xs leading-5 text-[#5e5b52]">
-                  Cuando termines de revisar un mes, ciérralo aquí para guardar su resumen y evitar cambios accidentales.
+                  Cuando termines de revisar un mes, ciérralo aquí para guardar su fotografía fija y evitar cambios accidentales.
                 </p>
               </div>
             </div>
@@ -402,7 +525,7 @@ export function AnalyticsExperience({
               <button
                 type="submit"
                 disabled={closePending}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#181816] px-4 text-xs font-semibold text-white transition hover:bg-[#302f2b] disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a] disabled:opacity-60"
               >
                 <Lock aria-hidden="true" className="size-3.5" />
                 {closePending ? "Cerrando…" : "Cerrar mes"}
@@ -436,15 +559,15 @@ export function AnalyticsExperience({
                   <div className="mt-3 space-y-1 text-xs">
                     <p className="flex justify-between text-[#5e5b52]">
                       <span>Ingresos:</span>
-                      <span data-private-money="true" className="font-mono tabular-nums font-semibold text-[#155e4b]">{close.incomeFormatted}</span>
+                      <span data-private-money="true" className="font-mono font-semibold tabular-nums text-[#155e4b]">{close.incomeFormatted}</span>
                     </p>
                     <p className="flex justify-between text-[#5e5b52]">
                       <span>Gasto neto:</span>
-                      <span data-private-money="true" className="font-mono tabular-nums font-semibold text-[#b4432c]">{close.netConsumptionFormatted}</span>
+                      <span data-private-money="true" className="font-mono font-semibold tabular-nums text-[#b4432c]">{close.netConsumptionFormatted}</span>
                     </p>
                     <p className="flex justify-between text-[#5e5b52]">
                       <span>Pagos tarjeta:</span>
-                      <span data-private-money="true" className="font-mono tabular-nums font-semibold text-[#2b4c7e]">{close.cardPaymentFormatted}</span>
+                      <span data-private-money="true" className="font-mono font-semibold tabular-nums text-[#2b4c7e]">{close.cardPaymentFormatted}</span>
                     </p>
                   </div>
                 </article>

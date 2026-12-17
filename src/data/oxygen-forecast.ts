@@ -11,6 +11,7 @@ import {
   type CardCutoffAdviceDto,
   type OxygenMonthDto,
 } from "@/lib/oxygen-forecast";
+import { subscriptionPriceAtDate } from "@/lib/subscription";
 
 export type OxygenWorkspaceDto = {
   estimatedMonthlyIncomeMinor: string;
@@ -35,7 +36,13 @@ export async function getUserOxygenWorkspace(userId: string): Promise<OxygenWork
     }),
     db.subscription.findMany({
       where: { userId, status: "ACTIVE" },
-      select: { name: true, amountMinor: true, frequency: true, nextChargeDate: true },
+      select: {
+        name: true,
+        amountMinor: true,
+        frequency: true,
+        nextChargeDate: true,
+        priceHistory: { orderBy: { effectiveFrom: "asc" } },
+      },
     }),
     db.financialOperation.findMany({
       where: { userId, type: "INCOME", status: "POSTED" },
@@ -73,7 +80,15 @@ export async function getUserOxygenWorkspace(userId: string): Promise<OxygenWork
     })),
     activeSubscriptions: subscriptions.map((sub) => ({
       name: sub.name,
-      amountMinor: sub.amountMinor,
+      amountMinor: subscriptionPriceAtDate(
+        sub.priceHistory.map((price) => ({
+          amountMinor: price.amountMinor,
+          effectiveFrom: price.effectiveFrom.toISOString().slice(0, 10),
+          effectiveTo: price.effectiveTo?.toISOString().slice(0, 10) ?? null,
+        })),
+        sub.nextChargeDate.toISOString().slice(0, 10),
+        sub.amountMinor,
+      ),
       frequency: sub.frequency,
       nextChargeDate: sub.nextChargeDate.toISOString().slice(0, 10),
     })),

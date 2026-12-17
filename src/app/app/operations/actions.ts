@@ -2,6 +2,8 @@
 
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -12,6 +14,8 @@ import {
   createMsiPurchaseOperation,
   createRefundOperation,
   createTransferOperation,
+  type FinancialOperationDto,
+  listRecentOperations,
   replaceFinancialOperation,
   reverseFinancialOperation,
   savePurchaseSplits,
@@ -448,4 +452,51 @@ export async function createQuickOperationAction(input: {
   revalidatePath("/app/radar");
   revalidatePath("/app/analytics");
   return { ok: true, message: "Operación guardada." };
+}
+
+const paginationSkipSchema = z.number().int().min(0).max(50_000);
+
+export async function loadMoreOperationsAction(rawSkip: number): Promise<{
+  ok: boolean;
+  message?: string;
+  operations: FinancialOperationDto[];
+  rowRequestIds: Record<string, { reverse: string; replace: string; refund: string; split: string }>;
+}> {
+  const user = await requireCurrentUser();
+  const parsed = paginationSkipSchema.safeParse(rawSkip);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: "Rango de paginación inválido.",
+      operations: [],
+      rowRequestIds: {},
+    };
+  }
+
+  try {
+    const operations = await listRecentOperations(user.id, {
+      skip: parsed.data,
+      take: 100,
+    });
+    const rowRequestIds: Record<
+      string,
+      { reverse: string; replace: string; refund: string; split: string }
+    > = {};
+    for (const op of operations) {
+      rowRequestIds[op.id] = {
+        reverse: randomUUID(),
+        replace: randomUUID(),
+        refund: randomUUID(),
+        split: randomUUID(),
+      };
+    }
+    return { ok: true, operations, rowRequestIds };
+  } catch {
+    return {
+      ok: false,
+      message: "No fue posible cargar movimientos anteriores.",
+      operations: [],
+      rowRequestIds: {},
+    };
+  }
 }

@@ -5,6 +5,7 @@ import {
   buildRadarItemDto,
   classifyRadarCategory,
   computeSharePercent,
+  exactAnnualMinor,
   getInteractiveCatalogPresets,
   monthlyEquivalentMinor,
   projectAntHabitMinor,
@@ -38,11 +39,21 @@ describe("reglas puras del radar de suscripciones y gastos hormiga", () => {
     expect(classifyRadarCategory({ categorySlug: "otros", concept: "Regalo especial" })).toBeNull();
   });
 
-  it("prorratea planes anuales a mensual exacto con ROUND_HALF_UP", () => {
+  it("prorratea las 7 frecuencias mexicanas (semanal a anual) a mensual exacto con ROUND_HALF_UP", () => {
+    expect(monthlyEquivalentMinor(10000n, "WEEKLY")).toBe(43333n);
+    expect(exactAnnualMinor(10000n, "WEEKLY")).toBe(520000n);
+    expect(monthlyEquivalentMinor(50000n, "BIWEEKLY")).toBe(100000n);
+    expect(exactAnnualMinor(50000n, "BIWEEKLY")).toBe(1200000n);
+    expect(monthlyEquivalentMinor(12900n, "MONTHLY")).toBe(12900n);
+    expect(monthlyEquivalentMinor(65000n, "BIMONTHLY")).toBe(32500n);
+    expect(exactAnnualMinor(65000n, "BIMONTHLY")).toBe(390000n);
+    expect(monthlyEquivalentMinor(100000n, "QUARTERLY")).toBe(33333n);
+    expect(exactAnnualMinor(100000n, "QUARTERLY")).toBe(400000n);
+    expect(monthlyEquivalentMinor(120000n, "SEMIANNUAL")).toBe(20000n);
+    expect(exactAnnualMinor(120000n, "SEMIANNUAL")).toBe(240000n);
     expect(monthlyEquivalentMinor(120000n, "ANNUAL")).toBe(10000n);
     expect(monthlyEquivalentMinor(100000n, "ANNUAL")).toBe(8333n);
     expect(monthlyEquivalentMinor(100004n, "ANNUAL")).toBe(8334n);
-    expect(monthlyEquivalentMinor(12900n, "MONTHLY")).toBe(12900n);
     expect(annualizedMinor(12900n)).toBe(154800n);
   });
 

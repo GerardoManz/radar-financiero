@@ -495,7 +495,9 @@ function RadarItemCard({
       <div className="mt-4 flex items-end justify-between gap-3">
         <div>
           <p className="text-[11px] text-[#5e5b52]">
-            {item.frequency === "ANNUAL" ? "Equivalente mensual" : "Costo mensual"}
+            {item.frequency === "MONTHLY" || item.frequency === "ONE_TIME"
+              ? "Costo mensual"
+              : "Equivalente mensual"}
           </p>
           <p data-private-money="true" className="mt-0.5 font-mono text-lg font-bold tabular-nums text-[#181816]">
             {item.formattedMonthly}

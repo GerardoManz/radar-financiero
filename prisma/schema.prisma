@@ -77,7 +77,12 @@ enum FinancingMode {
 }
 
 enum SubscriptionFrequency {
+  WEEKLY
+  BIWEEKLY
   MONTHLY
+  BIMONTHLY
+  QUARTERLY
+  SEMIANNUAL
   ANNUAL
 }
 

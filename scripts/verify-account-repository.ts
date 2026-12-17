@@ -79,32 +79,33 @@ async function verify() {
     });
     const firstId = await createFinancialAccount(userId, requestId, account);
     const repeatedId = await createFinancialAccount(userId, requestId, account);
-    await db.financialOperation.createManyAndReturn({
-      data: [
-        {
-          userId,
-          createdByUserId: userId,
-          type: "RECONCILIATION_ADJUSTMENT",
-          status: "POSTED",
-          concept: "Ajuste publicado de verificación",
-          amountMinor: 50_000n,
-          occurredAt,
-          postedAt: occurredAt,
-          civilDate,
-        },
-        {
-          userId,
-          createdByUserId: userId,
-          type: "RECONCILIATION_ADJUSTMENT",
-          status: "PENDING",
-          concept: "Ajuste pendiente de verificación",
-          amountMinor: 99_999n,
-          occurredAt,
-          civilDate,
-        },
-      ],
-    }).then(async ([posted, pending]) => {
-      await db.accountMovement.createMany({
+    await db.$transaction(async (tx) => {
+      const [posted, pending] = await tx.financialOperation.createManyAndReturn({
+        data: [
+          {
+            userId,
+            createdByUserId: userId,
+            type: "RECONCILIATION_ADJUSTMENT",
+            status: "POSTED",
+            concept: "Ajuste publicado de verificación",
+            amountMinor: 50_000n,
+            occurredAt,
+            postedAt: occurredAt,
+            civilDate,
+          },
+          {
+            userId,
+            createdByUserId: userId,
+            type: "RECONCILIATION_ADJUSTMENT",
+            status: "PENDING",
+            concept: "Ajuste pendiente de verificación",
+            amountMinor: 99_999n,
+            occurredAt,
+            civilDate,
+          },
+        ],
+      });
+      await tx.accountMovement.createMany({
         data: [
           { userId, operationId: posted.id, accountId: firstId, kind: "ADJUSTMENT", amountMinor: 50_000n },
           { userId, operationId: pending.id, accountId: firstId, kind: "ADJUSTMENT", amountMinor: 99_999n },

@@ -11,15 +11,17 @@ Las fases son límites de alcance. Distinguimos explícitamente entre lo **imple
 - Seed demo aislado, determinista, fail-closed y conciliado (`demo-user-radar-financiero`).
 - Pantalla de salud sin exposición de detalles internos.
 
-## Fase 2: Captura Financiera Segura — Implementada y verificada en integración (hardening SQL pendiente)
+## Fase 2: Captura Financiera Segura — Implementada y verificada localmente
 
 - **Implementado y verificado (`db:verify:accounts`, `db:verify:operations`, `test:integration`):**
   - Sesión obligatoria y autorización cercana a cada consulta (`requireCurrentUser`).
   - CRUD de cuentas (con tarjetas de crédito y vista 3D) y operaciones mediante DTO y Zod.
   - Servicios transaccionales serializables con idempotencia canonicalizada (incluyendo `splits` y `applyToInstallments`) y auditoría para ingresos, compras auto-clasificadas, desgloses de ticket (`PurchaseSplit`), transferencias, pagos de tarjeta con aplicación FIFO a MSI (`PaymentApplication`), compras MSI, devoluciones parciales/totales (`Refund`), reversos completos de pagos/MSI/devoluciones, anulaciones y reemplazos atómicos.
   - Escáner OCR local de tickets en navegador (`tesseract.js`) sin envío de imágenes a terceros.
-- **Pendiente de cierre para release estable:**
-  - Migración PostgreSQL con *constraint triggers* diferidos para reconciliar agregados de movimientos, splits, cuotas, aplicaciones y solapamiento de `SubscriptionPrice`.
+- **Hardening SQL implementado y verificado localmente:**
+  - *Constraint triggers* diferidos reconcilian agregados de movimientos, splits, cuotas, aplicaciones, devoluciones e intervalos no solapados de `SubscriptionPrice`.
+  - Los cambios de precio usan intervalos `[effectiveFrom, effectiveTo)`, no adelantan vigencias futuras y actualizan únicamente ocurrencias proyectadas dentro del intervalo aplicable.
+- **Pendiente de cierre para release estable:** publicar el lote y repetir migraciones y verificaciones desde un checkout limpio en CI.
 
 ## Fase 3: Lectura, Radar Y Planeación — Implementada (E2E de navegador y accesibilidad de gráficas pendientes)
 

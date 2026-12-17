@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Flame, Layers } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardList, Flame, Layers, PlusCircle } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -12,7 +12,7 @@ import { AntExpensesPanel } from "../radar/ant-expenses-panel";
 import { OperationCaptureTabs } from "./operation-capture-tabs";
 import { OperationsExplorer } from "./operations-explorer";
 
-export type ActivityView = "movements" | "ant";
+export type ActivityView = "capture" | "history" | "ant";
 
 type AccountOption = { id: string; name: string; type: string; lastFour: string | null };
 type SimpleAccountOption = { id: string; name: string; lastFour: string | null };
@@ -20,6 +20,7 @@ type SimpleAccountOption = { id: string; name: string; lastFour: string | null }
 export function ActivityWorkspace({
   initialView,
   initialTab,
+  statusBanner,
   defaultDate,
   basicRequestId,
   ticketRequestId,
@@ -42,6 +43,7 @@ export function ActivityWorkspace({
 }: {
   initialView: ActivityView;
   initialTab: "basic" | "ticket" | "msi" | "transfer" | "payment" | "csv";
+  statusBanner?: string | null;
   defaultDate: string;
   basicRequestId: string;
   ticketRequestId: string;
@@ -63,52 +65,68 @@ export function ActivityWorkspace({
   detectedAntItems: RadarItemDto[];
 }) {
   const [view, setView] = useState<ActivityView>(initialView);
+  const activeOpsCount = operations.filter(
+    (op) => op.status !== "REVERSED" && op.status !== "VOIDED" && op.type !== "REVERSAL",
+  ).length;
+
+  const tabs: Array<{ key: ActivityView; label: string; count?: number; icon: typeof PlusCircle }> = [
+    { key: "capture", label: "Registrar", icon: PlusCircle },
+    { key: "history", label: "Historial", count: activeOpsCount || undefined, icon: ClipboardList },
+    { key: "ant", label: "Hormiga", count: detectedAntItems.length || undefined, icon: Flame },
+  ];
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#e5e1d8] bg-white p-1.5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
-        <button
-          type="button"
-          onClick={() => setView("movements")}
-          className={`relative flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition sm:text-sm ${
-            view === "movements"
-              ? "text-white"
-              : "text-[#5e5b52] hover:bg-[#f7f6f2] hover:text-[#181816]"
-          }`}
-        >
-          {view === "movements" ? (
-            <motion.span
-              layoutId="activity-tab-active-pill"
-              transition={{ type: "spring", stiffness: 420, damping: 34 }}
-              className="absolute inset-0 rounded-xl bg-[#155e4b]"
-            />
-          ) : null}
-          <ArrowLeftRight aria-hidden="true" className="relative z-10 size-4 shrink-0" />
-          <span className="relative z-10">Movimientos y captura</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setView("ant")}
-          className={`relative flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition sm:text-sm ${
-            view === "ant"
-              ? "text-white"
-              : "text-[#5e5b52] hover:bg-[#f7f6f2] hover:text-[#181816]"
-          }`}
-        >
-          {view === "ant" ? (
-            <motion.span
-              layoutId="activity-tab-active-pill"
-              transition={{ type: "spring", stiffness: 420, damping: 34 }}
-              className="absolute inset-0 rounded-xl bg-[#155e4b]"
-            />
-          ) : null}
-          <Flame aria-hidden="true" className="relative z-10 size-4 shrink-0" />
-          <span className="relative z-10">
-            Gastos hormiga{detectedAntItems.length > 0 ? ` (${detectedAntItems.length})` : ""}
-          </span>
-        </button>
+      {/* 3 clean spaces so Capture, Performed Operations History, and Ant Expenses never saturate one screen */}
+      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#e5e1d8] bg-white p-1.5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
+        {tabs.map(({ key, label, count, icon: Icon }) => {
+          const active = view === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setView(key)}
+              className={`relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-center text-xs font-semibold transition sm:flex-row sm:gap-2 sm:text-sm ${
+                active
+                  ? "text-white"
+                  : "text-[#5e5b52] hover:bg-[#f7f6f2] hover:text-[#181816]"
+              }`}
+            >
+              {active ? (
+                <motion.span
+                  layoutId="activity-tab-active-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  className="absolute inset-0 rounded-xl bg-[#155e4b]"
+                />
+              ) : null}
+              <Icon aria-hidden="true" className="relative z-10 size-4 shrink-0" />
+              <span className="relative z-10 leading-tight">
+                {label}
+                {count !== undefined ? ` (${count})` : ""}
+              </span>
+            </button>
+          );
+        })}
       </div>
+
+      {statusBanner ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#c7dfd4] bg-[#eaf3ef] px-4 py-3 text-xs font-semibold text-[#155e4b]">
+          <span className="inline-flex items-center gap-2">
+            <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+            {statusBanner}
+          </span>
+          {view !== "history" ? (
+            <button
+              type="button"
+              onClick={() => setView("history")}
+              className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-[#0f493a]"
+            >
+              Ver en Historial
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
@@ -118,53 +136,67 @@ export function ActivityWorkspace({
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.18, ease: "easeOut" }}
         >
-          {view === "movements" ? (
-        <div className="space-y-6">
-          <OperationCaptureTabs
-            defaultDate={defaultDate}
-            basicRequestId={basicRequestId}
-            ticketRequestId={ticketRequestId}
-            msiRequestId={msiRequestId}
-            transferRequestId={transferRequestId}
-            paymentRequestId={paymentRequestId}
-            csvRequestId={csvRequestId}
-            accounts={accounts}
-            nonCreditAccounts={nonCreditAccounts}
-            creditAccounts={creditAccounts}
-            existingFingerprints={existingFingerprints}
-            presetConcept={presetConcept}
-            presetAmount={presetAmount}
-            initialTab={initialTab}
-          />
+          {view === "capture" ? (
+            <div className="space-y-5">
+              <OperationCaptureTabs
+                defaultDate={defaultDate}
+                basicRequestId={basicRequestId}
+                ticketRequestId={ticketRequestId}
+                msiRequestId={msiRequestId}
+                transferRequestId={transferRequestId}
+                paymentRequestId={paymentRequestId}
+                csvRequestId={csvRequestId}
+                accounts={accounts}
+                nonCreditAccounts={nonCreditAccounts}
+                creditAccounts={creditAccounts}
+                existingFingerprints={existingFingerprints}
+                presetConcept={presetConcept}
+                presetAmount={presetAmount}
+                initialTab={initialTab}
+              />
 
-          <OperationsExplorer
-            operations={operations}
-            totalOperationsCount={totalOperationsCount}
-            accounts={accounts}
-            rowRequestIds={rowRequestIds}
-          />
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5e1d8] bg-white px-4 py-3.5 text-xs">
+                <span className="text-[#5e5b52]">
+                  Tus operaciones realizadas están guardadas aparte en <strong className="text-[#181816]">Historial ({operations.length})</strong> para mantener limpia esta pantalla.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setView("history")}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#155e4b] hover:underline"
+                >
+                  Abrir historial
+                  <ArrowRight aria-hidden="true" className="size-3.5" />
+                </button>
+              </div>
 
-          {msiPlansCount > 0 ? (
-            <Link
-              href="/app/accounts?view=cards"
-              className="flex items-center justify-between gap-3 rounded-2xl border border-[#e5e1d8] bg-white px-4 py-3.5 text-xs font-semibold text-[#181816] transition hover:border-[#2b4c7e]/40"
-            >
-              <span className="flex items-center gap-2.5">
-                <Layers aria-hidden="true" className="size-4 text-[#2b4c7e]" />
-                Tienes {msiPlansCount} {msiPlansCount === 1 ? "plan activo" : "planes activos"} a MSI
-              </span>
-              <span className="text-[#2b4c7e]">Ver en Cartera →</span>
-            </Link>
-          ) : null}
-        </div>
-      ) : (
-        <AntExpensesPanel
-          accounts={accounts}
-          todayDate={defaultDate}
-          antThresholdFormatted={antThresholdFormatted}
-          detectedAntItems={detectedAntItems}
-        />
-      )}
+              {msiPlansCount > 0 ? (
+                <Link
+                  href="/app/accounts?view=cards"
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-[#e5e1d8] bg-white px-4 py-3.5 text-xs font-semibold text-[#181816] transition hover:border-[#2b4c7e]/40"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Layers aria-hidden="true" className="size-4 text-[#2b4c7e]" />
+                    Tienes {msiPlansCount} {msiPlansCount === 1 ? "plan activo" : "planes activos"} a MSI
+                  </span>
+                  <span className="text-[#2b4c7e]">Ver en Cartera →</span>
+                </Link>
+              ) : null}
+            </div>
+          ) : view === "history" ? (
+            <OperationsExplorer
+              operations={operations}
+              totalOperationsCount={totalOperationsCount}
+              accounts={accounts}
+              rowRequestIds={rowRequestIds}
+            />
+          ) : (
+            <AntExpensesPanel
+              accounts={accounts}
+              todayDate={defaultDate}
+              antThresholdFormatted={antThresholdFormatted}
+              detectedAntItems={detectedAntItems}
+            />
+          )}
         </motion.div>
       </AnimatePresence>
     </div>

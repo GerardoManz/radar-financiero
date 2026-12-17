@@ -23,7 +23,8 @@ type AnalyticsSearchParams = Promise<{
 
 function resolveAnalysisView(value: string | string[] | undefined): AnalysisView {
   const raw = Array.isArray(value) ? value[0] : value;
-  return raw === "simulator" ? "simulator" : "reports";
+  if (raw === "simulator" || raw === "forecast" || raw === "goals") return raw;
+  return "charts";
 }
 
 async function AnalyticsContent({ searchParams }: { searchParams: AnalyticsSearchParams }) {

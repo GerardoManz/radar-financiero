@@ -10,11 +10,13 @@ import { z } from "zod";
 import { requireCurrentUser } from "@/data/session";
 import {
   createUserSubscription,
+  recordUserSubscriptionPayment,
   transitionUserSubscriptionStatus,
   updateUserSubscriptionPrice,
 } from "@/data/subscriptions";
 import { getUserTimezone } from "@/data/user-settings";
 import { FinancialAccountAccessError } from "@/lib/financial-account";
+import { FinancialOperationRuleError } from "@/lib/financial-operation";
 import {
   SUBSCRIPTION_FREQUENCIES,
   SUBSCRIPTION_PILLARS,
@@ -115,6 +117,7 @@ const priceSchema = z.object({
   requestId: z.string().uuid(),
   subscriptionId: z.string().min(1).max(100),
   amount: z.string().trim().regex(/^\d+(?:\.\d+)?$/),
+  effectiveDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
 export async function updateSubscriptionPriceAction(
@@ -126,21 +129,20 @@ export async function updateSubscriptionPriceAction(
     requestId: formData.get("requestId"),
     subscriptionId: formData.get("subscriptionId"),
     amount: formData.get("amount"),
+    effectiveDate: formData.get("effectiveDate"),
   });
 
   if (!parsed.success) {
     return { message: "Ingresa un precio decimal válido." };
   }
 
-  const userTimezone = await getUserTimezone(user.id);
-  const today = Temporal.Now.plainDateISO(userTimezone).toString();
   try {
     await updateUserSubscriptionPrice(
       user.id,
       parsed.data.requestId,
       parsed.data.subscriptionId,
       parsed.data.amount,
-      today,
+      parsed.data.effectiveDate,
     );
   } catch (error) {
     if (error instanceof SubscriptionRuleError) return { message: error.message };
@@ -152,4 +154,48 @@ export async function updateSubscriptionPriceAction(
   revalidatePath("/app/radar");
   revalidatePath("/app/analytics");
   redirect("/app/accounts?view=bills&priceUpdated=1");
+}
+
+const paySchema = z.object({
+  requestId: z.string().uuid(),
+  subscriptionId: z.string().min(1).max(100),
+});
+
+export async function recordSubscriptionPaymentAction(
+  _prev: SubscriptionFormState,
+  formData: FormData,
+): Promise<SubscriptionFormState> {
+  const user = await requireCurrentUser();
+  const parsed = paySchema.safeParse({
+    requestId: formData.get("requestId"),
+    subscriptionId: formData.get("subscriptionId"),
+  });
+
+  if (!parsed.success) {
+    return { message: "Solicitud de pago inválida." };
+  }
+
+  const userTimezone = await getUserTimezone(user.id);
+  const today = Temporal.Now.plainDateISO(userTimezone).toString();
+
+  try {
+    await recordUserSubscriptionPayment(
+      user.id,
+      parsed.data.requestId,
+      parsed.data.subscriptionId,
+      today,
+    );
+  } catch (error) {
+    if (error instanceof SubscriptionRuleError) return { message: error.message };
+    if (error instanceof FinancialAccountAccessError) return { message: error.message };
+    if (error instanceof FinancialOperationRuleError) return { message: error.message };
+    return { message: "No fue posible registrar el pago del servicio." };
+  }
+
+  revalidatePath("/app");
+  revalidatePath("/app/accounts");
+  revalidatePath("/app/operations");
+  revalidatePath("/app/radar");
+  revalidatePath("/app/analytics");
+  redirect("/app/accounts?view=bills&subPaid=1");
 }

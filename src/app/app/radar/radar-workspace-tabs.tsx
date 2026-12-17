@@ -9,7 +9,7 @@ import type { UserSubscriptionDto } from "@/data/subscriptions";
 
 import { AntExpensesPanel } from "./ant-expenses-panel";
 import { RadarExperience } from "./radar-experience";
-import { SubscriptionManager } from "./subscription-manager";
+import { SubscriptionManager, type SubscriptionRowRequestIds } from "./subscription-manager";
 
 type AccountOption = { id: string; name: string; type: string; lastFour: string | null };
 type WorkspaceTab = "ant" | "subscriptions" | "simulator";
@@ -29,7 +29,7 @@ export function RadarWorkspaceTabs({
   defaultNextChargeDate: string;
   todayDate: string;
   createRequestId: string;
-  rowRequestIds: Record<string, { status: string; cancel: string; price: string }>;
+  rowRequestIds: SubscriptionRowRequestIds;
 }) {
   const [tab, setTab] = useState<WorkspaceTab>("ant");
   const detectedAntItems = workspace.realItems.filter((item) => item.category === "ant");
@@ -93,6 +93,7 @@ export function RadarWorkspaceTabs({
           subscriptions={subscriptions}
           accounts={accounts}
           defaultDate={defaultNextChargeDate}
+          defaultPriceEffectiveDate={todayDate}
           createRequestId={createRequestId}
           rowRequestIds={rowRequestIds}
         />

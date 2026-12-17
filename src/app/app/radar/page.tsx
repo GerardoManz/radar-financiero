@@ -30,9 +30,14 @@ async function RadarContent() {
   const todayDate = today.toString();
   const defaultNextChargeDate = today.add({ months: 1 }).toString();
 
-  const rowRequestIds: Record<string, { status: string; cancel: string; price: string }> = {};
+  const rowRequestIds: Record<string, { status: string; cancel: string; price: string; pay: string }> = {};
   for (const sub of subscriptions) {
-    rowRequestIds[sub.id] = { status: randomUUID(), cancel: randomUUID(), price: randomUUID() };
+    rowRequestIds[sub.id] = {
+      status: randomUUID(),
+      cancel: randomUUID(),
+      price: randomUUID(),
+      pay: randomUUID(),
+    };
   }
 
   return (

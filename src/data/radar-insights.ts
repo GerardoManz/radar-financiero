@@ -1,5 +1,8 @@
 import "server-only";
 
+import { Temporal } from "@js-temporal/polyfill";
+
+import { getUserTimezone } from "@/data/user-settings";
 import { db } from "@/lib/db";
 import { formatMxn, minorToJson, sumMinor } from "@/lib/money";
 import {
@@ -9,6 +12,7 @@ import {
   type RadarCategoryKey,
   type RadarItemDto,
 } from "@/lib/radar-insights";
+import { SUBSCRIPTION_FREQUENCY_LABELS, subscriptionPriceAtDate } from "@/lib/subscription";
 
 const CATEGORY_ACCENTS: Record<RadarCategoryKey, string> = {
   music: "#10B981",
@@ -64,18 +68,21 @@ export type RadarWorkspaceData = {
 };
 
 export async function getUserRadarWorkspace(userId: string): Promise<RadarWorkspaceData> {
+  const userTimezone = await getUserTimezone(userId);
+  const today = Temporal.Now.plainDateISO(userTimezone).toString();
   const [settings, subscriptions, purchases] = await Promise.all([
     db.userSettings.findUnique({
       where: { userId },
       select: { antExpenseThresholdMinor: true },
     }),
     db.subscription.findMany({
-      where: { userId },
+      where: { userId, status: { not: "CANCELED" } },
       include: {
         category: { select: { slug: true, name: true } },
         subcategory: { select: { slug: true, name: true } },
         merchant: { select: { name: true } },
         paymentAccount: { select: { name: true } },
+        priceHistory: { orderBy: { effectiveFrom: "asc" } },
       },
       orderBy: [{ status: "asc" }, { amountMinor: "desc" }],
     }),
@@ -100,6 +107,15 @@ export async function getUserRadarWorkspace(userId: string): Promise<RadarWorksp
   const subscribedKeys = new Set<string>();
 
   for (const sub of subscriptions) {
+    const amountMinor = subscriptionPriceAtDate(
+      sub.priceHistory.map((price) => ({
+        amountMinor: price.amountMinor,
+        effectiveFrom: price.effectiveFrom.toISOString().slice(0, 10),
+        effectiveTo: price.effectiveTo?.toISOString().slice(0, 10) ?? null,
+      })),
+      today,
+      sub.amountMinor,
+    );
     const category = classifyRadarCategory({
       categorySlug: sub.category.slug,
       subcategorySlug: sub.subcategory?.slug,
@@ -116,10 +132,10 @@ export async function getUserRadarWorkspace(userId: string): Promise<RadarWorksp
         id: `sub-${sub.id}`,
         category,
         name: sub.name,
-        subtitle: `${sub.paymentAccount.name} · ${sub.frequency === "ANNUAL" ? "Cobro anual" : "Cobro mensual"}`,
+        subtitle: `${sub.paymentAccount.name} · Cobro ${SUBSCRIPTION_FREQUENCY_LABELS[sub.frequency].toLowerCase()}`,
         source: "real",
         frequency: sub.frequency,
-        amountMinor: sub.amountMinor,
+        amountMinor,
         nextDate: sub.nextChargeDate.toISOString().slice(0, 10),
         statusLabel,
         activeByDefault: sub.status === "ACTIVE",

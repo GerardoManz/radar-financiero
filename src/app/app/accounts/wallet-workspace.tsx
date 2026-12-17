@@ -11,7 +11,7 @@ import type { InstallmentPlanDto } from "@/data/financial-operations";
 import type { UserSubscriptionDto } from "@/data/subscriptions";
 
 import { MsiPlansPanel } from "../operations/msi-plans-panel";
-import { SubscriptionManager } from "../radar/subscription-manager";
+import { SubscriptionManager, type SubscriptionRowRequestIds } from "../radar/subscription-manager";
 import { AccountCard } from "./account-card";
 import { AccountForm } from "./account-form";
 
@@ -32,9 +32,11 @@ export function WalletWorkspace({
   msiPlans,
   subscriptions,
   defaultNextChargeDate,
+  todayDate,
   createAccountRequestId,
   createSubRequestId,
   subRowRequestIds,
+  showSubPaidNotice = false,
 }: {
   initialView: WalletView;
   liquidAccounts: AccountWithRequests[];
@@ -44,19 +46,22 @@ export function WalletWorkspace({
   msiPlans: InstallmentPlanDto[];
   subscriptions: UserSubscriptionDto[];
   defaultNextChargeDate: string;
+  todayDate: string;
   createAccountRequestId: string;
   createSubRequestId: string;
-  subRowRequestIds: Record<string, { status: string; cancel: string; price: string }>;
+  subRowRequestIds: SubscriptionRowRequestIds;
+  showSubPaidNotice?: boolean;
 }) {
   const [view, setView] = useState<WalletView>(initialView);
   const [showNewAccount, setShowNewAccount] = useState(
     liquidAccounts.length === 0 && creditCards.length === 0,
   );
 
+  const activeSubsCount = subscriptions.filter((sub) => sub.status !== "CANCELED").length;
   const tabs: Array<{ key: WalletView; label: string; count: number; icon: typeof Wallet }> = [
     { key: "cash", label: "Efectivo y débito", count: liquidAccounts.length, icon: Wallet },
     { key: "cards", label: "Tarjetas y MSI", count: creditCards.length, icon: CreditCard },
-    { key: "bills", label: "Fijos y suscripciones", count: subscriptions.length, icon: Repeat },
+    { key: "bills", label: "Fijos y suscripciones", count: activeSubsCount, icon: Repeat },
   ];
 
   return (
@@ -228,8 +233,10 @@ export function WalletWorkspace({
           subscriptions={subscriptions}
           accounts={allAccountOptions}
           defaultDate={defaultNextChargeDate}
+          defaultPriceEffectiveDate={todayDate}
           createRequestId={createSubRequestId}
           rowRequestIds={subRowRequestIds}
+          showPaidNotice={showSubPaidNotice}
         />
       )}
         </motion.div>

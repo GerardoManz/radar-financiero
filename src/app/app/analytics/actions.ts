@@ -53,8 +53,9 @@ export async function createGoalAction(
     return { message: "No fue posible guardar la meta." };
   }
 
+  revalidatePath("/app");
   revalidatePath("/app/analytics");
-  redirect("/app/analytics?goalCreated=1");
+  redirect("/app/analytics?view=goals&goalCreated=1");
 }
 
 const contributeSchema = z.object({
@@ -85,8 +86,9 @@ export async function contributeGoalAction(
     return { message: "No fue posible abonar a la meta." };
   }
 
+  revalidatePath("/app");
   revalidatePath("/app/analytics");
-  redirect("/app/analytics?goalUpdated=1");
+  redirect("/app/analytics?view=goals&goalUpdated=1");
 }
 
 const budgetSchema = z.object({
@@ -94,6 +96,7 @@ const budgetSchema = z.object({
   name: z.string().trim().min(2).max(80),
   limitAmount: z.string().trim().regex(/^\d+(?:\.\d+)?$/),
   startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  categorySlug: z.string().trim().max(60).optional(),
 });
 
 export async function createBudgetAction(
@@ -101,11 +104,13 @@ export async function createBudgetAction(
   formData: FormData,
 ): Promise<PlanningFormState> {
   const user = await requireCurrentUser();
+  const rawCategorySlug = formData.get("categorySlug");
   const parsed = budgetSchema.safeParse({
     requestId: formData.get("requestId"),
     name: formData.get("name"),
     limitAmount: formData.get("limitAmount"),
     startsOn: formData.get("startsOn"),
+    categorySlug: typeof rawCategorySlug === "string" ? rawCategorySlug : undefined,
   });
 
   if (!parsed.success) {
@@ -119,8 +124,9 @@ export async function createBudgetAction(
     return { message: "No fue posible guardar el presupuesto." };
   }
 
+  revalidatePath("/app");
   revalidatePath("/app/analytics");
-  redirect("/app/analytics?budgetCreated=1");
+  redirect("/app/analytics?view=goals&budgetCreated=1");
 }
 
 const closeSchema = z.object({
@@ -149,7 +155,8 @@ export async function createMonthlyCloseAction(
     return { message: "No fue posible cerrar el periodo mensual." };
   }
 
+  revalidatePath("/app");
   revalidatePath("/app/analytics");
   revalidatePath("/app/operations");
-  redirect("/app/analytics?closed=1");
+  redirect("/app/analytics?view=goals&closed=1");
 }

@@ -14,9 +14,11 @@ import {
   savePurchaseSplits,
 } from "../src/data/financial-operations";
 import { createUserMonthlyClose } from "../src/data/monthly-closes";
+import { createUserBudget, listUserPlanning } from "../src/data/planning";
 import {
   createUserSubscription,
   listUserSubscriptions,
+  recordUserSubscriptionPayment,
   transitionUserSubscriptionStatus,
   updateUserSubscriptionPrice,
 } from "../src/data/subscriptions";
@@ -128,6 +130,50 @@ async function run() {
     assert(updatedSub?.status === "ACTIVE", "Suscripción debe volver a ACTIVE");
     assert(updatedSub?.amountMinor === "18900", "Precio actualizado debe ser 18900 centavos");
     assert((updatedSub?.priceChangesCount ?? 0) >= 1, "Debe registrar historial de precio");
+
+    const futureSubId = await createUserSubscription(e2eUserId, "e2e-sub-future-create", {
+      name: "Servicio futuro E2E",
+      pillar: "essentials",
+      amount: "100.00",
+      frequency: "MONTHLY",
+      nextChargeDate: "2099-01-15",
+      paymentAccountId: checkingAccountId,
+    });
+    await updateUserSubscriptionPrice(
+      e2eUserId,
+      "e2e-sub-future-price",
+      futureSubId,
+      "125.00",
+      "2099-01-15",
+    );
+    const futureSub = (await listUserSubscriptions(e2eUserId)).find((item) => item.id === futureSubId);
+    const futureForecast = await db.subscriptionOccurrence.findFirst({
+      where: { userId: e2eUserId, subscriptionId: futureSubId, status: "FORECAST" },
+    });
+    const futurePriceHistory = await db.subscriptionPrice.findMany({
+      where: { userId: e2eUserId, subscriptionId: futureSubId },
+      orderBy: { effectiveFrom: "asc" },
+    });
+    assert(futureSub?.amountMinor === "10000", "FIN-07: una vigencia futura no debe alterar el precio actual");
+    assert(futureForecast?.amountMinor === 12500n, "FIN-07: la proyección desde la vigencia debe usar el nuevo precio");
+    assert(
+      futurePriceHistory.length === 1 && futurePriceHistory[0]?.amountMinor === 12500n,
+      "FIN-07: actualizar la misma fecha efectiva debe conservar un único intervalo",
+    );
+
+    // 3b. 1-click idempotent subscription payment + automatic nextChargeDate advance
+    const subPayment = await recordUserSubscriptionPayment(e2eUserId, "e2e-sub-pay-1", subId, "2026-11-15");
+    const subPaymentReplay = await recordUserSubscriptionPayment(e2eUserId, "e2e-sub-pay-1", subId, "2026-11-15");
+    assert(subPayment.operationId === subPaymentReplay.operationId, "Pago de suscripción debe ser idempotente");
+    assert(subPayment.nextChargeDate === "2027-01-01", "Próximo cobro mensual debe avanzar de 2026-12-01 a 2027-01-01");
+    const confirmedOcc = await db.subscriptionOccurrence.findFirst({
+      where: { userId: e2eUserId, subscriptionId: subId, status: "CONFIRMED", operationId: subPayment.operationId },
+    });
+    const forecastOcc = await db.subscriptionOccurrence.findFirst({
+      where: { userId: e2eUserId, subscriptionId: subId, status: "FORECAST", periodKey: "2027-01" },
+    });
+    assert(Boolean(confirmedOcc), "Debe confirmar la ocurrencia pagada con su operationId");
+    assert(Boolean(forecastOcc), "Debe programar la siguiente ocurrencia FORECAST");
 
     // 4. Auto-classified purchase + ticket splits + ant-expense detection
     const coffeeOpId = await createBasicFinancialOperation(e2eUserId, "e2e-purchase-oxxo", {
@@ -362,6 +408,38 @@ async function run() {
       `FIN-08: suma de categorías (${categorySumMinor}) debe conciliar con consumo neto (${analytics.perspectives.recognizedConsumptionMinor})`,
     );
 
+    // 6b. Real budget vs net monthly consumption alerts + server pagination (DATA-01)
+    await createUserBudget(e2eUserId, "e2e-budget-music", {
+      name: "Música Nov E2E",
+      limitAmount: "200.00",
+      startsOn: "2026-11-01",
+      categorySlug: "musica",
+    });
+    await createUserBudget(e2eUserId, "e2e-budget-total", {
+      name: "Tope Nov E2E",
+      limitAmount: "1500.00",
+      startsOn: "2026-11-01",
+    });
+    const novPlanning = await listUserPlanning(e2eUserId, "2026-11");
+    const musicBudget = novPlanning.budgets.find((b) => b.name === "Música Nov E2E");
+    const totalBudget = novPlanning.budgets.find((b) => b.name === "Tope Nov E2E");
+    assert(
+      musicBudget?.alertLevel === "warning" && musicBudget.usagePercent >= 80,
+      "Presupuesto Música ($189 de $200 = 95%) debe disparar alerta warning (>=80%)",
+    );
+    assert(
+      totalBudget?.alertLevel === "exceeded" && totalBudget.exceededByFormatted !== null,
+      "Presupuesto Total ($1500 tope vs >$1800 consumo neto) debe disparar alerta exceeded (>=100%)",
+    );
+
+    const page1 = await listRecentOperations(e2eUserId, { skip: 0, take: 3 });
+    const page2 = await listRecentOperations(e2eUserId, { skip: 3, take: 3 });
+    assert(page1.length === 3 && page2.length === 3, "DATA-01: paginación debe entregar páginas consecutivas");
+    assert(
+      !page1.some((op) => page2.some((other) => other.id === op.id)),
+      "DATA-01: páginas consecutivas no deben repetir operaciones",
+    );
+
     // 7. Monthly close locks operations against reversal
     await createUserMonthlyClose(e2eUserId, "e2e-close-2026-11", "2026-11");
     let lockedReversalBlocked = false;
@@ -385,7 +463,7 @@ async function run() {
     assert(resolvedTz === "America/Monterrey", "ARC-01: getUserTimezone debe devolver la zona configurada");
     assert(settingsDto.antExpenseThresholdMinor === "22050", "Umbral hormiga debe ser 22050 centavos");
 
-    console.log("E2E verification passed: onboarding, card, subscriptions, auto-classification, splits, FIN-01/02/04/06/08, ARC-01, monthly close lock, and settings.");
+    console.log("E2E verification passed: onboarding, card, subscriptions, auto-classification, splits, FIN-01/02/04/06/07/08, ARC-01, monthly close lock, and settings.");
   } finally {
     await cleanup();
     await db.$disconnect();

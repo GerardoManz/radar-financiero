@@ -20,6 +20,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { InAppTutorialsButton } from "./in-app-tutorials-modal";
 import { RadarEmblem } from "./motion-primitives";
 import { PrivacyModeToggle } from "./privacy-mode";
 import { OPEN_QUICK_CAPTURE_EVENT, QuickCaptureFab } from "./quick-capture-fab";
@@ -151,6 +152,7 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <InAppTutorialsButton pathname={pathname} />
                 <ThemeToggle compact />
                 <PrivacyModeToggle />
                 <Link

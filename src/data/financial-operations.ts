@@ -160,7 +160,13 @@ export async function countUserOperations(userId: string): Promise<number> {
   return db.financialOperation.count({ where: { userId } });
 }
 
-export async function listRecentOperations(userId: string): Promise<FinancialOperationDto[]> {
+export async function listRecentOperations(
+  userId: string,
+  options?: { skip?: number; take?: number },
+): Promise<FinancialOperationDto[]> {
+  const skip = Math.max(0, Math.trunc(options?.skip ?? 0));
+  const take = Math.min(100, Math.max(1, Math.trunc(options?.take ?? 100)));
+
   const operations = await db.financialOperation.findMany({
     where: { userId },
     include: {
@@ -177,8 +183,9 @@ export async function listRecentOperations(userId: string): Promise<FinancialOpe
         select: { amountMinor: true },
       },
     },
-    orderBy: [{ civilDate: "desc" }, { createdAt: "desc" }],
-    take: 100,
+    orderBy: [{ civilDate: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+    skip,
+    take,
   });
 
   return operations.map((operation) => {
@@ -1005,20 +1012,18 @@ async function resolvePurchaseClassification(
   const threshold = settings?.antExpenseThresholdMinor ?? 15000n;
   const classified = autoClassifyPurchase(concept, amountMinor, threshold);
 
-  const [category, merchant] = await Promise.all([
-    tx.category.upsert({
-      where: { userId_slug: { userId, slug: classified.categorySlug } },
-      create: { userId, name: classified.categoryName, slug: classified.categorySlug, isSystem: true },
-      update: {},
-      select: { id: true },
-    }),
-    tx.merchant.upsert({
-      where: { userId_normalizedName: { userId, normalizedName: classified.merchantNormalized } },
-      create: { userId, name: classified.merchantName, normalizedName: classified.merchantNormalized },
-      update: {},
-      select: { id: true },
-    }),
-  ]);
+  const category = await tx.category.upsert({
+    where: { userId_slug: { userId, slug: classified.categorySlug } },
+    create: { userId, name: classified.categoryName, slug: classified.categorySlug, isSystem: true },
+    update: {},
+    select: { id: true },
+  });
+  const merchant = await tx.merchant.upsert({
+    where: { userId_normalizedName: { userId, normalizedName: classified.merchantNormalized } },
+    create: { userId, name: classified.merchantName, normalizedName: classified.merchantNormalized },
+    update: {},
+    select: { id: true },
+  });
 
   return {
     categoryId: category.id,

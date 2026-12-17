@@ -5,7 +5,15 @@ import { formatMxn, minorFromJson, minorToDecimalString, minorToJson, MONEY_ROUN
 export const RADAR_CATEGORIES = ["music", "streaming", "ai", "ant", "essentials"] as const;
 export type RadarCategoryKey = (typeof RADAR_CATEGORIES)[number];
 
-export type RadarFrequency = "MONTHLY" | "ANNUAL" | "ONE_TIME";
+export type RadarFrequency =
+  | "WEEKLY"
+  | "BIWEEKLY"
+  | "MONTHLY"
+  | "BIMONTHLY"
+  | "QUARTERLY"
+  | "SEMIANNUAL"
+  | "ANNUAL"
+  | "ONE_TIME";
 
 export type RadarItemDto = {
   id: string;
@@ -257,15 +265,47 @@ export function monthlyEquivalentMinor(amountMinor: bigint, frequency: RadarFreq
   if (amountMinor < 0n) {
     throw new RangeError("El importe mensual equivalente no puede ser negativo.");
   }
-  if (frequency === "ANNUAL") {
-    return BigInt(
-      new Decimal(amountMinor.toString())
-        .div(12)
-        .toDecimalPlaces(0, MONEY_ROUNDING)
-        .toFixed(0),
-    );
+  const amount = new Decimal(amountMinor.toString());
+  switch (frequency) {
+    case "WEEKLY":
+      return BigInt(amount.times(52).div(12).toDecimalPlaces(0, MONEY_ROUNDING).toFixed(0));
+    case "BIWEEKLY":
+      return amountMinor * 2n;
+    case "MONTHLY":
+    case "ONE_TIME":
+      return amountMinor;
+    case "BIMONTHLY":
+      return BigInt(amount.div(2).toDecimalPlaces(0, MONEY_ROUNDING).toFixed(0));
+    case "QUARTERLY":
+      return BigInt(amount.div(3).toDecimalPlaces(0, MONEY_ROUNDING).toFixed(0));
+    case "SEMIANNUAL":
+      return BigInt(amount.div(6).toDecimalPlaces(0, MONEY_ROUNDING).toFixed(0));
+    case "ANNUAL":
+      return BigInt(amount.div(12).toDecimalPlaces(0, MONEY_ROUNDING).toFixed(0));
   }
-  return amountMinor;
+}
+
+export function exactAnnualMinor(amountMinor: bigint, frequency: RadarFrequency): bigint {
+  if (amountMinor < 0n) {
+    throw new RangeError("El importe anualizado no puede ser negativo.");
+  }
+  switch (frequency) {
+    case "WEEKLY":
+      return amountMinor * 52n;
+    case "BIWEEKLY":
+      return amountMinor * 24n;
+    case "MONTHLY":
+    case "ONE_TIME":
+      return amountMinor * 12n;
+    case "BIMONTHLY":
+      return amountMinor * 6n;
+    case "QUARTERLY":
+      return amountMinor * 4n;
+    case "SEMIANNUAL":
+      return amountMinor * 2n;
+    case "ANNUAL":
+      return amountMinor;
+  }
 }
 
 export function annualizedMinor(monthlyMinor: bigint): bigint {
@@ -409,7 +449,7 @@ export function buildRadarItemDto(input: {
   tag: string;
 }): RadarItemDto {
   const monthly = monthlyEquivalentMinor(input.amountMinor, input.frequency);
-  const annual = annualizedMinor(monthly);
+  const annual = exactAnnualMinor(input.amountMinor, input.frequency);
 
   return {
     id: input.id,

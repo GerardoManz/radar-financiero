@@ -75,6 +75,7 @@ html[data-theme="dark"] .bg-\[\#f7f6f2\]\/95 {
 
 html[data-theme="dark"] .bg-white,
 html[data-theme="dark"] .bg-white\/95,
+html[data-theme="dark"] .bg-white\/85,
 html[data-theme="dark"] .bg-white\/80 {
   background-color: #1d1c1a;
 }
@@ -88,6 +89,8 @@ html[data-theme="dark"] .hover\:bg-\[\#f7f6f2\]:hover {
 }
 
 html[data-theme="dark"] .bg-\[\#eaf3ef\],
+html[data-theme="dark"] .bg-\[\#eaf3ef\]\/80,
+html[data-theme="dark"] .bg-\[\#eaf3ef\]\/70,
 html[data-theme="dark"] .bg-\[\#eaf3ef\]\/60,
 html[data-theme="dark"] .bg-\[\#eaf3ef\]\/50,
 html[data-theme="dark"] .bg-\[\#f7faf8\],

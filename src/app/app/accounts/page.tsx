@@ -17,6 +17,7 @@ import { type WalletView, WalletWorkspace } from "./wallet-workspace";
 
 type AccountsSearchParams = Promise<{
   view?: string | string[];
+  subPaid?: string | string[];
 }>;
 
 function resolveWalletView(value: string | string[] | undefined): WalletView {
@@ -64,13 +65,23 @@ async function AccountsContent({ searchParams }: { searchParams: AccountsSearchP
       archiveRequestId: randomUUID(),
     }));
 
-  const defaultNextChargeDate = Temporal.Now.plainDateISO(userTimezone).add({ months: 1 }).toString();
-  const subRowRequestIds: Record<string, { status: string; cancel: string; price: string }> = {};
+  const todayDate = Temporal.Now.plainDateISO(userTimezone);
+  const defaultNextChargeDate = todayDate.add({ months: 1 }).toString();
+  const subRowRequestIds: Record<string, { status: string; cancel: string; price: string; pay: string }> = {};
   for (const sub of subscriptions) {
-    subRowRequestIds[sub.id] = { status: randomUUID(), cancel: randomUUID(), price: randomUUID() };
+    subRowRequestIds[sub.id] = {
+      status: randomUUID(),
+      cancel: randomUUID(),
+      price: randomUUID(),
+      pay: randomUUID(),
+    };
   }
 
   const initialView = resolveWalletView(resolvedSearchParams.view);
+  const subPaidParam = Array.isArray(resolvedSearchParams.subPaid)
+    ? resolvedSearchParams.subPaid[0]
+    : resolvedSearchParams.subPaid;
+  const showSubPaidNotice = subPaidParam === "1";
 
   return (
     <AppShell
@@ -93,9 +104,11 @@ async function AccountsContent({ searchParams }: { searchParams: AccountsSearchP
         msiPlans={msiPlans}
         subscriptions={subscriptions}
         defaultNextChargeDate={defaultNextChargeDate}
+        todayDate={todayDate.toString()}
         createAccountRequestId={randomUUID()}
         createSubRequestId={randomUUID()}
         subRowRequestIds={subRowRequestIds}
+        showSubPaidNotice={showSubPaidNotice}
       />
     </AppShell>
   );

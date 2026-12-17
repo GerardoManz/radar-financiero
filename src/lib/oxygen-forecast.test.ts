@@ -29,6 +29,20 @@ describe("curva de oxígeno financiero y fecha de corte", () => {
 
     expect(curve[2].msiMinor).toBe("0");
     expect(curve[2].subscriptionsMinor).toBe("12900");
+
+    const mxCurve = buildOxygenCurve({
+      startMonth: "2026-12",
+      monthsCount: 4,
+      estimatedMonthlyIncomeMinor: 2500000n,
+      openInstallments: [],
+      activeSubscriptions: [
+        { name: "Ahorro quincenal", amountMinor: 50000n, frequency: "BIWEEKLY", nextChargeDate: "2026-12-15" },
+        { name: "CFE bimestral", amountMinor: 65000n, frequency: "BIMONTHLY", nextChargeDate: "2026-12-18" },
+      ],
+    });
+    expect(mxCurve[0].subscriptionsMinor).toBe("165000"); // Dec: 2x500 + 650 CFE
+    expect(mxCurve[1].subscriptionsMinor).toBe("100000"); // Jan: 2x500 only
+    expect(mxCurve[2].subscriptionsMinor).toBe("165000"); // Feb: 2x500 + 650 CFE
   });
 
   it("recomienda esperar cuando faltan pocos días para el corte de tarjeta", () => {

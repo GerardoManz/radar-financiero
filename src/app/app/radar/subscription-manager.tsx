@@ -2,6 +2,7 @@
 
 import {
   CalendarClock,
+  CheckCircle2,
   DollarSign,
   Pause,
   Play,
@@ -17,13 +18,23 @@ import { BrandLogo, detectBrandKey, getBrandAccent } from "@/components/brand-lo
 import { FadeInUp, SpotlightCard } from "@/components/motion-primitives";
 import type { UserSubscriptionDto } from "@/data/subscriptions";
 import { initialFormState } from "@/lib/form-state";
-import type { SubscriptionPillar } from "@/lib/subscription";
+import {
+  SUBSCRIPTION_FREQUENCY_LABELS,
+  type SubscriptionFrequencyKind,
+  type SubscriptionPillar,
+} from "@/lib/subscription";
 
 import {
   createSubscriptionAction,
+  recordSubscriptionPaymentAction,
   updateSubscriptionPriceAction,
   updateSubscriptionStatusAction,
 } from "./actions";
+
+export type SubscriptionRowRequestIds = Record<
+  string,
+  { status: string; cancel: string; price: string; pay: string }
+>;
 
 type AccountOption = { id: string; name: string; type: string; lastFour: string | null };
 
@@ -42,16 +53,17 @@ const QUICK_SUBS: ReadonlyArray<{
   group: TemplateGroupKey;
   pillar: SubscriptionPillar;
   amount: string;
+  defaultFrequency?: SubscriptionFrequencyKind;
 }> = [
   // Hogar y básicos (MX — sin casarse con una sola compañía)
-  { name: "CFE (Electricidad)", group: "home", pillar: "essentials", amount: "650.00" },
-  { name: "Agua potable", group: "home", pillar: "essentials", amount: "250.00" },
-  { name: "Gas LP / Natural", group: "home", pillar: "essentials", amount: "450.00" },
-  { name: "Internet en casa", group: "home", pillar: "essentials", amount: "550.00" },
-  { name: "Plan celular", group: "home", pillar: "essentials", amount: "349.00" },
-  { name: "Renta / Hipoteca", group: "home", pillar: "essentials", amount: "8500.00" },
-  { name: "Mantenimiento / Condominio", group: "home", pillar: "essentials", amount: "900.00" },
-  { name: "Garrafones de agua", group: "home", pillar: "essentials", amount: "220.00" },
+  { name: "CFE (Electricidad)", group: "home", pillar: "essentials", amount: "650.00", defaultFrequency: "BIMONTHLY" },
+  { name: "Agua potable", group: "home", pillar: "essentials", amount: "250.00", defaultFrequency: "BIMONTHLY" },
+  { name: "Gas LP / Natural", group: "home", pillar: "essentials", amount: "450.00", defaultFrequency: "MONTHLY" },
+  { name: "Internet en casa", group: "home", pillar: "essentials", amount: "550.00", defaultFrequency: "MONTHLY" },
+  { name: "Plan celular", group: "home", pillar: "essentials", amount: "349.00", defaultFrequency: "MONTHLY" },
+  { name: "Renta / Hipoteca", group: "home", pillar: "essentials", amount: "8500.00", defaultFrequency: "MONTHLY" },
+  { name: "Mantenimiento / Condominio", group: "home", pillar: "essentials", amount: "900.00", defaultFrequency: "MONTHLY" },
+  { name: "Garrafones de agua", group: "home", pillar: "essentials", amount: "110.00", defaultFrequency: "WEEKLY" },
 
   // Auto, salud y familia
   { name: "Seguro de auto", group: "life", pillar: "essentials", amount: "750.00" },
@@ -85,25 +97,34 @@ export function SubscriptionManager({
   subscriptions,
   accounts,
   defaultDate,
+  defaultPriceEffectiveDate,
   createRequestId,
   rowRequestIds,
+  showPaidNotice = false,
 }: {
   subscriptions: UserSubscriptionDto[];
   accounts: AccountOption[];
   defaultDate: string;
+  defaultPriceEffectiveDate: string;
   createRequestId: string;
-  rowRequestIds: Record<string, { status: string; cancel: string; price: string }>;
+  rowRequestIds: SubscriptionRowRequestIds;
+  showPaidNotice?: boolean;
 }) {
   const [formOpen, setFormOpen] = useState(false);
+  const [listTab, setListTab] = useState<"active" | "canceled">("active");
   const [templateTab, setTemplateTab] = useState<TemplateGroupKey>("home");
   const [name, setName] = useState("");
   const [pillar, setPillar] = useState<SubscriptionPillar>("essentials");
   const [amount, setAmount] = useState("");
+  const [frequency, setFrequency] = useState<SubscriptionFrequencyKind>("MONTHLY");
   const [createState, createAction, createPending] = useActionState(
     createSubscriptionAction,
     initialFormState,
   );
   const visibleTemplates = QUICK_SUBS.filter((preset) => preset.group === templateTab);
+  const activeSubscriptions = subscriptions.filter((sub) => sub.status !== "CANCELED");
+  const canceledSubscriptions = subscriptions.filter((sub) => sub.status === "CANCELED");
+  const displayedSubscriptions = listTab === "active" ? activeSubscriptions : canceledSubscriptions;
 
   return (
     <FadeInUp delay={0.06}>
@@ -117,7 +138,7 @@ export function SubscriptionManager({
               Tus suscripciones y servicios fijos
             </h2>
             <p className="mt-0.5 text-xs text-[#5e5b52]">
-              Lleva el control de renovaciones, pausas y cambios de precio.
+              Registra pagos en 1 clic, o administra renovaciones, pausas y cambios de precio.
             </p>
           </div>
           <button
@@ -129,6 +150,21 @@ export function SubscriptionManager({
             {formOpen ? "Cerrar formulario" : "Nueva suscripción"}
           </button>
         </div>
+
+        {showPaidNotice ? (
+          <div
+            role="status"
+            className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#c7dfd4] bg-[#eaf3ef] px-4 py-3 text-xs font-semibold text-[#155e4b]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+              Pago registrado en tu cuenta y próxima fecha de cobro actualizada automáticamente.
+            </span>
+            <Link href="/app/operations?view=history" className="underline underline-offset-4">
+              Ver en historial →
+            </Link>
+          </div>
+        ) : null}
 
         <AnimatePresence initial={false}>
           {formOpen ? (
@@ -178,6 +214,7 @@ export function SubscriptionManager({
                             setName(preset.name);
                             setPillar(preset.pillar);
                             setAmount(preset.amount);
+                            setFrequency(preset.defaultFrequency ?? "MONTHLY");
                           }}
                           className={`inline-flex min-h-9 items-center gap-2 rounded-xl border pl-1.5 pr-3 text-xs font-medium transition ${
                             name === preset.name
@@ -195,6 +232,7 @@ export function SubscriptionManager({
                           setName("");
                           setPillar("other");
                           setAmount("");
+                          setFrequency("MONTHLY");
                         }}
                         className="inline-flex min-h-9 items-center rounded-xl border border-dashed border-[#d3cec2] bg-white px-3 text-xs font-semibold text-[#5e5b52] hover:border-[#155e4b] hover:text-[#155e4b]"
                       >
@@ -249,10 +287,20 @@ export function SubscriptionManager({
                     </label>
 
                     <label className="block text-xs font-semibold text-[#181816]">
-                      Frecuencia
-                      <select name="frequency" defaultValue="MONTHLY" className={inputClass}>
-                        <option value="MONTHLY">Mensual</option>
-                        <option value="ANNUAL">Anual</option>
+                      Frecuencia de pago
+                      <select
+                        name="frequency"
+                        value={frequency}
+                        onChange={(event) => setFrequency(event.target.value as SubscriptionFrequencyKind)}
+                        className={inputClass}
+                      >
+                        <option value="WEEKLY">Semanal (cada semana)</option>
+                        <option value="BIWEEKLY">Quincenal (cada 15 días)</option>
+                        <option value="MONTHLY">Mensual (cada mes)</option>
+                        <option value="BIMONTHLY">Bimestral (cada 2 meses · ej. CFE / Agua)</option>
+                        <option value="QUARTERLY">Trimestral (cada 3 meses)</option>
+                        <option value="SEMIANNUAL">Semestral (cada 6 meses)</option>
+                        <option value="ANNUAL">Anual (una vez al año)</option>
                       </select>
                     </label>
 
@@ -298,17 +346,55 @@ export function SubscriptionManager({
           ) : null}
         </AnimatePresence>
 
+        {/* Separate space for Active vs Canceled subscriptions so canceled items never saturate the active view */}
         {subscriptions.length > 0 ? (
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            {subscriptions.map((sub) => (
-              <SubscriptionRowCard
-                key={sub.id}
-                subscription={sub}
-                statusRequestId={rowRequestIds[sub.id]?.status ?? createRequestId}
-                cancelRequestId={rowRequestIds[sub.id]?.cancel ?? createRequestId}
-                priceRequestId={rowRequestIds[sub.id]?.price ?? createRequestId}
-              />
-            ))}
+          <div className="mt-5 space-y-4">
+            <div className="inline-flex rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-1">
+              <button
+                type="button"
+                onClick={() => setListTab("active")}
+                className={`min-h-9 rounded-lg px-3.5 text-xs font-semibold transition ${
+                  listTab === "active"
+                    ? "bg-[#155e4b] text-white"
+                    : "text-[#5e5b52] hover:text-[#181816]"
+                }`}
+              >
+                Vigentes ({activeSubscriptions.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setListTab("canceled")}
+                className={`min-h-9 rounded-lg px-3.5 text-xs font-semibold transition ${
+                  listTab === "canceled"
+                    ? "bg-[#181816] text-white"
+                    : "text-[#5e5b52] hover:text-[#181816]"
+                }`}
+              >
+                Historial canceladas ({canceledSubscriptions.length})
+              </button>
+            </div>
+
+            {displayedSubscriptions.length > 0 ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {displayedSubscriptions.map((sub) => (
+                  <SubscriptionRowCard
+                    key={sub.id}
+                    subscription={sub}
+                    statusRequestId={rowRequestIds[sub.id]?.status ?? createRequestId}
+                    cancelRequestId={rowRequestIds[sub.id]?.cancel ?? createRequestId}
+                    priceRequestId={rowRequestIds[sub.id]?.price ?? createRequestId}
+                    payRequestId={rowRequestIds[sub.id]?.pay ?? createRequestId}
+                    defaultPriceEffectiveDate={defaultPriceEffectiveDate}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-[#d3cec2] bg-[#f7f6f2] p-6 text-center text-xs text-[#5e5b52]">
+                {listTab === "active"
+                  ? "No tienes suscripciones vigentes en este momento."
+                  : "Aquí aparecerán aparte las suscripciones o servicios que canceles, sin saturar tu lista principal."}
+              </div>
+            )}
           </div>
         ) : !formOpen ? (
           <div className="mt-5 rounded-xl border border-dashed border-[#d3cec2] bg-[#f7f6f2] p-6 text-center">
@@ -336,13 +422,21 @@ function SubscriptionRowCard({
   statusRequestId,
   cancelRequestId,
   priceRequestId,
+  payRequestId,
+  defaultPriceEffectiveDate,
 }: {
   subscription: UserSubscriptionDto;
   statusRequestId: string;
   cancelRequestId: string;
   priceRequestId: string;
+  payRequestId: string;
+  defaultPriceEffectiveDate: string;
 }) {
   const [editingPrice, setEditingPrice] = useState(false);
+  const [payState, payAction, payPending] = useActionState(
+    recordSubscriptionPaymentAction,
+    initialFormState,
+  );
   const [statusState, statusAction, statusPending] = useActionState(
     updateSubscriptionStatusAction,
     initialFormState,
@@ -369,7 +463,7 @@ function SubscriptionRowCard({
           <div className="min-w-0">
             <p className="truncate font-bold text-[#181816]">{subscription.name}</p>
             <p className="mt-0.5 truncate text-xs text-[#5e5b52]">
-              {subscription.paymentAccountName} · {subscription.frequency === "ANNUAL" ? "Anual" : "Mensual"}
+              {subscription.paymentAccountName} · {SUBSCRIPTION_FREQUENCY_LABELS[subscription.frequency]}
             </p>
           </div>
         </div>
@@ -390,6 +484,11 @@ function SubscriptionRowCard({
         <div>
           <p data-private-money="true" className="font-mono text-base font-bold tabular-nums text-[#181816]">{subscription.formattedAmount}</p>
           <p className="text-[11px] text-[#5e5b52]">
+            {subscription.frequency !== "MONTHLY" ? (
+              <>
+                Al mes: <span data-private-money="true" className="font-mono">{subscription.formattedMonthly}</span> ·{" "}
+              </>
+            ) : null}
             Al año: <span data-private-money="true" className="font-mono">{subscription.formattedAnnual}</span>
           </p>
         </div>
@@ -401,6 +500,21 @@ function SubscriptionRowCard({
 
       {!isCanceled ? (
         <div className="mt-4 flex flex-wrap gap-2 border-t border-[#e5e1d8] pt-3">
+          {isActive ? (
+            <form action={payAction}>
+              <input type="hidden" name="requestId" value={payRequestId} />
+              <input type="hidden" name="subscriptionId" value={subscription.id} />
+              <button
+                type="submit"
+                disabled={payPending}
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#155e4b] px-3 text-xs font-semibold text-white transition hover:bg-[#0f493a] disabled:opacity-50"
+              >
+                <CheckCircle2 aria-hidden="true" className="size-3.5" />
+                {payPending ? "Registrando…" : "Registrar pago hoy"}
+              </button>
+            </form>
+          ) : null}
+
           <form action={statusAction}>
             <input type="hidden" name="requestId" value={statusRequestId} />
             <input type="hidden" name="subscriptionId" value={subscription.id} />
@@ -440,6 +554,7 @@ function SubscriptionRowCard({
         </div>
       ) : null}
 
+      {payState.message ? <p role="alert" className="mt-2 text-xs font-medium text-[#b4432c]">{payState.message}</p> : null}
       {statusState.message ? <p role="alert" className="mt-2 text-xs font-medium text-[#b4432c]">{statusState.message}</p> : null}
 
       <AnimatePresence initial={false}>
@@ -462,6 +577,16 @@ function SubscriptionRowCard({
               aria-label="Nuevo precio en MXN"
               className="min-h-9 flex-1 rounded-lg border border-[#d3cec2] bg-white px-3 font-mono text-xs text-[#181816] outline-none focus:border-[#2b4c7e]"
             />
+            <label className="flex min-w-36 flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-[#5e5b52]">
+              Vigente desde
+              <input
+                type="date"
+                name="effectiveDate"
+                required
+                defaultValue={defaultPriceEffectiveDate}
+                className="min-h-9 rounded-lg border border-[#d3cec2] bg-white px-3 font-mono text-xs font-normal normal-case tracking-normal text-[#181816] outline-none focus:border-[#2b4c7e]"
+              />
+            </label>
             <button
               type="submit"
               disabled={pricePending}

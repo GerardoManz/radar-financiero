@@ -25,6 +25,12 @@ type OperationsSearchParams = Promise<{
   presetAmount?: string | string[];
   tab?: string | string[];
   view?: string | string[];
+  created?: string | string[];
+  msiCreated?: string | string[];
+  imported?: string | string[];
+  reversed?: string | string[];
+  replaced?: string | string[];
+  refunded?: string | string[];
 }>;
 
 function firstParam(value: string | string[] | undefined): string | undefined {
@@ -74,7 +80,32 @@ async function OperationsContent({ searchParams }: { searchParams: OperationsSea
       ? requestedTab
       : "basic";
 
-  const initialView: ActivityView = firstParam(resolvedSearchParams.view) === "ant" ? "ant" : "movements";
+  const requestedView = firstParam(resolvedSearchParams.view);
+  const justReversed = firstParam(resolvedSearchParams.reversed) === "1";
+  const justReplaced = firstParam(resolvedSearchParams.replaced) === "1";
+  const justRefunded = firstParam(resolvedSearchParams.refunded) === "1";
+  const justCreated =
+    firstParam(resolvedSearchParams.created) === "1" ||
+    firstParam(resolvedSearchParams.msiCreated) === "1" ||
+    firstParam(resolvedSearchParams.imported) === "1";
+
+  const initialView: ActivityView =
+    requestedView === "ant"
+      ? "ant"
+      : requestedView === "history" || justReversed || justReplaced || justRefunded
+        ? "history"
+        : "capture";
+
+  const statusBanner = justReversed
+    ? "Operación cancelada: se movió al apartado «Canceladas y reversos» para no saturar tu lista."
+    : justReplaced
+      ? "Operación corregida y reemplazada en tu historial."
+      : justRefunded
+        ? "Devolución registrada correctamente."
+        : justCreated
+          ? "Operación guardada correctamente."
+          : null;
+
   const detectedAntItems = radarWorkspace.realItems.filter((item) => item.category === "ant");
 
   const rowRequestIds: Record<string, { reverse: string; replace: string; refund: string; split: string }> = {};
@@ -90,7 +121,7 @@ async function OperationsContent({ searchParams }: { searchParams: OperationsSea
   return (
     <AppShell
       title="Actividad"
-      subtitle="Movimientos, fotos de tickets, gastos hormiga, transferencias y pagos"
+      subtitle="Registra gastos o tickets, consulta tu historial limpio y anota gastos hormiga"
       headerRight={<SignOutButton />}
     >
       <div className="space-y-5 pb-8">
@@ -103,9 +134,10 @@ async function OperationsContent({ searchParams }: { searchParams: OperationsSea
         ) : null}
 
         <ActivityWorkspace
-          key={`${initialView}:${initialTab}`}
+          key={`${initialView}:${initialTab}:${statusBanner ?? ""}`}
           initialView={initialView}
           initialTab={initialTab}
+          statusBanner={statusBanner}
           defaultDate={defaultDate}
           basicRequestId={randomUUID()}
           ticketRequestId={randomUUID()}

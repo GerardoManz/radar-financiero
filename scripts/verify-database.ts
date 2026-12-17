@@ -294,18 +294,35 @@ async function expectConstraintRejection(
   label: string,
   userId: string,
   action: (tx: Prisma.TransactionClient) => Promise<void>,
+  expectedDatabaseMessage?: string,
 ) {
   try {
     await db.$transaction(action);
-  } catch {
+  } catch (error) {
+    if (expectedDatabaseMessage && (!(error instanceof Error) || !error.message.includes(expectedDatabaseMessage))) {
+      const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+      throw new Error(`La prueba de ${label} falló por una causa SQL distinta a la esperada: ${detail}`, { cause: error });
+    }
     return;
   }
 
   await db.$transaction(async (tx) => {
+    await tx.paymentApplication.deleteMany({ where: { userId } });
+    await tx.payment.deleteMany({ where: { userId } });
+    await tx.installment.deleteMany({ where: { userId } });
+    await tx.installmentPlan.deleteMany({ where: { userId } });
+    await tx.refund.deleteMany({ where: { userId } });
+    await tx.subscriptionOccurrence.deleteMany({ where: { userId } });
+    await tx.subscriptionPrice.deleteMany({ where: { userId } });
+    await tx.subscription.deleteMany({ where: { userId } });
+    await tx.purchaseSplit.deleteMany({ where: { userId } });
+    await tx.purchaseDetail.deleteMany({ where: { userId } });
     await tx.accountMovement.deleteMany({ where: { userId } });
     await tx.financialOperation.deleteMany({ where: { userId } });
     await tx.creditCardConfig.deleteMany({ where: { userId } });
     await tx.financialAccount.deleteMany({ where: { userId } });
+    await tx.merchant.deleteMany({ where: { userId } });
+    await tx.category.deleteMany({ where: { userId } });
     await tx.user.deleteMany({ where: { id: userId } });
   });
   throw new Error(`La base aceptó una invariante inválida: ${label}.`);
@@ -406,6 +423,354 @@ async function verifyDatabaseInvariants() {
       },
     });
   });
+
+  // FIN-03: Transfer with balanced movements (-1 / +1) that contradict declared operation amountMinor (10000)
+  await expectConstraintRejection("transferencia con magnitud divergente (FIN-03)", "verification-fin03-transfer-mag", async (tx) => {
+    const userId = "verification-fin03-transfer-mag";
+    await tx.user.create({ data: { id: userId, name: "FIN03 Transfer", email: "fin03-transfer@radar-financiero.local" } });
+    const source = await tx.financialAccount.create({ data: { userId, name: "Origen", type: "CHECKING" } });
+    const dest = await tx.financialAccount.create({ data: { userId, name: "Destino", type: "SAVINGS" } });
+    await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "TRANSFER",
+        concept: "Transferencia divergente",
+        amountMinor: 10000n,
+        occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+        civilDate: new Date("2026-01-01T00:00:00.000Z"),
+        movements: {
+          create: [
+            { accountId: source.id, kind: "TRANSFER_OUT", amountMinor: -1n },
+            { accountId: dest.id, kind: "TRANSFER_IN", amountMinor: 1n },
+          ],
+        },
+      },
+    });
+  }, "A posted transfer requires balanced TRANSFER_OUT and TRANSFER_IN movements matching amountMinor");
+
+  // FIN-03: Incompatible account type vs movement kind (CASH_IN on CREDIT_CARD)
+  await expectConstraintRejection("ingreso en tarjeta de crédito (FIN-03)", "verification-fin03-card-income", async (tx) => {
+    const userId = "verification-fin03-card-income";
+    await tx.user.create({ data: { id: userId, name: "FIN03 Card Income", email: "fin03-card-inc@radar-financiero.local" } });
+    const card = await tx.financialAccount.create({
+      data: {
+        userId,
+        name: "Tarjeta",
+        type: "CREDIT_CARD",
+        lastFour: "1111",
+        creditCard: { create: { statementDay: 8, paymentDueDay: 28, creditLimitMinor: 100_000n } },
+      },
+    });
+    await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "INCOME",
+        concept: "Ingreso inválido en TDC",
+        amountMinor: 500n,
+        occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+        civilDate: new Date("2026-01-01T00:00:00.000Z"),
+        movements: { create: { accountId: card.id, kind: "CASH_IN", amountMinor: 500n } },
+      },
+    });
+  }, "Account movement violates ownership, currency, or account-type compatibility");
+
+  // FIN-03: Posted PURCHASE without PurchaseDetail
+  await expectConstraintRejection("compra publicada sin PurchaseDetail (FIN-03)", "verification-fin03-no-detail", async (tx) => {
+    const userId = "verification-fin03-no-detail";
+    await tx.user.create({ data: { id: userId, name: "FIN03 No Detail", email: "fin03-nodetail@radar-financiero.local" } });
+    const bank = await tx.financialAccount.create({ data: { userId, name: "Banco", type: "CHECKING" } });
+    await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "PURCHASE",
+        concept: "Compra sin detalle",
+        amountMinor: 1500n,
+        occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+        civilDate: new Date("2026-01-01T00:00:00.000Z"),
+        movements: { create: { accountId: bank.id, kind: "CASH_OUT", amountMinor: -1500n } },
+      },
+    });
+  }, "A posted purchase requires a matching outgoing/credit movement, PurchaseDetail, and consistent financing mode");
+
+  // FIN-05A: PurchaseSplit rows not summing to FinancialOperation.amountMinor
+  await expectConstraintRejection("desglose PurchaseSplit con suma divergente (FIN-05)", "verification-fin05-splits", async (tx) => {
+    const userId = "verification-fin05-splits";
+    await tx.user.create({ data: { id: userId, name: "FIN05 Splits", email: "fin05-splits@radar-financiero.local" } });
+    const bank = await tx.financialAccount.create({ data: { userId, name: "Banco", type: "CHECKING" } });
+    await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "PURCHASE",
+        concept: "Compra con desglose roto",
+        amountMinor: 10000n,
+        occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+        civilDate: new Date("2026-01-01T00:00:00.000Z"),
+        movements: { create: { accountId: bank.id, kind: "CASH_OUT", amountMinor: -10000n } },
+        purchaseDetail: {
+          create: {
+            financingMode: "DEBIT",
+            splits: {
+              create: [
+                { description: "Partida A", amountMinor: 5000n },
+                { description: "Partida B", amountMinor: 4000n },
+              ],
+            },
+          },
+        },
+      },
+    });
+  }, "PurchaseSplit rows must belong to a PURCHASE, contain at least 2 items, and sum exactly");
+
+  // FIN-05B: InstallmentPlan where sum of Installment.principalMinor != InstallmentPlan.principalMinor
+  await expectConstraintRejection("plan MSI con suma de cuotas divergente (FIN-05)", "verification-fin05-msi", async (tx) => {
+    const userId = "verification-fin05-msi";
+    await tx.user.create({ data: { id: userId, name: "FIN05 MSI", email: "fin05-msi@radar-financiero.local" } });
+    const card = await tx.financialAccount.create({
+      data: {
+        userId,
+        name: "Tarjeta MSI",
+        type: "CREDIT_CARD",
+        lastFour: "2222",
+        creditCard: { create: { statementDay: 8, paymentDueDay: 28, creditLimitMinor: 100_000n } },
+      },
+    });
+    await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "PURCHASE",
+        concept: "MSI desbalanceado",
+        amountMinor: 10000n,
+        occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+        civilDate: new Date("2026-01-01T00:00:00.000Z"),
+        movements: { create: { accountId: card.id, kind: "CREDIT_CHARGE", amountMinor: -10000n } },
+        purchaseDetail: { create: { financingMode: "MSI" } },
+        installmentPlan: {
+          create: {
+            creditAccountId: card.id,
+            principalMinor: 10000n,
+            installmentCount: 2,
+            firstInstallmentDate: new Date("2026-02-01T00:00:00.000Z"),
+            installments: {
+              create: [
+                { installmentNo: 1, dueDate: new Date("2026-02-01T00:00:00.000Z"), principalMinor: 5000n },
+                { installmentNo: 2, dueDate: new Date("2026-03-01T00:00:00.000Z"), principalMinor: 4999n },
+              ],
+            },
+          },
+        },
+      },
+    });
+  }, "InstallmentPlan must match purchase principal, credit card charge, installment count");
+
+  // FIN-05C: Installment.paidMinor out of sync with PaymentApplication rows
+  await expectConstraintRejection("cuota MSI con paidMinor sin PaymentApplication (FIN-05)", "verification-fin05-paidminor", async (tx) => {
+    const userId = "verification-fin05-paidminor";
+    await tx.user.create({ data: { id: userId, name: "FIN05 PaidMinor", email: "fin05-paid@radar-financiero.local" } });
+    const card = await tx.financialAccount.create({
+      data: {
+        userId,
+        name: "Tarjeta Paid",
+        type: "CREDIT_CARD",
+        lastFour: "3333",
+        creditCard: { create: { statementDay: 8, paymentDueDay: 28, creditLimitMinor: 100_000n } },
+      },
+    });
+    await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "PURCHASE",
+        concept: "MSI paidMinor fantasma",
+        amountMinor: 10000n,
+        occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+        civilDate: new Date("2026-01-01T00:00:00.000Z"),
+        movements: { create: { accountId: card.id, kind: "CREDIT_CHARGE", amountMinor: -10000n } },
+        purchaseDetail: { create: { financingMode: "MSI" } },
+        installmentPlan: {
+          create: {
+            creditAccountId: card.id,
+            principalMinor: 10000n,
+            installmentCount: 2,
+            firstInstallmentDate: new Date("2026-02-01T00:00:00.000Z"),
+            installments: {
+              create: [
+                {
+                  installmentNo: 1,
+                  dueDate: new Date("2026-02-01T00:00:00.000Z"),
+                  principalMinor: 5000n,
+                  paidMinor: 5000n,
+                  status: "PAID",
+                },
+                {
+                  installmentNo: 2,
+                  dueDate: new Date("2026-03-01T00:00:00.000Z"),
+                  principalMinor: 5000n,
+                },
+              ],
+            },
+          },
+        },
+      },
+    });
+  }, "Installment.paidMinor and status must reconcile exactly with active PaymentApplication rows");
+
+  // FIN-05C: PaymentApplication rows cannot allocate more than their parent Payment.
+  await expectConstraintRejection("aplicaciones superiores al pago (FIN-05)", "verification-fin05-overapplication", async (tx) => {
+    const userId = "verification-fin05-overapplication";
+    await tx.user.create({ data: { id: userId, name: "FIN05 Application", email: "fin05-application@radar-financiero.local" } });
+    const bank = await tx.financialAccount.create({ data: { userId, name: "Banco", type: "CHECKING" } });
+    const card = await tx.financialAccount.create({
+      data: {
+        userId,
+        name: "Tarjeta Application",
+        type: "CREDIT_CARD",
+        lastFour: "4444",
+        creditCard: { create: { statementDay: 8, paymentDueDay: 28, creditLimitMinor: 100_000n } },
+      },
+    });
+    const purchase = await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "PURCHASE",
+        concept: "MSI para aplicación excesiva",
+        amountMinor: 10000n,
+        occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+        civilDate: new Date("2026-01-01T00:00:00.000Z"),
+        movements: { create: { accountId: card.id, kind: "CREDIT_CHARGE", amountMinor: -10000n } },
+        purchaseDetail: { create: { financingMode: "MSI" } },
+        installmentPlan: {
+          create: {
+            creditAccountId: card.id,
+            principalMinor: 10000n,
+            installmentCount: 1,
+            firstInstallmentDate: new Date("2026-02-01T00:00:00.000Z"),
+            installments: {
+              create: {
+                installmentNo: 1,
+                dueDate: new Date("2026-02-01T00:00:00.000Z"),
+                principalMinor: 10000n,
+                paidMinor: 5000n,
+                status: "PARTIALLY_PAID",
+              },
+            },
+          },
+        },
+      },
+      include: { installmentPlan: { include: { installments: true } } },
+    });
+    const paymentOperation = await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "CARD_PAYMENT",
+        concept: "Pago menor a su aplicación",
+        amountMinor: 4000n,
+        occurredAt: new Date("2026-01-02T12:00:00.000Z"),
+        civilDate: new Date("2026-01-02T00:00:00.000Z"),
+        movements: {
+          create: [
+            { accountId: bank.id, kind: "CASH_OUT", amountMinor: -4000n },
+            { accountId: card.id, kind: "CREDIT_PAYMENT", amountMinor: 4000n },
+          ],
+        },
+        payment: {
+          create: {
+            creditAccountId: card.id,
+            amountMinor: 4000n,
+            paidAt: new Date("2026-01-02T12:00:00.000Z"),
+          },
+        },
+      },
+      include: { payment: true },
+    });
+    await tx.paymentApplication.create({
+      data: {
+        userId,
+        paymentId: paymentOperation.payment!.id,
+        installmentId: purchase.installmentPlan!.installments[0]!.id,
+        amountMinor: 5000n,
+      },
+    });
+  }, "PaymentApplication sum cannot exceed Payment.amountMinor");
+
+  // FIN-05D: Active POSTED refunds exceeding original PURCHASE amountMinor
+  await expectConstraintRejection("devolución superior al importe de la compra original (FIN-05)", "verification-fin05-overrefund", async (tx) => {
+    const userId = "verification-fin05-overrefund";
+    await tx.user.create({ data: { id: userId, name: "FIN05 Refund", email: "fin05-refund@radar-financiero.local" } });
+    const bank = await tx.financialAccount.create({ data: { userId, name: "Banco", type: "CHECKING" } });
+    const purchase = await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "PURCHASE",
+        concept: "Compra reembolsable",
+        amountMinor: 10000n,
+        occurredAt: new Date("2026-01-01T12:00:00.000Z"),
+        civilDate: new Date("2026-01-01T00:00:00.000Z"),
+        movements: { create: { accountId: bank.id, kind: "CASH_OUT", amountMinor: -10000n } },
+        purchaseDetail: { create: { financingMode: "DEBIT" } },
+      },
+    });
+    await tx.financialOperation.create({
+      data: {
+        userId,
+        createdByUserId: userId,
+        type: "REFUND",
+        concept: "Devolución excesiva SQL",
+        amountMinor: 10001n,
+        sourceOperationId: purchase.id,
+        occurredAt: new Date("2026-01-02T12:00:00.000Z"),
+        civilDate: new Date("2026-01-02T00:00:00.000Z"),
+        movements: { create: { accountId: bank.id, kind: "REFUND", amountMinor: 10001n } },
+        refundAsRefund: {
+          create: {
+            originalOperationId: purchase.id,
+            amountMinor: 10001n,
+          },
+        },
+      },
+    });
+  }, "Active POSTED refunds must reference a PURCHASE and their sum cannot exceed");
+
+  // FIN-07: Effective price intervals for one subscription must never overlap.
+  await expectConstraintRejection("vigencias de precio solapadas (FIN-07)", "verification-fin07-price-overlap", async (tx) => {
+    const userId = "verification-fin07-price-overlap";
+    await tx.user.create({ data: { id: userId, name: "FIN07 Price", email: "fin07-price@radar-financiero.local" } });
+    const account = await tx.financialAccount.create({ data: { userId, name: "Banco", type: "CHECKING" } });
+    const category = await tx.category.create({ data: { userId, name: "Servicios", slug: "servicios" } });
+    const merchant = await tx.merchant.create({ data: { userId, name: "Servicio FIN07", normalizedName: "servicio-fin07" } });
+    await tx.subscription.create({
+      data: {
+        userId,
+        merchantId: merchant.id,
+        categoryId: category.id,
+        paymentAccountId: account.id,
+        name: "Servicio FIN07",
+        amountMinor: 10000n,
+        frequency: "MONTHLY",
+        nextChargeDate: new Date("2027-01-01T00:00:00.000Z"),
+        priceHistory: {
+          create: [
+            {
+              amountMinor: 10000n,
+              effectiveFrom: new Date("2027-01-01T00:00:00.000Z"),
+              effectiveTo: new Date("2027-03-01T00:00:00.000Z"),
+            },
+            {
+              amountMinor: 12000n,
+              effectiveFrom: new Date("2027-02-01T00:00:00.000Z"),
+            },
+          ],
+        },
+      },
+    });
+  }, "SubscriptionPrice intervals for one subscription cannot overlap");
 }
 
 async function verifyOwnershipIsolation() {

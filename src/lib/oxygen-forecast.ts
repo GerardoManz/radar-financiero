@@ -1,7 +1,8 @@
 import { Temporal } from "@js-temporal/polyfill";
 
 import { formatMxn, minorToDecimalString, minorToJson, sumMinor } from "@/lib/money";
-import { computeSharePercent } from "@/lib/radar-insights";
+import { computeSharePercent, monthlyEquivalentMinor } from "@/lib/radar-insights";
+import type { SubscriptionFrequencyKind } from "@/lib/subscription";
 
 export type OpenInstallmentInput = {
   dueDate: string;
@@ -11,7 +12,7 @@ export type OpenInstallmentInput = {
 export type ActiveSubscriptionInput = {
   name: string;
   amountMinor: bigint;
-  frequency: "MONTHLY" | "ANNUAL";
+  frequency: SubscriptionFrequencyKind;
   nextChargeDate: string;
 };
 
@@ -56,13 +57,7 @@ export function buildOxygenCurve(input: {
     );
 
     const subscriptionsMinor = sumMinor(
-      input.activeSubscriptions
-        .filter((sub) => {
-          if (sub.frequency === "MONTHLY") return true;
-          const nextYm = Temporal.PlainDate.from(sub.nextChargeDate).toPlainYearMonth();
-          return nextYm.month === ym.month;
-        })
-        .map((sub) => sub.amountMinor),
+      input.activeSubscriptions.map((sub) => subscriptionOutflowInMonth(sub, ym)),
     );
 
     const committedMinor = msiMinor + subscriptionsMinor;
@@ -88,6 +83,32 @@ export function buildOxygenCurve(input: {
   }
 
   return result;
+}
+
+function subscriptionOutflowInMonth(
+  sub: ActiveSubscriptionInput,
+  ym: Temporal.PlainYearMonth,
+): bigint {
+  switch (sub.frequency) {
+    case "WEEKLY":
+      return monthlyEquivalentMinor(sub.amountMinor, "WEEKLY");
+    case "BIWEEKLY":
+      return sub.amountMinor * 2n;
+    case "MONTHLY":
+      return sub.amountMinor;
+    case "BIMONTHLY":
+    case "QUARTERLY":
+    case "SEMIANNUAL": {
+      const step = sub.frequency === "BIMONTHLY" ? 2 : sub.frequency === "QUARTERLY" ? 3 : 6;
+      const nextYm = Temporal.PlainDate.from(sub.nextChargeDate).toPlainYearMonth();
+      const diffMonths = (ym.year - nextYm.year) * 12 + (ym.month - nextYm.month);
+      return ((diffMonths % step) + step) % step === 0 ? sub.amountMinor : 0n;
+    }
+    case "ANNUAL": {
+      const nextYm = Temporal.PlainDate.from(sub.nextChargeDate).toPlainYearMonth();
+      return nextYm.month === ym.month ? sub.amountMinor : 0n;
+    }
+  }
 }
 
 export type CardCutoffAdviceDto = {

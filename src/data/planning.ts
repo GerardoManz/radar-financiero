@@ -1,5 +1,7 @@
 import "server-only";
 
+import { Temporal } from "@js-temporal/polyfill";
+
 import { Prisma } from "@/generated/prisma/client";
 import { recordAudit } from "@/data/audit-events";
 import {
@@ -17,7 +19,11 @@ import {
   buildNewBudget,
   buildNewGoal,
   computeGoalProgress,
+  evaluateBudgetUsage,
+  matchBudgetSpentMinor,
   PlanningRuleError,
+  type BudgetAlertLevel,
+  type BudgetConsumptionItem,
   type NewBudgetInput,
   type NewGoalInput,
 } from "@/lib/planning";
@@ -37,18 +43,103 @@ export type BudgetDto = {
   id: string;
   name: string;
   period: string;
+  scopeLabel: string;
+  categorySlug: string | null;
   limitFormatted: string;
+  spentFormatted: string;
+  remainingFormatted: string;
+  exceededByFormatted: string | null;
+  usagePercent: number;
+  barPercent: number;
+  alertLevel: BudgetAlertLevel;
   startsOn: string;
+  periodKey: string;
 };
 
-export async function listUserPlanning(userId: string): Promise<{
+export async function listUserPlanning(
+  userId: string,
+  currentMonthKey?: string,
+): Promise<{
   goals: GoalDto[];
   budgets: BudgetDto[];
 }> {
-  const [goals, budgets] = await Promise.all([
+  let resolvedMonthKey = currentMonthKey;
+  if (!resolvedMonthKey) {
+    const settings = await db.userSettings.findUnique({
+      where: { userId },
+      select: { timezone: true },
+    });
+    const timezone = settings?.timezone ?? "America/Mexico_City";
+    resolvedMonthKey = Temporal.Now.plainDateISO(timezone).toPlainYearMonth().toString();
+  }
+
+  const yearMonth = Temporal.PlainYearMonth.from(resolvedMonthKey);
+  const monthStartDb = civilDateToDatabase(yearMonth.toPlainDate({ day: 1 }).toString());
+  const nextMonthStartDb = civilDateToDatabase(
+    yearMonth.add({ months: 1 }).toPlainDate({ day: 1 }).toString(),
+  );
+
+  const [goals, budgets, monthOperations] = await Promise.all([
     db.goal.findMany({ where: { userId }, orderBy: [{ status: "asc" }, { createdAt: "desc" }] }),
-    db.budget.findMany({ where: { userId }, orderBy: { createdAt: "desc" } }),
+    db.budget.findMany({
+      where: { userId },
+      include: { category: { select: { name: true, slug: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    db.financialOperation.findMany({
+      where: {
+        userId,
+        status: "POSTED",
+        type: { in: ["PURCHASE", "REFUND"] },
+        civilDate: { gte: monthStartDb, lt: nextMonthStartDb },
+      },
+      select: {
+        type: true,
+        amountMinor: true,
+        civilDate: true,
+        purchaseDetail: {
+          select: {
+            isAntExpenseCandidate: true,
+            category: { select: { slug: true } },
+          },
+        },
+        refundAsRefund: {
+          select: {
+            originalOperation: {
+              select: {
+                purchaseDetail: {
+                  select: {
+                    isAntExpenseCandidate: true,
+                    category: { select: { slug: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    }),
   ]);
+
+  const consumptionItems: BudgetConsumptionItem[] = monthOperations.map((op) => {
+    const civilDate = op.civilDate.toISOString().slice(0, 10);
+    if (op.type === "REFUND") {
+      const originalDetail = op.refundAsRefund?.originalOperation?.purchaseDetail;
+      return {
+        civilDate,
+        categorySlug: originalDetail?.category?.slug ?? null,
+        isAnt: Boolean(originalDetail?.isAntExpenseCandidate),
+        netMinor: -op.amountMinor,
+      };
+    }
+
+    return {
+      civilDate,
+      categorySlug: op.purchaseDetail?.category?.slug ?? null,
+      isAnt: Boolean(op.purchaseDetail?.isAntExpenseCandidate),
+      netMinor: op.amountMinor,
+    };
+  });
 
   return {
     goals: goals.map((goal) => {
@@ -64,13 +155,34 @@ export async function listUserPlanning(userId: string): Promise<{
         progressPercent: progress.progressPercent,
       };
     }),
-    budgets: budgets.map((budget) => ({
-      id: budget.id,
-      name: budget.name,
-      period: budget.period,
-      limitFormatted: formatMxn(budget.limitMinor),
-      startsOn: budget.startsOn.toISOString().slice(0, 10),
-    })),
+    budgets: budgets.map((budget) => {
+      const startsOn = budget.startsOn.toISOString().slice(0, 10);
+      const endsOn = budget.endsOn ? budget.endsOn.toISOString().slice(0, 10) : null;
+      const categorySlug = budget.category?.slug ?? null;
+      const spentMinor = matchBudgetSpentMinor(
+        { categorySlug, startsOn, endsOn },
+        resolvedMonthKey,
+        consumptionItems,
+      );
+      const usage = evaluateBudgetUsage(spentMinor, budget.limitMinor);
+
+      return {
+        id: budget.id,
+        name: budget.name,
+        period: budget.period,
+        scopeLabel: budget.category?.name ?? "Todo el gasto del mes",
+        categorySlug,
+        limitFormatted: formatMxn(budget.limitMinor),
+        spentFormatted: formatMxn(usage.spentMinor),
+        remainingFormatted: formatMxn(usage.remainingMinor),
+        exceededByFormatted: usage.exceededByMinor > 0n ? formatMxn(usage.exceededByMinor) : null,
+        usagePercent: usage.usagePercent,
+        barPercent: usage.barPercent,
+        alertLevel: usage.alertLevel,
+        startsOn,
+        periodKey: resolvedMonthKey,
+      };
+    }),
   };
 }
 
@@ -193,6 +305,7 @@ export async function createUserBudget(
     name: built.name,
     limitMinor: built.limitMinor,
     startsOn: built.startsOn,
+    categorySlug: built.categorySlug,
   });
 
   try {
@@ -207,6 +320,15 @@ export async function createUserBudget(
       });
       if (exists) throw new PlanningRuleError("Ya existe un presupuesto con ese nombre para esa fecha.");
 
+      const category = built.categorySlug && built.categoryName
+        ? await tx.category.upsert({
+            where: { userId_slug: { userId, slug: built.categorySlug } },
+            create: { userId, name: built.categoryName, slug: built.categorySlug, isSystem: true },
+            update: {},
+            select: { id: true },
+          })
+        : null;
+
       const created = await tx.budget.create({
         data: {
           userId,
@@ -214,6 +336,7 @@ export async function createUserBudget(
           limitMinor: built.limitMinor,
           startsOn: startsOnDb,
           period: "MONTHLY",
+          categoryId: category?.id ?? null,
         },
       });
 
@@ -222,7 +345,7 @@ export async function createUserBudget(
         entityType: "Budget",
         entityId: created.id,
         action: "CREATE",
-        after: { period: created.period },
+        after: { period: created.period, hasCategory: Boolean(category?.id) },
       });
 
       await completeIdempotency(tx, idempotencyKey, { budgetId: created.id });

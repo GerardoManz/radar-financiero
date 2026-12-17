@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, SlidersHorizontal } from "lucide-react";
+import { BarChart3, CalendarClock, SlidersHorizontal, Target } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
@@ -13,7 +13,7 @@ import type { RadarWorkspaceData } from "@/data/radar-insights";
 import { RadarExperience } from "../radar/radar-experience";
 import { AnalyticsExperience } from "./analytics-experience";
 
-export type AnalysisView = "reports" | "simulator";
+export type AnalysisView = "charts" | "forecast" | "simulator" | "goals";
 
 export function AnalysisWorkspace({
   initialView,
@@ -46,48 +46,42 @@ export function AnalysisWorkspace({
 }) {
   const [view, setView] = useState<AnalysisView>(initialView);
 
+  const tabs: Array<{ key: AnalysisView; label: string; icon: typeof BarChart3 }> = [
+    { key: "charts", label: "Gráficas", icon: BarChart3 },
+    { key: "forecast", label: "Pronóstico y cortes", icon: CalendarClock },
+    { key: "simulator", label: "Simulador", icon: SlidersHorizontal },
+    { key: "goals", label: "Metas y cierre", icon: Target },
+  ];
+
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#e5e1d8] bg-white p-1.5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
-        <button
-          type="button"
-          onClick={() => setView("reports")}
-          className={`relative flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition sm:text-sm ${
-            view === "reports"
-              ? "text-white"
-              : "text-[#5e5b52] hover:bg-[#f7f6f2] hover:text-[#181816]"
-          }`}
-        >
-          {view === "reports" ? (
-            <motion.span
-              layoutId="analysis-tab-active-pill"
-              transition={{ type: "spring", stiffness: 420, damping: 34 }}
-              className="absolute inset-0 rounded-xl bg-[#155e4b]"
-            />
-          ) : null}
-          <BarChart3 aria-hidden="true" className="relative z-10 size-4 shrink-0" />
-          <span className="relative z-10">Gráficas, metas y cierre</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setView("simulator")}
-          className={`relative flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition sm:text-sm ${
-            view === "simulator"
-              ? "text-white"
-              : "text-[#5e5b52] hover:bg-[#f7f6f2] hover:text-[#181816]"
-          }`}
-        >
-          {view === "simulator" ? (
-            <motion.span
-              layoutId="analysis-tab-active-pill"
-              transition={{ type: "spring", stiffness: 420, damping: 34 }}
-              className="absolute inset-0 rounded-xl bg-[#155e4b]"
-            />
-          ) : null}
-          <SlidersHorizontal aria-hidden="true" className="relative z-10 size-4 shrink-0" />
-          <span className="relative z-10">Simulador de ahorro</span>
-        </button>
+      {/* 4 separated, focused tabs so charts, forecast, simulator, and goals never crowd one page */}
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#e5e1d8] bg-white p-1.5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:grid-cols-4">
+        {tabs.map(({ key, label, icon: Icon }) => {
+          const active = view === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setView(key)}
+              className={`relative flex min-h-11 items-center justify-center gap-2 rounded-xl px-2.5 text-xs font-semibold transition sm:text-sm ${
+                active
+                  ? "text-white"
+                  : "text-[#5e5b52] hover:bg-[#f7f6f2] hover:text-[#181816]"
+              }`}
+            >
+              {active ? (
+                <motion.span
+                  layoutId="analysis-tab-active-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  className="absolute inset-0 rounded-xl bg-[#155e4b]"
+                />
+              ) : null}
+              <Icon aria-hidden="true" className="relative z-10 size-4 shrink-0" />
+              <span className="relative z-10 truncate">{label}</span>
+            </button>
+          );
+        })}
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -98,23 +92,24 @@ export function AnalysisWorkspace({
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.18, ease: "easeOut" }}
         >
-          {view === "reports" ? (
-        <AnalyticsExperience
-          analytics={analytics}
-          oxygen={oxygen}
-          monthlyCloses={monthlyCloses}
-          goals={goals}
-          budgets={budgets}
-          defaultDate={defaultDate}
-          defaultPeriodKey={defaultPeriodKey}
-          goalRequestId={goalRequestId}
-          budgetRequestId={budgetRequestId}
-          closeRequestId={closeRequestId}
-          contributeRequestIds={contributeRequestIds}
-        />
-      ) : (
-        <RadarExperience workspace={radarWorkspace} />
-      )}
+          {view === "simulator" ? (
+            <RadarExperience workspace={radarWorkspace} />
+          ) : (
+            <AnalyticsExperience
+              section={view}
+              analytics={analytics}
+              oxygen={oxygen}
+              monthlyCloses={monthlyCloses}
+              goals={goals}
+              budgets={budgets}
+              defaultDate={defaultDate}
+              defaultPeriodKey={defaultPeriodKey}
+              goalRequestId={goalRequestId}
+              budgetRequestId={budgetRequestId}
+              closeRequestId={closeRequestId}
+              contributeRequestIds={contributeRequestIds}
+            />
+          )}
         </motion.div>
       </AnimatePresence>
     </div>

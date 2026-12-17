@@ -1,92 +1,314 @@
 "use client";
 
 import * as echarts from "echarts";
-import { useEffect, useRef } from "react";
+import { BarChart3, Eye, Sparkles, Table2, TrendingUp } from "lucide-react";
+import { motion } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import { AnimatedMoneyFlip, AnimatedProgressBar } from "@/components/motion-primitives";
 import { useThemePreference } from "@/components/theme-mode";
 import type { CategoryBreakdownPoint, MonthlyPerspectivePoint } from "@/data/analytics";
 import type { OxygenMonthDto } from "@/lib/oxygen-forecast";
+
+const MONTH_SHORT_ES = [
+  "Ene",
+  "Feb",
+  "Mar",
+  "Abr",
+  "May",
+  "Jun",
+  "Jul",
+  "Ago",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dic",
+];
+
+const MONTH_LONG_ES = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+];
+
+function formatMonthShort(ym: string): string {
+  const [year, monthStr] = ym.split("-");
+  const idx = Number(monthStr) - 1;
+  if (!year || Number.isNaN(idx) || idx < 0 || idx > 11) return ym;
+  return `${MONTH_SHORT_ES[idx]} ${year.slice(2)}`;
+}
+
+function formatMonthLong(ym: string): string {
+  const [year, monthStr] = ym.split("-");
+  const idx = Number(monthStr) - 1;
+  if (!year || Number.isNaN(idx) || idx < 0 || idx > 11) return ym;
+  return `${MONTH_LONG_ES[idx]} ${year}`;
+}
+
+function formatAxisMxn(value: number): string {
+  if (value === 0) return "$0";
+  if (Math.abs(value) >= 1000) {
+    const k = value / 1000;
+    return `$${Number.isInteger(k) ? k.toFixed(0) : k.toFixed(1)}k`;
+  }
+  return `$${value}`;
+}
+
+function formatNumberMxn(num: number): string {
+  return new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: "MXN",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(num);
+}
+
+const DEMO_MONTHLY_SERIES: MonthlyPerspectivePoint[] = [
+  {
+    month: "2026-09",
+    incomeDecimal: "18500.00",
+    consumptionDecimal: "12400.00",
+    cardPaymentDecimal: "3200.00",
+    incomeFormatted: "$18,500.00",
+    consumptionFormatted: "$12,400.00",
+    cardPaymentFormatted: "$3,200.00",
+  },
+  {
+    month: "2026-10",
+    incomeDecimal: "19200.00",
+    consumptionDecimal: "13950.00",
+    cardPaymentDecimal: "3800.00",
+    incomeFormatted: "$19,200.00",
+    consumptionFormatted: "$13,950.00",
+    cardPaymentFormatted: "$3,800.00",
+  },
+  {
+    month: "2026-11",
+    incomeDecimal: "21000.00",
+    consumptionDecimal: "11800.00",
+    cardPaymentDecimal: "4100.00",
+    incomeFormatted: "$21,000.00",
+    consumptionFormatted: "$11,800.00",
+    cardPaymentFormatted: "$4,100.00",
+  },
+  {
+    month: "2026-12",
+    incomeDecimal: "24500.00",
+    consumptionDecimal: "13100.00",
+    cardPaymentDecimal: "3600.00",
+    incomeFormatted: "$24,500.00",
+    consumptionFormatted: "$13,100.00",
+    cardPaymentFormatted: "$3,600.00",
+  },
+];
+
+const DEMO_CATEGORY_BREAKDOWN: CategoryBreakdownPoint[] = [
+  { name: "Alimentos y despensa", decimalAmount: "4850.00", formatted: "$4,850.00", sharePercent: 37 },
+  { name: "Servicios (CFE, agua, internet)", decimalAmount: "2650.00", formatted: "$2,650.00", sharePercent: 20.2 },
+  { name: "Transporte y gasolina", decimalAmount: "2400.00", formatted: "$2,400.00", sharePercent: 18.3 },
+  { name: "Gastos hormiga", decimalAmount: "1890.00", formatted: "$1,890.00", sharePercent: 14.4 },
+  { name: "Suscripciones y entretenimiento", decimalAmount: "1310.00", formatted: "$1,310.00", sharePercent: 10.1 },
+];
 
 function getChartTheme(isDark: boolean) {
   return {
     tooltipBg: isDark ? "#1d1c1a" : "#ffffff",
     tooltipBorder: isDark ? "#3f3c36" : "#e5e1d8",
     tooltipText: isDark ? "#f2efe9" : "#181816",
-    legendText: isDark ? "#b5b0a4" : "#5e5b52",
-    axisLine: isDark ? "#2f2d29" : "#e5e1d8",
-    splitLine: isDark ? "#262522" : "#f0eee8",
-    axisLabel: isDark ? "#b5b0a4" : "#5e5b52",
+    legendText: isDark ? "#d6d1c5" : "#45423b",
+    axisLine: isDark ? "#3a3731" : "#dcd7cc",
+    splitLine: isDark ? "#292824" : "#ece9e0",
+    axisLabel: isDark ? "#cbc6ba" : "#4a4740",
     pieBorder: isDark ? "#1d1c1a" : "#ffffff",
-    income: isDark ? "#43b592" : "#155e4b",
-    consumption: isDark ? "#e0765e" : "#b4432c",
-    cardPayment: isDark ? "#7da6e0" : "#2b4c7e",
+    income: isDark ? "#3ecf9e" : "#155e4b",
+    incomeSoft: isDark ? "rgba(62, 207, 158, 0.22)" : "rgba(21, 94, 75, 0.16)",
+    consumption: isDark ? "#f08269" : "#c24129",
+    consumptionSoft: isDark ? "rgba(240, 130, 105, 0.22)" : "rgba(194, 65, 41, 0.15)",
+    cardPayment: isDark ? "#7db0f5" : "#2b5592",
+    cardPaymentSoft: isDark ? "rgba(125, 176, 245, 0.22)" : "rgba(43, 85, 146, 0.14)",
     donutColors: isDark
-      ? ["#43b592", "#7da6e0", "#e0765e", "#e0a83e", "#76b09c", "#b884a6", "#6bc4c9", "#de946f"]
-      : ["#155e4b", "#2b4c7e", "#b4432c", "#9a6700", "#5a7d6c", "#7c4d6b", "#3d7c8a", "#c46d45"],
+      ? ["#3ecf9e", "#7db0f5", "#f08269", "#eab854", "#6bc4c9", "#c98bb8", "#8bc79a", "#e69c73"]
+      : ["#155e4b", "#2b5592", "#c24129", "#b07600", "#1e7a7f", "#8a4b76", "#4b7f62", "#c96a3b"],
   };
 }
 
+/* -------------------------------------------------------------------------- */
+/* 1. DYNAMIC MONTHLY PERSPECTIVE CHART (Bars / Smooth Area + Month Inspector) */
+/* -------------------------------------------------------------------------- */
 export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspectivePoint[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { effectiveTheme } = useThemePreference();
+  const [chartType, setChartType] = useState<"bar" | "area">("bar");
+  const [showDemo, setShowDemo] = useState(false);
+  const [visibleKeys, setVisibleKeys] = useState<{
+    income: boolean;
+    consumption: boolean;
+    cardPayment: boolean;
+  }>({
+    income: true,
+    consumption: true,
+    cardPayment: true,
+  });
+
+  const activeSeries = useMemo(
+    () => (series.length > 0 ? series : showDemo ? DEMO_MONTHLY_SERIES : []),
+    [series, showDemo],
+  );
+  const [selectedIndex, setSelectedIndex] = useState<number>(-1);
+
+  const inspectedPoint = useMemo(() => {
+    if (activeSeries.length === 0) return null;
+    if (selectedIndex >= 0 && selectedIndex < activeSeries.length) {
+      return activeSeries[selectedIndex];
+    }
+    return activeSeries[activeSeries.length - 1];
+  }, [activeSeries, selectedIndex]);
 
   useEffect(() => {
     const node = containerRef.current;
-    if (!node || series.length === 0) return;
+    if (!node || activeSeries.length === 0) return;
 
     const palette = getChartTheme(effectiveTheme === "dark");
     const chart = echarts.init(node, undefined, { renderer: "canvas" });
 
-    chart.setOption({
-      backgroundColor: "transparent",
-      animationDuration: 420,
-      animationEasing: "cubicOut",
-      tooltip: {
-        trigger: "axis",
-        backgroundColor: palette.tooltipBg,
-        borderColor: palette.tooltipBorder,
-        borderWidth: 1,
-        textStyle: { color: palette.tooltipText, fontSize: 12 },
-      },
-      legend: {
-        top: 0,
-        textStyle: { color: palette.legendText, fontSize: 11 },
-      },
-      grid: { left: 10, right: 10, top: 38, bottom: 14, containLabel: true },
-      xAxis: {
-        type: "category",
-        data: series.map((point) => point.month),
-        axisLine: { lineStyle: { color: palette.axisLine } },
-        axisLabel: { color: palette.axisLabel, fontSize: 11 },
-      },
-      yAxis: {
-        type: "value",
-        splitLine: { lineStyle: { color: palette.splitLine } },
-        axisLabel: { color: palette.axisLabel, fontSize: 11 },
-      },
-      series: [
-        {
-          name: "Ingresos",
-          type: "bar",
-          barMaxWidth: 20,
-          itemStyle: { color: palette.income, borderRadius: [5, 5, 0, 0] },
-          data: series.map((point) => point.incomeDecimal),
+    const isArea = chartType === "area";
+    const builtSeries: echarts.SeriesOption[] = [];
+
+    if (visibleKeys.income) {
+      builtSeries.push({
+        name: "Ingresos",
+        type: isArea ? "line" : "bar",
+        smooth: isArea ? 0.36 : undefined,
+        symbolSize: 9,
+        barMaxWidth: 28,
+        lineStyle: isArea ? { width: 3.2, color: palette.income } : undefined,
+        areaStyle: isArea
+          ? {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: palette.incomeSoft },
+                { offset: 1, color: "rgba(0,0,0,0)" },
+              ]),
+            }
+          : undefined,
+        itemStyle: {
+          color: palette.income,
+          borderRadius: isArea ? undefined : [7, 7, 0, 0],
         },
-        {
-          name: "Consumo neto",
-          type: "bar",
-          barMaxWidth: 20,
-          itemStyle: { color: palette.consumption, borderRadius: [5, 5, 0, 0] },
-          data: series.map((point) => point.consumptionDecimal),
+        emphasis: { focus: "series" },
+        data: activeSeries.map((point) => Number(point.incomeDecimal)),
+      });
+    }
+
+    if (visibleKeys.consumption) {
+      builtSeries.push({
+        name: "Gasto neto",
+        type: isArea ? "line" : "bar",
+        smooth: isArea ? 0.36 : undefined,
+        symbolSize: 9,
+        barMaxWidth: 28,
+        lineStyle: isArea ? { width: 3.2, color: palette.consumption } : undefined,
+        areaStyle: isArea
+          ? {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: palette.consumptionSoft },
+                { offset: 1, color: "rgba(0,0,0,0)" },
+              ]),
+            }
+          : undefined,
+        itemStyle: {
+          color: palette.consumption,
+          borderRadius: isArea ? undefined : [7, 7, 0, 0],
         },
-        {
-          name: "Pagos tarjeta",
-          type: "bar",
-          barMaxWidth: 20,
-          itemStyle: { color: palette.cardPayment, borderRadius: [5, 5, 0, 0] },
-          data: series.map((point) => point.cardPaymentDecimal),
+        emphasis: { focus: "series" },
+        data: activeSeries.map((point) => Number(point.consumptionDecimal)),
+      });
+    }
+
+    if (visibleKeys.cardPayment) {
+      builtSeries.push({
+        name: "Pagos tarjeta",
+        type: isArea ? "line" : "bar",
+        smooth: isArea ? 0.36 : undefined,
+        symbolSize: 8,
+        barMaxWidth: 28,
+        lineStyle: isArea ? { width: 2.8, type: "dashed", color: palette.cardPayment } : undefined,
+        itemStyle: {
+          color: palette.cardPayment,
+          borderRadius: isArea ? undefined : [7, 7, 0, 0],
         },
-      ],
+        emphasis: { focus: "series" },
+        data: activeSeries.map((point) => Number(point.cardPaymentDecimal)),
+      });
+    }
+
+    chart.setOption(
+      {
+        backgroundColor: "transparent",
+        animationDuration: 620,
+        animationEasing: "cubicOut",
+        tooltip: {
+          trigger: "axis",
+          axisPointer: {
+            type: isArea ? "line" : "shadow",
+            shadowStyle: { color: effectiveTheme === "dark" ? "rgba(255,255,255,0.04)" : "rgba(21,94,75,0.05)" },
+          },
+          backgroundColor: palette.tooltipBg,
+          borderColor: palette.tooltipBorder,
+          borderWidth: 1,
+          padding: [10, 14],
+          textStyle: { color: palette.tooltipText, fontSize: 12 },
+          formatter: (params: unknown) => {
+            const list = Array.isArray(params) ? params : [];
+            const first = list[0] as { dataIndex?: number } | undefined;
+            const idx = first?.dataIndex ?? 0;
+            const point = activeSeries[idx];
+            if (!point) return "";
+            const rows = list
+              .map((entry: { marker?: string; seriesName?: string; value?: number }) => {
+                const val = typeof entry.value === "number" ? formatNumberMxn(entry.value) : "$0.00";
+                return `<div style="display:flex;justify-content:space-between;gap:16px;margin-top:4px;"><span>${entry.marker ?? ""} ${entry.seriesName ?? ""}</span><strong style="font-family:monospace;">${val}</strong></div>`;
+              })
+              .join("");
+            return `<div style="font-weight:700;margin-bottom:4px;">${formatMonthLong(point.month)}</div>${rows}`;
+          },
+        },
+        grid: { left: 8, right: 12, top: 18, bottom: 12, containLabel: true },
+        xAxis: {
+          type: "category",
+          data: activeSeries.map((point) => formatMonthShort(point.month)),
+          axisLine: { lineStyle: { color: palette.axisLine } },
+          axisTick: { show: false },
+          axisLabel: { color: palette.axisLabel, fontSize: 12, fontWeight: 600, margin: 12 },
+        },
+        yAxis: {
+          type: "value",
+          splitNumber: 4,
+          splitLine: { lineStyle: { color: palette.splitLine, type: "dashed" } },
+          axisLabel: {
+            color: palette.axisLabel,
+            fontSize: 11,
+            fontWeight: 600,
+            formatter: (val: number) => formatAxisMxn(val),
+          },
+        },
+        series: builtSeries,
+      },
+      true,
+    );
+
+    chart.on("click", (params) => {
+      if (typeof params.dataIndex === "number") {
+        setSelectedIndex(params.dataIndex);
+      }
     });
 
     const observer = new ResizeObserver(() => chart.resize());
@@ -96,51 +318,292 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
       observer.disconnect();
       chart.dispose();
     };
-  }, [series, effectiveTheme]);
+  }, [activeSeries, effectiveTheme, chartType, visibleKeys]);
 
-  if (series.length === 0) {
+  function toggleSeriesKey(key: "income" | "consumption" | "cardPayment") {
+    setVisibleKeys((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      if (!next.income && !next.consumption && !next.cardPayment) return prev;
+      return next;
+    });
+  }
+
+  if (series.length === 0 && !showDemo) {
     return (
-      <div className="grid h-64 place-items-center rounded-xl border border-dashed border-[#d3cec2] bg-[#f7f6f2] text-xs text-[#5e5b52]">
-        Registra tus primeros movimientos para ver tu comparativo mensual.
+      <div className="flex h-72 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#d3cec2] bg-[#f7f6f2] p-6 text-center">
+        <BarChart3 aria-hidden="true" className="size-8 text-[#155e4b]" />
+        <div>
+          <p className="text-sm font-bold text-[#181816]">Aún no hay meses registrados para graficar</p>
+          <p className="mt-1 max-w-sm text-xs text-[#5e5b52]">
+            Cuando guardes tus primeros ingresos o gastos se dibujarán aquí. Si quieres ver cómo funciona, activa el ejemplo interactivo.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowDemo(true)}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a]"
+        >
+          <Eye aria-hidden="true" className="size-4" />
+          Ver ejemplo interactivo
+        </button>
       </div>
     );
   }
 
-  return <div ref={containerRef} className="h-64 w-full" aria-label="Gráfica mensual de ingresos, consumo y pagos" />;
+  const netBalance =
+    inspectedPoint
+      ? Number(inspectedPoint.incomeDecimal) - Number(inspectedPoint.consumptionDecimal)
+      : 0;
+
+  return (
+    <div className="space-y-4">
+      {series.length === 0 && showDemo ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ebd9a7] bg-[#fef8e7] px-3.5 py-2 text-xs font-semibold text-[#6b4800]">
+          <span className="inline-flex items-center gap-1.5">
+            <Sparkles aria-hidden="true" className="size-3.5" />
+            Modo ejemplo interactivo (no son tus datos reales)
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowDemo(false)}
+            className="underline underline-offset-4 hover:text-[#181816]"
+          >
+            Ocultar ejemplo
+          </button>
+        </div>
+      ) : null}
+
+      {/* Interactive Toolbar: Series toggles + Bars vs Area Curve switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="Series visibles">
+          {[
+            { key: "income" as const, label: "Ingresos", dot: "bg-[#155e4b]" },
+            { key: "consumption" as const, label: "Gasto neto", dot: "bg-[#c24129]" },
+            { key: "cardPayment" as const, label: "Pagos tarjeta", dot: "bg-[#2b5592]" },
+          ].map((item) => {
+            const active = visibleKeys[item.key];
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => toggleSeriesKey(item.key)}
+                aria-pressed={active}
+                className={`inline-flex min-h-8 items-center gap-2 rounded-lg border px-2.5 text-xs font-semibold transition ${
+                  active
+                    ? "border-[#d3cec2] bg-white text-[#181816] shadow-2xs"
+                    : "border-[#e5e1d8] bg-[#f7f6f2] text-[#858074] opacity-65"
+                }`}
+              >
+                <span className={`size-2.5 rounded-full ${item.dot}`} />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="inline-flex rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-1">
+          <button
+            type="button"
+            onClick={() => setChartType("bar")}
+            className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
+              chartType === "bar"
+                ? "bg-[#155e4b] text-white"
+                : "text-[#5e5b52] hover:text-[#181816]"
+            }`}
+          >
+            <BarChart3 aria-hidden="true" className="size-3.5" />
+            Barras
+          </button>
+          <button
+            type="button"
+            onClick={() => setChartType("area")}
+            className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition ${
+              chartType === "area"
+                ? "bg-[#155e4b] text-white"
+                : "text-[#5e5b52] hover:text-[#181816]"
+            }`}
+          >
+            <TrendingUp aria-hidden="true" className="size-3.5" />
+            Curva
+          </button>
+        </div>
+      </div>
+
+      {/* High-visibility Canvas */}
+      <div
+        ref={containerRef}
+        className="h-72 w-full sm:h-80"
+        aria-label="Gráfica interactiva mensual de ingresos, gasto neto y pagos de tarjeta"
+      />
+
+      {/* Interactive Month Selector & Live Summary Strip */}
+      {inspectedPoint ? (
+        <div className="rounded-2xl border border-[#e5e1d8] bg-[#f7f6f2] p-3.5 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e1d8] pb-2.5">
+            <span className="text-xs font-bold text-[#181816]">
+              Detalle de {formatMonthLong(inspectedPoint.month)} (toca una barra o elige mes):
+            </span>
+            <div className="flex flex-wrap gap-1">
+              {activeSeries.slice(-6).map((pt) => {
+                const realIdx = activeSeries.findIndex((item) => item.month === pt.month);
+                const selected = inspectedPoint.month === pt.month;
+                return (
+                  <button
+                    key={pt.month}
+                    type="button"
+                    onClick={() => setSelectedIndex(realIdx)}
+                    className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                      selected
+                        ? "bg-[#155e4b] text-white"
+                        : "bg-white text-[#5e5b52] hover:text-[#181816]"
+                    }`}
+                  >
+                    {formatMonthShort(pt.month)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div>
+              <p className="text-[11px] text-[#5e5b52]">Ingresos</p>
+              <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#155e4b]">
+                <AnimatedMoneyFlip value={inspectedPoint.incomeFormatted} />
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] text-[#5e5b52]">Gasto neto</p>
+              <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#b4432c]">
+                <AnimatedMoneyFlip value={inspectedPoint.consumptionFormatted} />
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] text-[#5e5b52]">Pagos TDC</p>
+              <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#2b4c7e]">
+                <AnimatedMoneyFlip value={inspectedPoint.cardPaymentFormatted} />
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] text-[#5e5b52]">Diferencia (Ingreso − Gasto)</p>
+              <p
+                data-private-money="true"
+                className={`mt-0.5 font-mono text-sm font-bold ${
+                  netBalance >= 0 ? "text-[#155e4b]" : "text-[#b4432c]"
+                }`}
+              >
+                <AnimatedMoneyFlip value={formatNumberMxn(netBalance)} />
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <details className="rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] px-4 py-2.5 text-xs">
+        <summary className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[#5e5b52] hover:text-[#181816]">
+          <Table2 aria-hidden="true" className="size-3.5 text-[#155e4b]" />
+          Ver tabla de datos mensual
+        </summary>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full border-collapse text-left text-xs">
+            <caption className="sr-only">
+              Comparativo mensual de ingresos, gasto neto y pagos de tarjeta de crédito
+            </caption>
+            <thead>
+              <tr className="border-b border-[#e5e1d8] text-[#5e5b52]">
+                <th scope="col" className="py-2 pr-3 font-semibold">Mes</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Ingresos</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Gasto neto</th>
+                <th scope="col" className="py-2 pl-3 font-semibold">Pagos tarjeta</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e5e1d8]">
+              {activeSeries.map((point) => (
+                <tr key={point.month}>
+                  <th scope="row" className="py-2 pr-3 font-semibold text-[#181816]">
+                    {formatMonthLong(point.month)}
+                  </th>
+                  <td data-private-money="true" className="px-3 py-2 font-mono tabular-nums text-[#155e4b]">
+                    {point.incomeFormatted}
+                  </td>
+                  <td data-private-money="true" className="px-3 py-2 font-mono tabular-nums text-[#b4432c]">
+                    {point.consumptionFormatted}
+                  </td>
+                  <td data-private-money="true" className="py-2 pl-3 font-mono tabular-nums text-[#2b4c7e]">
+                    {point.cardPaymentFormatted}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  );
 }
 
+/* -------------------------------------------------------------------------- */
+/* 2. INTERACTIVE CATEGORY DONUT + CLICKABLE LIVE RANKING BARS                */
+/* -------------------------------------------------------------------------- */
 export function CategoryDonutChart({ breakdown }: { breakdown: CategoryBreakdownPoint[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const chartInstanceRef = useRef<echarts.ECharts | null>(null);
   const { effectiveTheme } = useThemePreference();
+  const [showDemo, setShowDemo] = useState(false);
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+
+  const activeBreakdown = useMemo(
+    () => (breakdown.length > 0 ? breakdown : showDemo ? DEMO_CATEGORY_BREAKDOWN : []),
+    [breakdown, showDemo],
+  );
+  const palette = getChartTheme(effectiveTheme === "dark");
+  const safeIndex = activeIndex >= 0 && activeIndex < activeBreakdown.length ? activeIndex : 0;
+  const focusedItem = activeBreakdown[safeIndex] ?? null;
 
   useEffect(() => {
     const node = containerRef.current;
-    if (!node || breakdown.length === 0) return;
+    if (!node || activeBreakdown.length === 0) return;
 
-    const palette = getChartTheme(effectiveTheme === "dark");
+    const themeColors = getChartTheme(effectiveTheme === "dark");
     const chart = echarts.init(node, undefined, { renderer: "canvas" });
+    chartInstanceRef.current = chart;
 
     chart.setOption({
       backgroundColor: "transparent",
-      animationDuration: 450,
-      color: palette.donutColors,
+      animationDuration: 650,
+      animationEasing: "cubicOut",
+      color: themeColors.donutColors,
       tooltip: {
         trigger: "item",
-        backgroundColor: palette.tooltipBg,
-        borderColor: palette.tooltipBorder,
+        backgroundColor: themeColors.tooltipBg,
+        borderColor: themeColors.tooltipBorder,
         borderWidth: 1,
-        textStyle: { color: palette.tooltipText, fontSize: 12 },
-        formatter: "{b}: {c}%",
+        textStyle: { color: themeColors.tooltipText, fontSize: 12 },
+        formatter: (params: unknown) => {
+          const p = params as { dataIndex?: number };
+          const item = activeBreakdown[p.dataIndex ?? 0];
+          if (!item) return "";
+          return `<div style="font-weight:700;">${item.name}</div><div style="font-family:monospace;margin-top:2px;">${item.formatted} (${item.sharePercent}%)</div>`;
+        },
       },
       series: [
         {
-          name: "Participación",
+          name: "Categorías",
           type: "pie",
-          radius: ["50%", "76%"],
+          radius: ["58%", "84%"],
+          center: ["50%", "50%"],
           avoidLabelOverlap: true,
-          itemStyle: { borderRadius: 6, borderColor: palette.pieBorder, borderWidth: 3 },
-          label: { color: palette.axisLabel, fontSize: 11 },
-          data: breakdown.map((item) => ({
+          itemStyle: {
+            borderRadius: 8,
+            borderColor: themeColors.pieBorder,
+            borderWidth: 3,
+          },
+          label: { show: false },
+          emphasis: {
+            scale: true,
+            scaleSize: 7,
+          },
+          data: activeBreakdown.map((item) => ({
             name: item.name,
             value: item.sharePercent,
           })),
@@ -148,29 +611,190 @@ export function CategoryDonutChart({ breakdown }: { breakdown: CategoryBreakdown
       ],
     });
 
+    chart.on("mouseover", (params) => {
+      if (typeof params.dataIndex === "number") {
+        setActiveIndex(params.dataIndex);
+      }
+    });
+    chart.on("click", (params) => {
+      if (typeof params.dataIndex === "number") {
+        setActiveIndex(params.dataIndex);
+      }
+    });
+
     const observer = new ResizeObserver(() => chart.resize());
     observer.observe(node);
 
     return () => {
       observer.disconnect();
+      chartInstanceRef.current = null;
       chart.dispose();
     };
-  }, [breakdown, effectiveTheme]);
+  }, [activeBreakdown, effectiveTheme]);
 
-  if (breakdown.length === 0) {
+  function focusSlice(index: number) {
+    setActiveIndex(index);
+    const chart = chartInstanceRef.current;
+    if (!chart) return;
+    chart.dispatchAction({ type: "downplay", seriesIndex: 0 });
+    chart.dispatchAction({ type: "highlight", seriesIndex: 0, dataIndex: index });
+  }
+
+  if (breakdown.length === 0 && !showDemo) {
     return (
-      <div className="grid h-64 place-items-center rounded-xl border border-dashed border-[#d3cec2] bg-[#f7f6f2] text-xs text-[#5e5b52]">
-        Tus categorías de gasto aparecerán aquí automáticamente.
+      <div className="flex h-72 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#d3cec2] bg-[#f7f6f2] p-6 text-center">
+        <Sparkles aria-hidden="true" className="size-8 text-[#155e4b]" />
+        <div>
+          <p className="text-sm font-bold text-[#181816]">Tus categorías de gasto aparecerán aquí</p>
+          <p className="mt-1 max-w-sm text-xs text-[#5e5b52]">
+            Cada compra se clasifica sola (despensa, servicios, transporte, hormiga). Prueba el ejemplo para verlo en acción.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowDemo(true)}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a]"
+        >
+          <Eye aria-hidden="true" className="size-4" />
+          Ver ejemplo interactivo
+        </button>
       </div>
     );
   }
 
-  return <div ref={containerRef} className="h-64 w-full" aria-label="Gráfica de distribución de consumo por categoría" />;
+  return (
+    <div className="space-y-4">
+      {breakdown.length === 0 && showDemo ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ebd9a7] bg-[#fef8e7] px-3.5 py-2 text-xs font-semibold text-[#6b4800]">
+          <span>Ejemplo interactivo de categorías</span>
+          <button
+            type="button"
+            onClick={() => setShowDemo(false)}
+            className="underline underline-offset-4 hover:text-[#181816]"
+          >
+            Ocultar ejemplo
+          </button>
+        </div>
+      ) : null}
+
+      <div className="grid items-center gap-5 lg:grid-cols-[0.95fr_1.05fr]">
+        {/* Donut Canvas with Live Center Readout */}
+        <div className="relative mx-auto h-68 w-full max-w-[300px]">
+          <div
+            ref={containerRef}
+            className="size-full"
+            aria-label="Gráfica circular interactiva de categorías de gasto"
+          />
+          {focusedItem ? (
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-10 text-center">
+              <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-[#5e5b52]">
+                {focusedItem.name}
+              </span>
+              <span
+                data-private-money="true"
+                className="mt-1 font-mono text-base font-bold tabular-nums text-[#181816] sm:text-lg"
+              >
+                <AnimatedMoneyFlip value={focusedItem.formatted} />
+              </span>
+              <span className="mt-0.5 rounded-full bg-[#eaf3ef] px-2 py-0.5 font-mono text-[11px] font-bold text-[#155e4b]">
+                {focusedItem.sharePercent}%
+              </span>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Clickable High-Visibility Category Ranking Bars */}
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-[#5e5b52]">
+            Toca un rubro para resaltarlo en el anillo:
+          </p>
+          {activeBreakdown.slice(0, 7).map((item, idx) => {
+            const color = palette.donutColors[idx % palette.donutColors.length];
+            const selected = idx === safeIndex;
+            return (
+              <motion.button
+                key={item.name}
+                type="button"
+                whileTap={{ scale: 0.985 }}
+                onMouseEnter={() => focusSlice(idx)}
+                onClick={() => focusSlice(idx)}
+                className={`block w-full rounded-xl border p-3 text-left transition ${
+                  selected
+                    ? "border-[#155e4b] bg-[#eaf3ef]"
+                    : "border-[#e5e1d8] bg-[#f7f6f2] hover:bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="flex min-w-0 items-center gap-2 font-bold text-[#181816]">
+                    <span
+                      className="size-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: color }}
+                    />
+                    <span className="truncate">{item.name}</span>
+                  </span>
+                  <span className="shrink-0 font-mono font-bold text-[#181816]">
+                    <span data-private-money="true">{item.formatted}</span>{" "}
+                    <span className="text-[#5e5b52]">({item.sharePercent}%)</span>
+                  </span>
+                </div>
+                <div className="mt-2">
+                  <AnimatedProgressBar percent={item.sharePercent} color={color} className="h-1.5" />
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+      </div>
+
+      <details className="rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] px-4 py-2.5 text-xs">
+        <summary className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[#5e5b52] hover:text-[#181816]">
+          <Table2 aria-hidden="true" className="size-3.5 text-[#155e4b]" />
+          Ver tabla de datos por categoría
+        </summary>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full border-collapse text-left text-xs">
+            <caption className="sr-only">
+              Desglose de gasto neto acumulado por categoría y porcentaje
+            </caption>
+            <thead>
+              <tr className="border-b border-[#e5e1d8] text-[#5e5b52]">
+                <th scope="col" className="py-2 pr-3 font-semibold">Categoría</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Monto</th>
+                <th scope="col" className="py-2 pl-3 font-semibold">Participación</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e5e1d8]">
+              {activeBreakdown.map((item) => (
+                <tr key={item.name}>
+                  <th scope="row" className="py-2 pr-3 font-semibold text-[#181816]">
+                    {item.name}
+                  </th>
+                  <td data-private-money="true" className="px-3 py-2 font-mono tabular-nums text-[#181816]">
+                    {item.formatted}
+                  </td>
+                  <td className="py-2 pl-3 font-mono tabular-nums text-[#5e5b52]">
+                    {item.sharePercent}%
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  );
 }
 
+/* -------------------------------------------------------------------------- */
+/* 3. INTERACTIVE 6-MONTH OXYGEN FORECAST CHART + MONTH INSPECTOR             */
+/* -------------------------------------------------------------------------- */
 export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { effectiveTheme } = useThemePreference();
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
+  const safeIndex = selectedIndex >= 0 && selectedIndex < curve.length ? selectedIndex : 0;
+  const activeMonth = curve[safeIndex] ?? null;
 
   useEffect(() => {
     const node = containerRef.current;
@@ -181,7 +805,7 @@ export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
 
     chart.setOption({
       backgroundColor: "transparent",
-      animationDuration: 420,
+      animationDuration: 600,
       animationEasing: "cubicOut",
       tooltip: {
         trigger: "axis",
@@ -189,50 +813,64 @@ export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
         backgroundColor: palette.tooltipBg,
         borderColor: palette.tooltipBorder,
         borderWidth: 1,
+        padding: [10, 14],
         textStyle: { color: palette.tooltipText, fontSize: 12 },
       },
       legend: {
         top: 0,
-        textStyle: { color: palette.legendText, fontSize: 11 },
+        textStyle: { color: palette.legendText, fontSize: 12, fontWeight: 600 },
       },
-      grid: { left: 10, right: 10, top: 38, bottom: 14, containLabel: true },
+      grid: { left: 8, right: 12, top: 42, bottom: 12, containLabel: true },
       xAxis: {
         type: "category",
-        data: curve.map((item) => item.month),
+        data: curve.map((item) => formatMonthShort(item.month)),
         axisLine: { lineStyle: { color: palette.axisLine } },
-        axisLabel: { color: palette.axisLabel, fontSize: 11 },
+        axisTick: { show: false },
+        axisLabel: { color: palette.axisLabel, fontSize: 12, fontWeight: 600, margin: 12 },
       },
       yAxis: {
         type: "value",
-        splitLine: { lineStyle: { color: palette.splitLine } },
-        axisLabel: { color: palette.axisLabel, fontSize: 11 },
+        splitNumber: 4,
+        splitLine: { lineStyle: { color: palette.splitLine, type: "dashed" } },
+        axisLabel: {
+          color: palette.axisLabel,
+          fontSize: 11,
+          fontWeight: 600,
+          formatter: (val: number) => formatAxisMxn(val),
+        },
       },
       series: [
         {
           name: "Cuotas MSI",
           type: "bar",
           stack: "oxygen",
-          barMaxWidth: 28,
+          barMaxWidth: 34,
           itemStyle: { color: palette.cardPayment },
-          data: curve.map((item) => item.msiDecimal),
+          data: curve.map((item) => Number(item.msiDecimal)),
         },
         {
-          name: "Suscripciones",
+          name: "Fijos y suscripciones",
           type: "bar",
           stack: "oxygen",
-          barMaxWidth: 28,
+          barMaxWidth: 34,
           itemStyle: { color: palette.consumption },
-          data: curve.map((item) => item.subscriptionsDecimal),
+          data: curve.map((item) => Number(item.subscriptionsDecimal)),
         },
         {
-          name: "Ingreso libre",
+          name: "Dinero libre",
           type: "bar",
           stack: "oxygen",
-          barMaxWidth: 28,
-          itemStyle: { color: palette.income, borderRadius: [5, 5, 0, 0] },
-          data: curve.map((item) => item.freeIncomeDecimal),
+          barMaxWidth: 34,
+          itemStyle: { color: palette.income, borderRadius: [7, 7, 0, 0] },
+          data: curve.map((item) => Number(item.freeIncomeDecimal)),
         },
       ],
+    });
+
+    chart.on("click", (params) => {
+      if (typeof params.dataIndex === "number") {
+        setSelectedIndex(params.dataIndex);
+      }
     });
 
     const observer = new ResizeObserver(() => chart.resize());
@@ -244,5 +882,113 @@ export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
     };
   }, [curve, effectiveTheme]);
 
-  return <div ref={containerRef} className="h-64 w-full" aria-label="Curva de ingreso libre vs compromisos a 6 meses" />;
+  return (
+    <div className="space-y-4">
+      <div
+        ref={containerRef}
+        className="h-72 w-full"
+        aria-label="Curva interactiva de dinero libre vs compromisos a 6 meses"
+      />
+
+      {activeMonth ? (
+        <div className="rounded-2xl border border-[#e5e1d8] bg-[#f7f6f2] p-3.5 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e1d8] pb-2.5">
+            <span className="text-xs font-bold text-[#181816]">
+              Proyección de {formatMonthLong(activeMonth.month)}:
+            </span>
+            <div className="flex flex-wrap gap-1">
+              {curve.map((item, idx) => (
+                <button
+                  key={item.month}
+                  type="button"
+                  onClick={() => setSelectedIndex(idx)}
+                  className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                    idx === safeIndex
+                      ? "bg-[#155e4b] text-white"
+                      : "bg-white text-[#5e5b52] hover:text-[#181816]"
+                  }`}
+                >
+                  {formatMonthShort(item.month)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div>
+              <p className="text-[11px] text-[#5e5b52]">Cuotas MSI</p>
+              <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#2b4c7e]">
+                <AnimatedMoneyFlip value={activeMonth.msiFormatted} />
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] text-[#5e5b52]">Fijos del mes</p>
+              <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#b4432c]">
+                <AnimatedMoneyFlip value={activeMonth.subscriptionsFormatted} />
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] text-[#5e5b52]">Total comprometido</p>
+              <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#181816]">
+                <AnimatedMoneyFlip value={activeMonth.committedFormatted} />{" "}
+                <span className="text-xs font-normal text-[#5e5b52]">({activeMonth.committedPercent}%)</span>
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] text-[#5e5b52]">Libre estimado</p>
+              <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#155e4b]">
+                <AnimatedMoneyFlip value={activeMonth.freeIncomeFormatted} />
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {curve.length > 0 ? (
+        <details className="rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] px-4 py-2.5 text-xs">
+          <summary className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[#5e5b52] hover:text-[#181816]">
+            <Table2 aria-hidden="true" className="size-3.5 text-[#155e4b]" />
+            Ver tabla de proyección a 6 meses
+          </summary>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <caption className="sr-only">
+                Proyección mensual de cuotas MSI, gastos fijos, total comprometido y dinero libre estimado
+              </caption>
+              <thead>
+                <tr className="border-b border-[#e5e1d8] text-[#5e5b52]">
+                  <th scope="col" className="py-2 pr-3 font-semibold">Mes</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Cuotas MSI</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Fijos del mes</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">Comprometido</th>
+                  <th scope="col" className="py-2 pl-3 font-semibold">Dinero libre</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e5e1d8]">
+                {curve.map((item) => (
+                  <tr key={item.month}>
+                    <th scope="row" className="py-2 pr-3 font-semibold text-[#181816]">
+                      {formatMonthLong(item.month)}
+                    </th>
+                    <td data-private-money="true" className="px-3 py-2 font-mono tabular-nums text-[#2b4c7e]">
+                      {item.msiFormatted}
+                    </td>
+                    <td data-private-money="true" className="px-3 py-2 font-mono tabular-nums text-[#b4432c]">
+                      {item.subscriptionsFormatted}
+                    </td>
+                    <td data-private-money="true" className="px-3 py-2 font-mono tabular-nums text-[#181816]">
+                      {item.committedFormatted} ({item.committedPercent}%)
+                    </td>
+                    <td data-private-money="true" className="py-2 pl-3 font-mono tabular-nums text-[#155e4b]">
+                      {item.freeIncomeFormatted}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      ) : null}
+    </div>
+  );
 }
