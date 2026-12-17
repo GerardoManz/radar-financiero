@@ -224,6 +224,15 @@ model Verification {
   @@index([identifier])
 }
 
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@index([lastRequest])
+}
+
 model UserSettings {
   userId                   String   @id
   timezone                 String   @default("America/Mexico_City")

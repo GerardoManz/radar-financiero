@@ -19,6 +19,7 @@ import { FormEvent, useMemo, useState, useTransition } from "react";
 
 import { createQuickOperationAction } from "@/app/app/operations/actions";
 import { BrandLogo } from "@/components/brand-logos";
+import { useLocale } from "@/components/locale-provider";
 import { AnimatedMoneyFlip } from "@/components/motion-primitives";
 import { decimalToMinor, formatMxn } from "@/lib/money";
 import { projectAntHabitMinor, type RadarItemDto } from "@/lib/radar-insights";
@@ -34,12 +35,12 @@ type AntPreset = {
   group: Exclude<AntGroupKey, "all">;
 };
 
-const ANT_GROUPS: Array<{ key: AntGroupKey; label: string; icon: typeof Coffee }> = [
-  { key: "all", label: "Todos (20)", icon: Flame },
-  { key: "drinks", label: "Bebidas y café", icon: Coffee },
-  { key: "food", label: "Comida y antojos", icon: Utensils },
-  { key: "mobility", label: "Traslados y envíos", icon: Truck },
-  { key: "impulse", label: "Compras rápidas", icon: ShoppingBag },
+const ANT_GROUP_ICONS: Array<{ key: AntGroupKey; icon: typeof Coffee }> = [
+  { key: "all", icon: Flame },
+  { key: "drinks", icon: Coffee },
+  { key: "food", icon: Utensils },
+  { key: "mobility", icon: Truck },
+  { key: "impulse", icon: ShoppingBag },
 ];
 
 const ANT_PRESETS: ReadonlyArray<AntPreset> = [
@@ -84,6 +85,7 @@ export function AntExpensesPanel({
   detectedAntItems: RadarItemDto[];
 }) {
   const router = useRouter();
+  const { dict } = useLocale();
   const [group, setGroup] = useState<AntGroupKey>("all");
   const [mode, setMode] = useState<"preset" | "custom">("preset");
   const [selectedPresetId, setSelectedPresetId] = useState<string>(ANT_PRESETS[0].id);
@@ -137,15 +139,15 @@ export function AntExpensesPanel({
     const trimmedConcept = concept.trim();
     const trimmedAmount = amount.trim();
     if (trimmedConcept.length < 2) {
-      setFeedback({ ok: false, message: "Escribe en qué fue el gasto (mínimo 2 letras)." });
+      setFeedback({ ok: false, message: dict.antPanel.errConcept });
       return;
     }
     if (!/^\d+(?:\.\d{1,2})?$/.test(trimmedAmount)) {
-      setFeedback({ ok: false, message: "Ingresa un importe válido, por ejemplo 45 o 65.50." });
+      setFeedback({ ok: false, message: dict.antPanel.errAmount });
       return;
     }
     if (!accountId) {
-      setFeedback({ ok: false, message: "Primero crea o selecciona una cuenta." });
+      setFeedback({ ok: false, message: dict.antPanel.errAccount });
       return;
     }
 
@@ -176,9 +178,9 @@ export function AntExpensesPanel({
         <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-[#181816]">Catálogo de gastos hormiga</h2>
+              <h2 className="text-base font-bold text-[#181816]">{dict.antPanel.catalogTitle}</h2>
               <p className="mt-0.5 text-xs text-[#5e5b52]">
-                Toca uno para registrarlo hoy o ver cuánto suma al año. Tope actual: {antThresholdFormatted}.
+                {dict.antPanel.catalogSubtitlePrefix} {antThresholdFormatted}.
               </p>
             </div>
 
@@ -192,14 +194,24 @@ export function AntExpensesPanel({
               }`}
             >
               <PenLine aria-hidden="true" className="size-3.5" />
-              Crear otro gasto hormiga
+              {dict.antPanel.createCustom}
             </button>
           </div>
 
           {/* 4 logical category tabs */}
           <div className="mt-4 flex flex-wrap gap-1.5">
-            {ANT_GROUPS.map(({ key, label, icon: Icon }) => {
+            {ANT_GROUP_ICONS.map(({ key, icon: Icon }) => {
               const active = group === key;
+              const label =
+                key === "all"
+                  ? dict.antPanel.groupAll
+                  : key === "drinks"
+                    ? dict.antPanel.groupDrinks
+                    : key === "food"
+                      ? dict.antPanel.groupFood
+                      : key === "mobility"
+                        ? dict.antPanel.groupMobility
+                        : dict.antPanel.groupImpulse;
               return (
                 <button
                   key={key}
@@ -256,10 +268,10 @@ export function AntExpensesPanel({
             <div className="flex items-center justify-between gap-2 border-b border-[#e5e1d8] pb-3.5">
               <div>
                 <p className="text-xs font-semibold text-[#9a6700]">
-                  {mode === "custom" ? "Nuevo gasto hormiga personalizado" : "Gasto seleccionado"}
+                  {mode === "custom" ? dict.antPanel.customBadge : dict.antPanel.selectedBadge}
                 </p>
                 <h3 className="mt-0.5 text-base font-bold text-[#181816]">
-                  {mode === "custom" ? "Escribe tu gasto y guárdalo" : concept || "Personaliza y guarda"}
+                  {mode === "custom" ? dict.antPanel.customHeading : concept || dict.antPanel.customizeHeading}
                 </h3>
               </div>
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fef8e7] text-[#9a6700]">
@@ -268,21 +280,21 @@ export function AntExpensesPanel({
             </div>
 
             <label className="block text-xs font-semibold text-[#181816]">
-              ¿En qué gastaste?
+              {dict.antPanel.whatLabel}
               <input
                 required
                 minLength={2}
                 maxLength={80}
                 value={concept}
                 onChange={(event) => setConcept(event.target.value)}
-                placeholder="Ej. Elote, café de máquina, estacionamiento…"
+                placeholder={dict.antPanel.whatPlaceholder}
                 className={inputClass}
               />
             </label>
 
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-xs font-semibold text-[#181816]">
-                Cuánto costó (MXN)
+                {dict.antPanel.costLabel}
                 <input
                   required
                   inputMode="decimal"
@@ -295,22 +307,22 @@ export function AntExpensesPanel({
               </label>
 
               <div>
-                <p className="text-xs font-semibold text-[#181816]">Veces por semana</p>
+                <p className="text-xs font-semibold text-[#181816]">{dict.antPanel.weeklyFreqLabel}</p>
                 <div className="mt-1.5 flex min-h-11 items-center justify-between rounded-xl border border-[#d3cec2] bg-white px-1.5">
                   <button
                     type="button"
-                    aria-label="Menos veces por semana"
+                    aria-label={dict.antPanel.lessWeeklyAria}
                     onClick={() => setWeeklyCount((v) => Math.max(1, v - 1))}
                     className="grid size-8 place-items-center rounded-lg bg-[#f0eee8] text-[#181816]"
                   >
                     <Minus aria-hidden="true" className="size-3.5" />
                   </button>
                   <span className="font-mono text-xs font-bold tabular-nums text-[#9a6700]">
-                    {weeklyCount}× / sem
+                    {weeklyCount}{dict.antPanel.perWeekSuffix}
                   </span>
                   <button
                     type="button"
-                    aria-label="Más veces por semana"
+                    aria-label={dict.antPanel.moreWeeklyAria}
                     onClick={() => setWeeklyCount((v) => Math.min(21, v + 1))}
                     className="grid size-8 place-items-center rounded-lg bg-[#f0eee8] text-[#181816]"
                   >
@@ -323,19 +335,19 @@ export function AntExpensesPanel({
             {projection ? (
               <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#ebd9a7] bg-[#fef8e7] p-3 text-center">
                 <div>
-                  <p className="text-[10px] font-medium text-[#6b4800]">Semana</p>
+                  <p className="text-[10px] font-medium text-[#6b4800]">{dict.antPanel.weekCol}</p>
                   <p data-private-money="true" className="mt-0.5 font-mono text-xs font-bold text-[#181816]">
                     <AnimatedMoneyFlip value={formatMxn(projection.weeklyMinor)} />
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-medium text-[#6b4800]">Al mes</p>
+                  <p className="text-[10px] font-medium text-[#6b4800]">{dict.antPanel.monthCol}</p>
                   <p data-private-money="true" className="mt-0.5 font-mono text-xs font-bold text-[#9a6700]">
                     <AnimatedMoneyFlip value={formatMxn(projection.monthlyMinor)} />
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-medium text-[#6b4800]">Al año</p>
+                  <p className="text-[10px] font-medium text-[#6b4800]">{dict.antPanel.yearCol}</p>
                   <p data-private-money="true" className="mt-0.5 font-mono text-xs font-bold text-[#b4432c]">
                     <AnimatedMoneyFlip value={formatMxn(projection.annualMinor)} />
                   </p>
@@ -345,7 +357,7 @@ export function AntExpensesPanel({
 
             {accounts.length > 0 ? (
               <label className="block text-xs font-semibold text-[#181816]">
-                ¿Con qué cuenta lo pagaste hoy?
+                {dict.antPanel.paidWithLabel}
                 <select
                   value={accountId}
                   onChange={(event) => setAccountId(event.target.value)}
@@ -360,11 +372,11 @@ export function AntExpensesPanel({
               </label>
             ) : (
               <p className="rounded-xl border border-[#9a6700]/25 bg-[#fef8e7] p-3 text-xs text-[#6b4800]">
-                Primero{" "}
+                {dict.antPanel.firstCreatePrefix}{" "}
                 <Link href="/app/accounts" className="font-semibold underline">
-                  crea una cuenta
+                  {dict.antPanel.createAccountLink}
                 </Link>{" "}
-                para guardar gastos reales.
+                {dict.antPanel.firstCreateSuffix}
               </p>
             )}
 
@@ -388,7 +400,7 @@ export function AntExpensesPanel({
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#155e4b] px-4 text-sm font-semibold text-white transition hover:bg-[#0f493a] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus aria-hidden="true" className="size-4" />
-              {isPending ? "Guardando gasto…" : "Guardar este gasto hoy"}
+              {isPending ? dict.antPanel.savingExpense : dict.antPanel.saveTodayButton}
             </button>
           </form>
         </section>
@@ -398,7 +410,7 @@ export function AntExpensesPanel({
       {detectedAntItems.length > 0 ? (
         <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
           <h3 className="text-sm font-bold text-[#181816]">
-            Gastos hormiga detectados en tu historial ({detectedAntItems.length})
+            {dict.antPanel.detectedHeading} ({detectedAntItems.length})
           </h3>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {detectedAntItems.map((item) => (
@@ -417,7 +429,7 @@ export function AntExpensesPanel({
                   <p data-private-money="true" className="font-mono text-xs font-bold text-[#b4432c]">
                     {item.formattedMonthly}
                   </p>
-                  <p className="text-[10px] text-[#5e5b52]">/mes</p>
+                  <p className="text-[10px] text-[#5e5b52]">{dict.antPanel.perMonthSuffix}</p>
                 </div>
               </div>
             ))}

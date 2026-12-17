@@ -63,7 +63,7 @@ export const auth = betterAuth({
   },
   rateLimit: {
     enabled: true,
-    storage: "memory",
+    storage: "database",
     window: 60,
     max: 100,
     customRules: {

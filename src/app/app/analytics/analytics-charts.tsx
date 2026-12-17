@@ -5,6 +5,7 @@ import { BarChart3, Eye, Sparkles, Table2, TrendingUp } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useLocale } from "@/components/locale-provider";
 import { AnimatedMoneyFlip, AnimatedProgressBar } from "@/components/motion-primitives";
 import { useThemePreference } from "@/components/theme-mode";
 import type { CategoryBreakdownPoint, MonthlyPerspectivePoint } from "@/data/analytics";
@@ -40,18 +41,50 @@ const MONTH_LONG_ES = [
   "Diciembre",
 ];
 
-function formatMonthShort(ym: string): string {
+const MONTH_SHORT_EN = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+const MONTH_LONG_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+function formatMonthShort(ym: string, locale: string = "es-MX"): string {
   const [year, monthStr] = ym.split("-");
   const idx = Number(monthStr) - 1;
   if (!year || Number.isNaN(idx) || idx < 0 || idx > 11) return ym;
-  return `${MONTH_SHORT_ES[idx]} ${year.slice(2)}`;
+  const list = locale === "en-MX" ? MONTH_SHORT_EN : MONTH_SHORT_ES;
+  return `${list[idx]} ${year.slice(2)}`;
 }
 
-function formatMonthLong(ym: string): string {
+function formatMonthLong(ym: string, locale: string = "es-MX"): string {
   const [year, monthStr] = ym.split("-");
   const idx = Number(monthStr) - 1;
   if (!year || Number.isNaN(idx) || idx < 0 || idx > 11) return ym;
-  return `${MONTH_LONG_ES[idx]} ${year}`;
+  const list = locale === "en-MX" ? MONTH_LONG_EN : MONTH_LONG_ES;
+  return `${list[idx]} ${year}`;
 }
 
 function formatAxisMxn(value: number): string {
@@ -146,6 +179,7 @@ function getChartTheme(isDark: boolean) {
 /* -------------------------------------------------------------------------- */
 export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspectivePoint[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const { locale, dict } = useLocale();
   const { effectiveTheme } = useThemePreference();
   const [chartType, setChartType] = useState<"bar" | "area">("bar");
   const [showDemo, setShowDemo] = useState(false);
@@ -185,7 +219,7 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
 
     if (visibleKeys.income) {
       builtSeries.push({
-        name: "Ingresos",
+        name: dict.charts.income,
         type: isArea ? "line" : "bar",
         smooth: isArea ? 0.36 : undefined,
         symbolSize: 9,
@@ -210,7 +244,7 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
 
     if (visibleKeys.consumption) {
       builtSeries.push({
-        name: "Gasto neto",
+        name: dict.charts.netSpend,
         type: isArea ? "line" : "bar",
         smooth: isArea ? 0.36 : undefined,
         symbolSize: 9,
@@ -235,7 +269,7 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
 
     if (visibleKeys.cardPayment) {
       builtSeries.push({
-        name: "Pagos tarjeta",
+        name: dict.charts.cardPayments,
         type: isArea ? "line" : "bar",
         smooth: isArea ? 0.36 : undefined,
         symbolSize: 8,
@@ -278,13 +312,13 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
                 return `<div style="display:flex;justify-content:space-between;gap:16px;margin-top:4px;"><span>${entry.marker ?? ""} ${entry.seriesName ?? ""}</span><strong style="font-family:monospace;">${val}</strong></div>`;
               })
               .join("");
-            return `<div style="font-weight:700;margin-bottom:4px;">${formatMonthLong(point.month)}</div>${rows}`;
+            return `<div style="font-weight:700;margin-bottom:4px;">${formatMonthLong(point.month, locale)}</div>${rows}`;
           },
         },
         grid: { left: 8, right: 12, top: 18, bottom: 12, containLabel: true },
         xAxis: {
           type: "category",
-          data: activeSeries.map((point) => formatMonthShort(point.month)),
+          data: activeSeries.map((point) => formatMonthShort(point.month, locale)),
           axisLine: { lineStyle: { color: palette.axisLine } },
           axisTick: { show: false },
           axisLabel: { color: palette.axisLabel, fontSize: 12, fontWeight: 600, margin: 12 },
@@ -318,7 +352,7 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
       observer.disconnect();
       chart.dispose();
     };
-  }, [activeSeries, effectiveTheme, chartType, visibleKeys]);
+  }, [activeSeries, effectiveTheme, chartType, visibleKeys, locale, dict.charts.income, dict.charts.netSpend, dict.charts.cardPayments]);
 
   function toggleSeriesKey(key: "income" | "consumption" | "cardPayment") {
     setVisibleKeys((prev) => {
@@ -333,9 +367,9 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
       <div className="flex h-72 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#d3cec2] bg-[#f7f6f2] p-6 text-center">
         <BarChart3 aria-hidden="true" className="size-8 text-[#155e4b]" />
         <div>
-          <p className="text-sm font-bold text-[#181816]">Aún no hay meses registrados para graficar</p>
+          <p className="text-sm font-bold text-[#181816]">{dict.charts.monthlyEmptyTitle}</p>
           <p className="mt-1 max-w-sm text-xs text-[#5e5b52]">
-            Cuando guardes tus primeros ingresos o gastos se dibujarán aquí. Si quieres ver cómo funciona, activa el ejemplo interactivo.
+            {dict.charts.monthlyEmptyDesc}
           </p>
         </div>
         <button
@@ -344,7 +378,7 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
           className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a]"
         >
           <Eye aria-hidden="true" className="size-4" />
-          Ver ejemplo interactivo
+          {dict.charts.viewDemo}
         </button>
       </div>
     );
@@ -361,25 +395,25 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ebd9a7] bg-[#fef8e7] px-3.5 py-2 text-xs font-semibold text-[#6b4800]">
           <span className="inline-flex items-center gap-1.5">
             <Sparkles aria-hidden="true" className="size-3.5" />
-            Modo ejemplo interactivo (no son tus datos reales)
+            {dict.charts.demoBanner}
           </span>
           <button
             type="button"
             onClick={() => setShowDemo(false)}
             className="underline underline-offset-4 hover:text-[#181816]"
           >
-            Ocultar ejemplo
+            {dict.charts.hideDemo}
           </button>
         </div>
       ) : null}
 
       {/* Interactive Toolbar: Series toggles + Bars vs Area Curve switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5" aria-label="Series visibles">
+        <div className="flex flex-wrap items-center gap-1.5" aria-label={dict.charts.visibleSeriesAria}>
           {[
-            { key: "income" as const, label: "Ingresos", dot: "bg-[#155e4b]" },
-            { key: "consumption" as const, label: "Gasto neto", dot: "bg-[#c24129]" },
-            { key: "cardPayment" as const, label: "Pagos tarjeta", dot: "bg-[#2b5592]" },
+            { key: "income" as const, label: dict.charts.income, dot: "bg-[#155e4b]" },
+            { key: "consumption" as const, label: dict.charts.netSpend, dot: "bg-[#c24129]" },
+            { key: "cardPayment" as const, label: dict.charts.cardPayments, dot: "bg-[#2b5592]" },
           ].map((item) => {
             const active = visibleKeys[item.key];
             return (
@@ -412,7 +446,7 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
             }`}
           >
             <BarChart3 aria-hidden="true" className="size-3.5" />
-            Barras
+            {dict.charts.bars}
           </button>
           <button
             type="button"
@@ -424,7 +458,7 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
             }`}
           >
             <TrendingUp aria-hidden="true" className="size-3.5" />
-            Curva
+            {dict.charts.curve}
           </button>
         </div>
       </div>
@@ -441,7 +475,7 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
         <div className="rounded-2xl border border-[#e5e1d8] bg-[#f7f6f2] p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e1d8] pb-2.5">
             <span className="text-xs font-bold text-[#181816]">
-              Detalle de {formatMonthLong(inspectedPoint.month)} (toca una barra o elige mes):
+              {dict.charts.monthDetailPrefix} {formatMonthLong(inspectedPoint.month, locale)} {dict.charts.monthDetailHint}
             </span>
             <div className="flex flex-wrap gap-1">
               {activeSeries.slice(-6).map((pt) => {
@@ -458,7 +492,7 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
                         : "bg-white text-[#5e5b52] hover:text-[#181816]"
                     }`}
                   >
-                    {formatMonthShort(pt.month)}
+                    {formatMonthShort(pt.month, locale)}
                   </button>
                 );
               })}
@@ -467,25 +501,25 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
 
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div>
-              <p className="text-[11px] text-[#5e5b52]">Ingresos</p>
+              <p className="text-[11px] text-[#5e5b52]">{dict.charts.income}</p>
               <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#155e4b]">
                 <AnimatedMoneyFlip value={inspectedPoint.incomeFormatted} />
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-[#5e5b52]">Gasto neto</p>
+              <p className="text-[11px] text-[#5e5b52]">{dict.charts.netSpend}</p>
               <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#b4432c]">
                 <AnimatedMoneyFlip value={inspectedPoint.consumptionFormatted} />
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-[#5e5b52]">Pagos TDC</p>
+              <p className="text-[11px] text-[#5e5b52]">{dict.charts.cardPayments}</p>
               <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#2b4c7e]">
                 <AnimatedMoneyFlip value={inspectedPoint.cardPaymentFormatted} />
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-[#5e5b52]">Diferencia (Ingreso − Gasto)</p>
+              <p className="text-[11px] text-[#5e5b52]">{dict.charts.diffLabel}</p>
               <p
                 data-private-money="true"
                 className={`mt-0.5 font-mono text-sm font-bold ${
@@ -502,26 +536,26 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
       <details className="rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] px-4 py-2.5 text-xs">
         <summary className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[#5e5b52] hover:text-[#181816]">
           <Table2 aria-hidden="true" className="size-3.5 text-[#155e4b]" />
-          Ver tabla de datos mensual
+          {dict.charts.monthlyTableSummary}
         </summary>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <caption className="sr-only">
-              Comparativo mensual de ingresos, gasto neto y pagos de tarjeta de crédito
+              {dict.charts.monthlyTableSummary}
             </caption>
             <thead>
               <tr className="border-b border-[#e5e1d8] text-[#5e5b52]">
-                <th scope="col" className="py-2 pr-3 font-semibold">Mes</th>
-                <th scope="col" className="px-3 py-2 font-semibold">Ingresos</th>
-                <th scope="col" className="px-3 py-2 font-semibold">Gasto neto</th>
-                <th scope="col" className="py-2 pl-3 font-semibold">Pagos tarjeta</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">{dict.charts.colMonth}</th>
+                <th scope="col" className="px-3 py-2 font-semibold">{dict.charts.income}</th>
+                <th scope="col" className="px-3 py-2 font-semibold">{dict.charts.netSpend}</th>
+                <th scope="col" className="py-2 pl-3 font-semibold">{dict.charts.cardPayments}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e5e1d8]">
               {activeSeries.map((point) => (
                 <tr key={point.month}>
                   <th scope="row" className="py-2 pr-3 font-semibold text-[#181816]">
-                    {formatMonthLong(point.month)}
+                    {formatMonthLong(point.month, locale)}
                   </th>
                   <td data-private-money="true" className="px-3 py-2 font-mono tabular-nums text-[#155e4b]">
                     {point.incomeFormatted}
@@ -548,6 +582,7 @@ export function MonthlyPerspectiveChart({ series }: { series: MonthlyPerspective
 export function CategoryDonutChart({ breakdown }: { breakdown: CategoryBreakdownPoint[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartInstanceRef = useRef<echarts.ECharts | null>(null);
+  const { dict } = useLocale();
   const { effectiveTheme } = useThemePreference();
   const [showDemo, setShowDemo] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number>(0);
@@ -645,9 +680,9 @@ export function CategoryDonutChart({ breakdown }: { breakdown: CategoryBreakdown
       <div className="flex h-72 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#d3cec2] bg-[#f7f6f2] p-6 text-center">
         <Sparkles aria-hidden="true" className="size-8 text-[#155e4b]" />
         <div>
-          <p className="text-sm font-bold text-[#181816]">Tus categorías de gasto aparecerán aquí</p>
+          <p className="text-sm font-bold text-[#181816]">{dict.charts.categoryEmptyTitle}</p>
           <p className="mt-1 max-w-sm text-xs text-[#5e5b52]">
-            Cada compra se clasifica sola (despensa, servicios, transporte, hormiga). Prueba el ejemplo para verlo en acción.
+            {dict.charts.categoryEmptyDesc}
           </p>
         </div>
         <button
@@ -656,7 +691,7 @@ export function CategoryDonutChart({ breakdown }: { breakdown: CategoryBreakdown
           className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a]"
         >
           <Eye aria-hidden="true" className="size-4" />
-          Ver ejemplo interactivo
+          {dict.charts.viewDemo}
         </button>
       </div>
     );
@@ -666,13 +701,13 @@ export function CategoryDonutChart({ breakdown }: { breakdown: CategoryBreakdown
     <div className="space-y-4">
       {breakdown.length === 0 && showDemo ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#ebd9a7] bg-[#fef8e7] px-3.5 py-2 text-xs font-semibold text-[#6b4800]">
-          <span>Ejemplo interactivo de categorías</span>
+          <span>{dict.charts.categoryDemoBanner}</span>
           <button
             type="button"
             onClick={() => setShowDemo(false)}
             className="underline underline-offset-4 hover:text-[#181816]"
           >
-            Ocultar ejemplo
+            {dict.charts.hideDemo}
           </button>
         </div>
       ) : null}
@@ -706,7 +741,7 @@ export function CategoryDonutChart({ breakdown }: { breakdown: CategoryBreakdown
         {/* Clickable High-Visibility Category Ranking Bars */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-[#5e5b52]">
-            Toca un rubro para resaltarlo en el anillo:
+            {dict.charts.tapCategoryHint}
           </p>
           {activeBreakdown.slice(0, 7).map((item, idx) => {
             const color = palette.donutColors[idx % palette.donutColors.length];
@@ -749,18 +784,18 @@ export function CategoryDonutChart({ breakdown }: { breakdown: CategoryBreakdown
       <details className="rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] px-4 py-2.5 text-xs">
         <summary className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[#5e5b52] hover:text-[#181816]">
           <Table2 aria-hidden="true" className="size-3.5 text-[#155e4b]" />
-          Ver tabla de datos por categoría
+          {dict.charts.categoryTableSummary}
         </summary>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <caption className="sr-only">
-              Desglose de gasto neto acumulado por categoría y porcentaje
+              {dict.charts.categoryTableSummary}
             </caption>
             <thead>
               <tr className="border-b border-[#e5e1d8] text-[#5e5b52]">
-                <th scope="col" className="py-2 pr-3 font-semibold">Categoría</th>
-                <th scope="col" className="px-3 py-2 font-semibold">Monto</th>
-                <th scope="col" className="py-2 pl-3 font-semibold">Participación</th>
+                <th scope="col" className="py-2 pr-3 font-semibold">{dict.charts.colCategory}</th>
+                <th scope="col" className="px-3 py-2 font-semibold">{dict.charts.colAmount}</th>
+                <th scope="col" className="py-2 pl-3 font-semibold">{dict.charts.colShare}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e5e1d8]">
@@ -790,6 +825,7 @@ export function CategoryDonutChart({ breakdown }: { breakdown: CategoryBreakdown
 /* -------------------------------------------------------------------------- */
 export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const { locale, dict } = useLocale();
   const { effectiveTheme } = useThemePreference();
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -823,7 +859,7 @@ export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
       grid: { left: 8, right: 12, top: 42, bottom: 12, containLabel: true },
       xAxis: {
         type: "category",
-        data: curve.map((item) => formatMonthShort(item.month)),
+        data: curve.map((item) => formatMonthShort(item.month, locale)),
         axisLine: { lineStyle: { color: palette.axisLine } },
         axisTick: { show: false },
         axisLabel: { color: palette.axisLabel, fontSize: 12, fontWeight: 600, margin: 12 },
@@ -841,7 +877,7 @@ export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
       },
       series: [
         {
-          name: "Cuotas MSI",
+          name: dict.charts.msiSeries,
           type: "bar",
           stack: "oxygen",
           barMaxWidth: 34,
@@ -849,7 +885,7 @@ export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
           data: curve.map((item) => Number(item.msiDecimal)),
         },
         {
-          name: "Fijos y suscripciones",
+          name: dict.charts.fixedSeries,
           type: "bar",
           stack: "oxygen",
           barMaxWidth: 34,
@@ -857,7 +893,7 @@ export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
           data: curve.map((item) => Number(item.subscriptionsDecimal)),
         },
         {
-          name: "Dinero libre",
+          name: dict.charts.freeCashSeries,
           type: "bar",
           stack: "oxygen",
           barMaxWidth: 34,
@@ -880,7 +916,7 @@ export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
       observer.disconnect();
       chart.dispose();
     };
-  }, [curve, effectiveTheme]);
+  }, [curve, effectiveTheme, locale, dict.charts.msiSeries, dict.charts.fixedSeries, dict.charts.freeCashSeries]);
 
   return (
     <div className="space-y-4">
@@ -894,7 +930,7 @@ export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
         <div className="rounded-2xl border border-[#e5e1d8] bg-[#f7f6f2] p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e1d8] pb-2.5">
             <span className="text-xs font-bold text-[#181816]">
-              Proyección de {formatMonthLong(activeMonth.month)}:
+              {dict.charts.projectionPrefix} {formatMonthLong(activeMonth.month, locale)}:
             </span>
             <div className="flex flex-wrap gap-1">
               {curve.map((item, idx) => (
@@ -908,7 +944,7 @@ export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
                       : "bg-white text-[#5e5b52] hover:text-[#181816]"
                   }`}
                 >
-                  {formatMonthShort(item.month)}
+                  {formatMonthShort(item.month, locale)}
                 </button>
               ))}
             </div>
@@ -916,26 +952,26 @@ export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
 
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div>
-              <p className="text-[11px] text-[#5e5b52]">Cuotas MSI</p>
+              <p className="text-[11px] text-[#5e5b52]">{dict.charts.msiSeries}</p>
               <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#2b4c7e]">
                 <AnimatedMoneyFlip value={activeMonth.msiFormatted} />
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-[#5e5b52]">Fijos del mes</p>
+              <p className="text-[11px] text-[#5e5b52]">{dict.charts.fixedMonthLabel}</p>
               <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#b4432c]">
                 <AnimatedMoneyFlip value={activeMonth.subscriptionsFormatted} />
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-[#5e5b52]">Total comprometido</p>
+              <p className="text-[11px] text-[#5e5b52]">{dict.charts.committedLabel}</p>
               <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#181816]">
                 <AnimatedMoneyFlip value={activeMonth.committedFormatted} />{" "}
                 <span className="text-xs font-normal text-[#5e5b52]">({activeMonth.committedPercent}%)</span>
               </p>
             </div>
             <div>
-              <p className="text-[11px] text-[#5e5b52]">Libre estimado</p>
+              <p className="text-[11px] text-[#5e5b52]">{dict.charts.estimatedFreeLabel}</p>
               <p data-private-money="true" className="mt-0.5 font-mono text-sm font-bold text-[#155e4b]">
                 <AnimatedMoneyFlip value={activeMonth.freeIncomeFormatted} />
               </p>
@@ -948,27 +984,27 @@ export function OxygenCurveChart({ curve }: { curve: OxygenMonthDto[] }) {
         <details className="rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] px-4 py-2.5 text-xs">
           <summary className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[#5e5b52] hover:text-[#181816]">
             <Table2 aria-hidden="true" className="size-3.5 text-[#155e4b]" />
-            Ver tabla de proyección a 6 meses
+            {dict.charts.oxygenTableSummary}
           </summary>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <caption className="sr-only">
-                Proyección mensual de cuotas MSI, gastos fijos, total comprometido y dinero libre estimado
+                {dict.charts.oxygenTableSummary}
               </caption>
               <thead>
                 <tr className="border-b border-[#e5e1d8] text-[#5e5b52]">
-                  <th scope="col" className="py-2 pr-3 font-semibold">Mes</th>
-                  <th scope="col" className="px-3 py-2 font-semibold">Cuotas MSI</th>
-                  <th scope="col" className="px-3 py-2 font-semibold">Fijos del mes</th>
-                  <th scope="col" className="px-3 py-2 font-semibold">Comprometido</th>
-                  <th scope="col" className="py-2 pl-3 font-semibold">Dinero libre</th>
+                  <th scope="col" className="py-2 pr-3 font-semibold">{dict.charts.colMonth}</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">{dict.charts.msiSeries}</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">{dict.charts.fixedMonthLabel}</th>
+                  <th scope="col" className="px-3 py-2 font-semibold">{dict.charts.colCommitted}</th>
+                  <th scope="col" className="py-2 pl-3 font-semibold">{dict.charts.freeCashSeries}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e5e1d8]">
                 {curve.map((item) => (
                   <tr key={item.month}>
                     <th scope="row" className="py-2 pr-3 font-semibold text-[#181816]">
-                      {formatMonthLong(item.month)}
+                      {formatMonthLong(item.month, locale)}
                     </th>
                     <td data-private-money="true" className="px-3 py-2 font-mono tabular-nums text-[#2b4c7e]">
                       {item.msiFormatted}

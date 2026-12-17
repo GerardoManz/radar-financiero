@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { BrandLogo, detectBrandKey, getBrandAccent } from "@/components/brand-logos";
+import { useLocale } from "@/components/locale-provider";
 import {
   AnimatedMoneyFlip,
   AnimatedProgressBar,
@@ -44,6 +45,7 @@ type FilterKey = "all" | RadarCategoryKey;
 type SourceMode = "real" | "simulator";
 
 export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }) {
+  const { dict } = useLocale();
   const [sourceMode, setSourceMode] = useState<SourceMode>(workspace.hasRealItems ? "real" : "simulator");
   const [filter, setFilter] = useState<FilterKey>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -120,12 +122,12 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
             <div className="max-w-xl space-y-2">
               <div className="inline-flex items-center gap-2 rounded-full bg-[#eaf3ef] px-3 py-1 text-xs font-semibold text-[#155e4b]">
                 <Zap aria-hidden="true" className="size-3.5" />
-                {sourceMode === "real" ? "Tus datos reales" : "Simulador de ahorro"}
+                {sourceMode === "real" ? dict.radarUi.realBadge : dict.radarUi.simBadge}
               </div>
               <p className="text-sm leading-6 text-[#5e5b52]">
                 {sourceMode === "real"
-                  ? `Revisa tus suscripciones y compras cotidianas. Tope de gasto hormiga actual: ${workspace.antThresholdFormatted}.`
-                  : "Enciende o pausa servicios de música, streaming, IA y gastos cotidianos para calcular cuánto ahorrarías al año sin modificar tus datos."}
+                  ? `${dict.radarUi.realDescPrefix} ${workspace.antThresholdFormatted}.`
+                  : dict.radarUi.simDesc}
               </p>
             </div>
 
@@ -146,7 +148,7 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
                         : "text-[#5e5b52] hover:text-[#181816]"
                     }`}
                   >
-                    {mode === "real" ? `Tus datos (${workspace.realItems.length})` : "Simulador de ahorro"}
+                    {mode === "real" ? `${dict.radarUi.yourDataTab} (${workspace.realItems.length})` : dict.radarUi.simTab}
                   </button>
                 );
               })}
@@ -161,21 +163,21 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
       <FadeInUp delay={0.04}>
         <div className="grid gap-3.5 sm:grid-cols-3">
           <SpotlightCard className="p-5">
-            <p className="text-xs font-medium text-[#5e5b52]">Carga mensual activa</p>
+            <p className="text-xs font-medium text-[#5e5b52]">{dict.radarUi.activeMonthly}</p>
             <p data-private-money="true" className="mt-2 text-2xl font-bold text-[#181816]">
               <AnimatedMoneyFlip value={formatMxn(summary.activeMonthlyMinor)} />
             </p>
             <p className="mt-1.5 text-xs text-[#5e5b52]">
-              {summary.activeCount} {summary.activeCount === 1 ? "concepto activo" : "conceptos activos"}
+              {summary.activeCount} {summary.activeCount === 1 ? dict.radarUi.activeItemSingular : dict.radarUi.activeItemPlural}
             </p>
           </SpotlightCard>
 
           <SpotlightCard className="p-5">
-            <p className="text-xs font-medium text-[#5e5b52]">Costo proyectado a 12 meses</p>
+            <p className="text-xs font-medium text-[#5e5b52]">{dict.radarUi.projected12m}</p>
             <p data-private-money="true" className="mt-2 text-2xl font-bold text-[#181816]">
               <AnimatedMoneyFlip value={formatMxn(summary.activeAnnualMinor)} />
             </p>
-            <p className="mt-1.5 text-xs text-[#5e5b52]">Total anualizado en MXN</p>
+            <p className="mt-1.5 text-xs text-[#5e5b52]">{dict.radarUi.annualizedNote}</p>
           </SpotlightCard>
 
           <SpotlightCard
@@ -186,7 +188,7 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-[#155e4b]">Ahorro si pausas</p>
+              <p className="text-xs font-semibold text-[#155e4b]">{dict.radarUi.savingsIfPaused}</p>
               {summary.pausedCount > 0 ? (
                 <button
                   type="button"
@@ -194,7 +196,7 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
                   className="inline-flex items-center gap-1 rounded-lg border border-[#c7dfd4] bg-white px-2 py-1 text-[11px] font-medium text-[#155e4b] hover:bg-[#eaf3ef]"
                 >
                   <RotateCcw aria-hidden="true" className="size-3" />
-                  Restaurar
+                  {dict.radarUi.restore}
                 </button>
               ) : null}
             </div>
@@ -202,7 +204,7 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
               <AnimatedMoneyFlip value={formatMxn(summary.pausedAnnualMinor)} />
             </p>
             <p className="mt-1.5 text-xs text-[#2c5347]">
-              <span data-private-money="true" className="font-mono">{formatMxn(summary.pausedMonthlyMinor)}</span>/mes · {summary.pausedCount} pausados
+              <span data-private-money="true" className="font-mono">{formatMxn(summary.pausedMonthlyMinor)}</span>{dict.antPanel.perMonthSuffix} · {summary.pausedCount} {dict.radarUi.pausedSuffix}
             </p>
           </SpotlightCard>
         </div>
@@ -243,9 +245,9 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
                     {stats.sharePercent}%
                   </span>
                 </div>
-                <p className="mt-3 text-sm font-bold text-[#181816]">{meta.shortLabel}</p>
+                <p className="mt-3 text-sm font-bold text-[#181816]">{dict.radarUi.categories[categoryKey]}</p>
                 <p data-private-money="true" className="mt-0.5 font-mono text-xs font-medium tabular-nums text-[#5e5b52]">
-                  {formatMxn(stats.monthlyMinor)}/mes
+                  {formatMxn(stats.monthlyMinor)}{dict.antPanel.perMonthSuffix}
                 </p>
                 <div className="mt-3">
                   <AnimatedProgressBar percent={stats.sharePercent} color={barColor} className="h-1.5" />
@@ -259,10 +261,10 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
       {/* Filter Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
         {([
-          { key: "all", label: `Todo (${items.length})` },
+          { key: "all", label: `${dict.radarUi.allTab} (${items.length})` },
           ...RADAR_CATEGORIES.map((key) => ({
             key,
-            label: `${RADAR_CATEGORY_META[key].shortLabel} (${items.filter((item) => item.category === key).length})`,
+            label: `${dict.radarUi.categories[key]} (${items.filter((item) => item.category === key).length})`,
           })),
         ] as Array<{ key: FilterKey; label: string }>).map((tab) => {
           const active = filter === tab.key;
@@ -286,9 +288,9 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
       {/* Platform & Ant-Expense Cards */}
       {filteredItems.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#d3cec2] bg-white p-8 text-center">
-          <p className="text-base font-semibold text-[#181816]">Aún no hay registros en esta categoría</p>
+          <p className="text-base font-semibold text-[#181816]">{dict.radarUi.emptyTitle}</p>
           <p className="mx-auto mt-1.5 max-w-md text-xs leading-5 text-[#5e5b52]">
-            Registra un movimiento real o cambia al Simulador de ahorro para probar escenarios.
+            {dict.radarUi.emptyDesc}
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2.5">
             <button
@@ -297,13 +299,13 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
               className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white hover:bg-[#0f493a]"
             >
               <Sparkles aria-hidden="true" className="size-4" />
-              Abrir simulador
+              {dict.radarUi.openSimulator}
             </button>
             <Link
               href="/app/operations"
               className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#d3cec2] bg-white px-4 text-xs font-semibold text-[#181816] hover:bg-[#f0eee8]"
             >
-              Registrar movimiento real
+              {dict.radarUi.recordReal}
             </Link>
           </div>
         </div>
@@ -337,14 +339,14 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
           <div className="flex items-center gap-2 text-[#2b4c7e]">
             <Gauge aria-hidden="true" className="size-4" />
             <h2 id="life-hours-heading" className="text-base font-bold text-[#181816]">
-              Costo real por cada uso
+              {dict.radarUi.costPerUseTitle}
             </h2>
           </div>
 
           {inspectedItem && costPerUse ? (
             <div className="mt-4 space-y-4">
               <label className="block text-xs font-semibold text-[#181816]">
-                Elegir servicio
+                {dict.radarUi.chooseService}
                 <select
                   value={inspectedItem.id}
                   onChange={(event) => setSelectedCostItemId(event.target.value)}
@@ -352,20 +354,20 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
                 >
                   {items.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.name} ({item.formattedMonthly}/mes)
+                      {item.name} ({item.formattedMonthly}{dict.antPanel.perMonthSuffix})
                     </option>
                   ))}
                 </select>
               </label>
 
               <div>
-                <p className="text-xs text-[#5e5b52]">¿Cuántas veces al mes lo usas?</p>
+                <p className="text-xs text-[#5e5b52]">{dict.radarUi.usageQuestion}</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {[
-                    { label: "Diario (30×)", value: 30 },
-                    { label: "Frecuente (12×)", value: 12 },
-                    { label: "Ocasional (4×)", value: 4 },
-                    { label: "Casi nulo (2×)", value: 2 },
+                    { label: dict.radarUi.usageDaily, value: 30 },
+                    { label: dict.radarUi.usageFrequent, value: 12 },
+                    { label: dict.radarUi.usageOccasional, value: 4 },
+                    { label: dict.radarUi.usageRare, value: 2 },
                   ].map((opt) => (
                     <button
                       key={opt.value}
@@ -385,7 +387,7 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
 
               <div className="rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-[#5e5b52]">Costo por uso</span>
+                  <span className="text-xs text-[#5e5b52]">{dict.radarUi.costPerUseLabel}</span>
                   <span data-private-money="true" className="font-mono text-lg font-bold tabular-nums text-[#181816]">
                     {costPerUse.costPerUseFormatted}
                   </span>
@@ -400,14 +402,14 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
           <div>
             <div className="flex items-center gap-2 text-[#155e4b]">
               <Clock aria-hidden="true" className="size-4" />
-              <h3 className="text-base font-bold text-[#181816]">Equivalente en horas de trabajo</h3>
+              <h3 className="text-base font-bold text-[#181816]">{dict.radarUi.lifeHoursTitle}</h3>
             </div>
             <p className="mt-1 text-xs text-[#5e5b52]">
-              Descubre cuántas horas trabajadas al año representan tus suscripciones y hábitos.
+              {dict.radarUi.lifeHoursDesc}
             </p>
 
             <label className="mt-4 block text-xs font-semibold text-[#181816]">
-              Tu ingreso estimado por hora (MXN)
+              {dict.radarUi.hourlyWageLabel}
               <input
                 value={hourlyWage}
                 inputMode="decimal"
@@ -419,14 +421,14 @@ export function RadarExperience({ workspace }: { workspace: RadarWorkspaceData }
 
           <div className="mt-5 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-4">
-              <p className="text-xs text-[#5e5b52]">Horas al año</p>
+              <p className="text-xs text-[#5e5b52]">{dict.radarUi.hoursPerYear}</p>
               <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#181816]">{annualLifeHours}</p>
               <p data-private-money="true" className="mt-1 font-mono text-[11px] text-[#5e5b52]">{formatMxn(summary.activeAnnualMinor)}</p>
             </div>
             <div className="rounded-xl border border-[#c7dfd4] bg-[#eaf3ef] p-4">
-              <p className="text-xs text-[#155e4b]">Horas recuperadas</p>
+              <p className="text-xs text-[#155e4b]">{dict.radarUi.hoursSaved}</p>
               <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-[#155e4b]">{savedLifeHours}</p>
-              <p data-private-money="true" className="mt-1 font-mono text-[11px] text-[#2c5347]">{formatMxn(summary.pausedAnnualMinor)} pausados</p>
+              <p data-private-money="true" className="mt-1 font-mono text-[11px] text-[#2c5347]">{formatMxn(summary.pausedAnnualMinor)} {dict.radarUi.pausedLabel}</p>
             </div>
           </div>
         </div>
@@ -450,6 +452,7 @@ function RadarItemCard({
   onToggleActive: () => void;
   onToggleExpand: () => void;
 }) {
+  const { dict } = useLocale();
   const meta = RADAR_CATEGORY_META[item.category];
   const brand = detectBrandKey(item.name, item.category);
   const brandAccent = getBrandAccent(brand);
@@ -468,7 +471,7 @@ function RadarItemCard({
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="truncate text-sm font-bold text-[#181816]">{item.name}</h3>
               <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.accentBorder} ${meta.accentBg} ${meta.accentText}`}>
-                {meta.shortLabel}
+                {dict.radarUi.categories[item.category]}
               </span>
             </div>
             <p className="mt-0.5 truncate text-xs text-[#5e5b52]">{item.subtitle}</p>
@@ -496,8 +499,8 @@ function RadarItemCard({
         <div>
           <p className="text-[11px] text-[#5e5b52]">
             {item.frequency === "MONTHLY" || item.frequency === "ONE_TIME"
-              ? "Costo mensual"
-              : "Equivalente mensual"}
+              ? dict.radarUi.monthlyCost
+              : dict.radarUi.monthlyEquivalent}
           </p>
           <p data-private-money="true" className="mt-0.5 font-mono text-lg font-bold tabular-nums text-[#181816]">
             {item.formattedMonthly}
@@ -505,7 +508,7 @@ function RadarItemCard({
         </div>
 
         <div className="text-right">
-          <p className="text-[11px] text-[#5e5b52]">Al año</p>
+          <p className="text-[11px] text-[#5e5b52]">{dict.radarUi.perYear}</p>
           <p data-private-money="true" className="font-mono text-xs font-semibold tabular-nums text-[#5e5b52]">
             {item.formattedAnnual}
           </p>
@@ -518,7 +521,7 @@ function RadarItemCard({
 
       <div className="mt-3 flex items-center justify-between gap-2 text-xs">
         <span className="text-[#5e5b52]">
-          {active ? `${sharePercent}% del total activo` : "Pausado en simulación"}
+          {active ? `${sharePercent}${dict.radarUi.ofActiveTotal}` : dict.radarUi.pausedInSim}
         </span>
         <button
           type="button"
@@ -526,7 +529,7 @@ function RadarItemCard({
           aria-expanded={expanded}
           className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 font-medium text-[#5e5b52] hover:bg-[#f0eee8] hover:text-[#181816]"
         >
-          Detalles
+          {dict.radarUi.details}
           <motion.span animate={{ rotate: expanded ? 180 : 0 }} transition={{ duration: 0.18 }}>
             <ChevronDown aria-hidden="true" className="size-3.5" />
           </motion.span>
@@ -545,22 +548,22 @@ function RadarItemCard({
             <div className="mt-3 space-y-3 border-t border-[#e5e1d8] pt-3 text-xs text-[#5e5b52]">
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-lg bg-[#f7f6f2] p-2.5">
-                  <p className="text-[11px] text-[#858074]">Estado</p>
+                  <p className="text-[11px] text-[#858074]">{dict.radarUi.statusLabel}</p>
                   <p className="mt-0.5 font-semibold text-[#181816]">{item.statusLabel}</p>
                 </div>
                 <div className="rounded-lg bg-[#f7f6f2] p-2.5">
-                  <p className="text-[11px] text-[#858074]">Etiqueta</p>
+                  <p className="text-[11px] text-[#858074]">{dict.radarUi.tagLabel}</p>
                   <p className="mt-0.5 font-semibold text-[#181816]">{item.tag}</p>
                 </div>
               </div>
               {item.nextDate ? (
-                <p>Próximo cobro: <span className="font-mono font-semibold text-[#181816]">{item.nextDate}</span></p>
+                <p>{dict.radarUi.nextCharge} <span className="font-mono font-semibold text-[#181816]">{item.nextDate}</span></p>
               ) : null}
               <Link
                 href={`/app/operations?presetConcept=${encodeURIComponent(item.name)}&presetAmount=${encodeURIComponent(item.decimalAmount)}`}
                 className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border border-[#d3cec2] bg-[#f7f6f2] px-3 font-semibold text-[#181816] transition hover:bg-[#eae6dc]"
               >
-                Registrar cargo real en Movimientos
+                {dict.radarUi.recordInActivity}
                 <ArrowUpRight aria-hidden="true" className="size-3.5" />
               </Link>
             </div>

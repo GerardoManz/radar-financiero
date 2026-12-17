@@ -7,10 +7,20 @@ const password = "Synthetic-Auth-Password-2026";
 const baseUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
 
 async function cleanup() {
+  await db.rateLimit.deleteMany({
+    where: {
+      OR: [
+        { key: { contains: "/sign-in/email" } },
+        { key: { contains: "/sign-up/email" } },
+      ],
+    },
+  });
+
   const user = await db.user.findUnique({ where: { email }, select: { id: true } });
   if (!user) return;
 
   await db.$transaction(async (tx) => {
+    await tx.category.deleteMany({ where: { userId: user.id } });
     await tx.session.deleteMany({ where: { userId: user.id } });
     await tx.account.deleteMany({ where: { userId: user.id } });
     await tx.userSettings.deleteMany({ where: { userId: user.id } });

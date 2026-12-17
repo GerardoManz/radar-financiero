@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useActionState, useState } from "react";
 
 import { BankLogo } from "@/components/bank-logos";
+import { useLocale } from "@/components/locale-provider";
 import type { FinancialAccountDto } from "@/data/financial-accounts";
 import { initialFormState } from "@/lib/form-state";
 import { resolveAccountInstitutionLabel } from "@/lib/mexican-banks";
@@ -13,14 +14,6 @@ import { Field, inputClass } from "./account-form";
 import { archiveAccountAction, updateAccountAction } from "./actions";
 import { BankPicker } from "./bank-picker";
 
-const typeLabels = {
-  CASH: "Efectivo",
-  CHECKING: "Cuenta de débito",
-  SAVINGS: "Ahorro",
-  CREDIT_CARD: "Tarjeta de crédito",
-  INVESTMENT: "Inversión",
-} as const;
-
 type AccountCardProps = {
   account: FinancialAccountDto;
   editRequestId: string;
@@ -28,6 +21,7 @@ type AccountCardProps = {
 };
 
 export function AccountCard({ account, editRequestId, archiveRequestId }: AccountCardProps) {
+  const { dict } = useLocale();
   const [mode, setMode] = useState<"idle" | "edit" | "confirm">("idle");
   const [selectedType, setSelectedType] = useState(account.type);
   const [editInstitution, setEditInstitution] = useState(account.institution ?? "");
@@ -69,7 +63,7 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
               </span>
             </div>
             <p className="mt-0.5 text-xs text-[#5e5b52]">
-              {typeLabels[account.type]}
+              {dict.accountsUi.types[account.type]}
               {account.lastFour ? ` · •••• ${account.lastFour}` : ""}
             </p>
           </div>
@@ -77,22 +71,22 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
 
         {archived ? (
           <span className="shrink-0 rounded-full bg-[#f0eee8] px-2.5 py-0.5 text-[11px] font-semibold text-[#5e5b52]">
-            Archivada
+            {dict.accountsUi.archivedBadge}
           </span>
         ) : null}
       </div>
 
-      <p className="mt-5 text-xs font-medium text-[#5e5b52]">Saldo actual</p>
+      <p className="mt-5 text-xs font-medium text-[#5e5b52]">{dict.accountsUi.currentBalance}</p>
       <p data-private-money="true" className="mt-0.5 font-mono text-xl font-bold tabular-nums text-[#181816]">
         {account.currentBalance}
       </p>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#5e5b52]">
         <span>
-          Saldo inicial: <span data-private-money="true" className="font-mono">{account.openingBalance}</span>
+          {dict.accountsUi.initialBalance} <span data-private-money="true" className="font-mono">{account.openingBalance}</span>
         </span>
         {account.creditLimit ? (
           <span>
-            Límite: <span data-private-money="true" className="font-mono">{account.creditLimit}</span>
+            {dict.accountsUi.limitPrefix} <span data-private-money="true" className="font-mono">{account.creditLimit}</span>
           </span>
         ) : null}
       </div>
@@ -106,7 +100,7 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#e5e1d8] bg-[#f7f6f2] px-3 text-xs font-semibold text-[#181816] transition hover:bg-[#eae6dc]"
           >
             <Pencil aria-hidden="true" className="size-3.5" />
-            Editar
+            {dict.accountsUi.editButton}
           </button>
           <button
             type="button"
@@ -115,7 +109,7 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#e5e1d8] bg-white px-3 text-xs font-medium text-[#5e5b52] transition hover:border-[#9a6700]/40 hover:text-[#9a6700]"
           >
             <Archive aria-hidden="true" className="size-3.5" />
-            Archivar
+            {dict.accountsUi.archiveButton}
           </button>
         </div>
       ) : null}
@@ -134,12 +128,12 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
             <div className="space-y-4 rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] p-4">
               <input type="hidden" name="requestId" value={editRequestId} />
               <input type="hidden" name="accountId" value={account.id} />
-              <p className="text-xs font-bold text-[#181816]">Editar cuenta y banco</p>
+              <p className="text-xs font-bold text-[#181816]">{dict.accountsUi.editHeading}</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Nombre" error={editState.errors?.name?.[0]}>
+                <Field label={dict.accountsUi.nameLabel} error={editState.errors?.name?.[0]}>
                   <input name="name" required minLength={2} maxLength={80} defaultValue={account.name} className={inputClass} />
                 </Field>
-                <Field label="Tipo" error={editState.errors?.type?.[0]}>
+                <Field label={dict.accountsUi.typeLabel} error={editState.errors?.type?.[0]}>
                   <select
                     name="type"
                     value={selectedType}
@@ -150,11 +144,11 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
                     }}
                     className={inputClass}
                   >
-                    <option value="CASH">Efectivo</option>
-                    <option value="CHECKING">Cuenta de débito</option>
-                    <option value="SAVINGS">Ahorro</option>
-                    <option value="CREDIT_CARD">Tarjeta de crédito</option>
-                    <option value="INVESTMENT">Inversión</option>
+                    <option value="CASH">{dict.accountsUi.types.CASH}</option>
+                    <option value="CHECKING">{dict.accountsUi.types.CHECKING}</option>
+                    <option value="SAVINGS">{dict.accountsUi.types.SAVINGS}</option>
+                    <option value="CREDIT_CARD">{dict.accountsUi.types.CREDIT_CARD}</option>
+                    <option value="INVESTMENT">{dict.accountsUi.types.INVESTMENT}</option>
                   </select>
                 </Field>
               </div>
@@ -170,7 +164,7 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
               )}
 
               {selectedType !== "CASH" ? (
-                <Field label="Últimos 4 dígitos" error={editState.errors?.lastFour?.[0]}>
+                <Field label={dict.accountsUi.lastFourLabel} error={editState.errors?.lastFour?.[0]}>
                   <input
                     name="lastFour"
                     inputMode="numeric"
@@ -188,14 +182,14 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
 
               {showCardFields ? (
                 <fieldset className="grid gap-3 rounded-xl border border-[#d6e7df] bg-white p-3.5 sm:grid-cols-3">
-                  <legend className="px-1 text-xs font-semibold text-[#155e4b]">Datos de tarjeta</legend>
-                  <Field label="Día de corte" error={editState.errors?.statementDay?.[0]}>
+                  <legend className="px-1 text-xs font-semibold text-[#155e4b]">{dict.accountsUi.cardDetailsLegend}</legend>
+                  <Field label={dict.accountsUi.statementDayLabel} error={editState.errors?.statementDay?.[0]}>
                     <input name="statementDay" type="number" min={1} max={31} required className={inputClass} />
                   </Field>
-                  <Field label="Día límite" error={editState.errors?.paymentDueDay?.[0]}>
+                  <Field label={dict.accountsUi.paymentDueDayLabel} error={editState.errors?.paymentDueDay?.[0]}>
                     <input name="paymentDueDay" type="number" min={1} max={31} required className={inputClass} />
                   </Field>
-                  <Field label="Límite (MXN)" error={editState.errors?.creditLimit?.[0]}>
+                  <Field label={dict.accountsUi.creditLimitLabel} error={editState.errors?.creditLimit?.[0]}>
                     <input name="creditLimit" inputMode="decimal" required pattern="[0-9]+([.][0-9]+)?" placeholder="50000.00" className={inputClass} />
                   </Field>
                 </fieldset>
@@ -209,7 +203,7 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
                   disabled={editPending}
                   className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a] disabled:opacity-60"
                 >
-                  {editPending ? "Guardando…" : "Guardar cambios"}
+                  {editPending ? dict.common.saving : dict.accountsUi.saveChanges}
                 </button>
                 <button
                   type="button"
@@ -217,7 +211,7 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
                   className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#d3cec2] bg-white px-3.5 text-xs font-medium text-[#5e5b52] hover:text-[#181816]"
                 >
                   <X aria-hidden="true" className="size-3.5" />
-                  Cancelar
+                  {dict.accountsUi.cancel}
                 </button>
               </div>
             </div>
@@ -238,9 +232,9 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
               <input type="hidden" name="requestId" value={archiveRequestId} />
               <input type="hidden" name="accountId" value={account.id} />
               <div>
-                <p className="text-sm font-semibold text-[#6b4800]">¿Archivar esta cuenta?</p>
+                <p className="text-sm font-semibold text-[#6b4800]">{dict.accountsUi.archiveConfirmTitle}</p>
                 <p className="mt-1 text-xs leading-5 text-[#7a5a14]">
-                  Conserva todo su historial, pero deja de aceptar movimientos y cambios nuevos.
+                  {dict.accountsUi.archiveConfirmDesc}
                 </p>
               </div>
               {archiveState.message ? <p role="alert" className="text-xs text-[#b4432c]">{archiveState.message}</p> : null}
@@ -251,7 +245,7 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
                   className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#9a6700] px-4 text-xs font-semibold text-white transition hover:bg-[#7d5300] disabled:opacity-60"
                 >
                   <Archive aria-hidden="true" className="size-3.5" />
-                  {archivePending ? "Archivando…" : "Sí, archivar"}
+                  {archivePending ? dict.accountsUi.archiving : dict.accountsUi.confirmArchive}
                 </button>
                 <button
                   type="button"
@@ -259,7 +253,7 @@ export function AccountCard({ account, editRequestId, archiveRequestId }: Accoun
                   className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#d3cec2] bg-white px-3.5 text-xs font-medium text-[#5e5b52]"
                 >
                   <X aria-hidden="true" className="size-3.5" />
-                  Cancelar
+                  {dict.accountsUi.cancel}
                 </button>
               </div>
             </div>

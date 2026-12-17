@@ -23,106 +23,14 @@ import { AnimatedProgressBar } from "./motion-primitives";
 
 export type TutorialTopicKey = "resumen" | "cartera" | "actividad" | "analisis";
 
-type MiniStep = {
-  title: string;
-  text: string;
-  tip: string;
-};
-
-const TOPICS: ReadonlyArray<{
+const TOPIC_ICONS: ReadonlyArray<{
   key: TutorialTopicKey;
-  label: string;
   icon: typeof LayoutGrid;
-  steps: ReadonlyArray<MiniStep>;
 }> = [
-  {
-    key: "resumen",
-    label: "Resumen",
-    icon: LayoutGrid,
-    steps: [
-      {
-        title: "1. Tu dinero separado en 3 cajas",
-        text: "Arriba siempre ves por separado tu Efectivo/Débito libre, tu Deuda en tarjetas y tu Consumo real.",
-        tip: "Toca cualquiera de las 3 tarjetas para ir directo a su detalle.",
-      },
-      {
-        title: "2. Acciones rápidas a la mano",
-        text: "Usa «Nuevo gasto» o «Escanear ticket» para anotar al momento sin buscar entre menús.",
-        tip: "En celular también tienes el botón verde central (+) siempre visible.",
-      },
-      {
-        title: "3. Panorama visual inmediato",
-        text: "Tus rubros principales se dibujan con barras animadas desde la pantalla principal.",
-        tip: "Toca cualquier barra para abrir las gráficas completas.",
-      },
-    ],
-  },
-  {
-    key: "cartera",
-    label: "Cartera y fijos",
-    icon: Wallet,
-    steps: [
-      {
-        title: "1. Elige entre los 15 bancos de México",
-        text: "Registra tu efectivo o cuentas de BBVA, Nu, Banorte, Santander, Banamex y más con su logo.",
-        tip: "Nunca pedimos contraseñas bancarias ni números completos.",
-      },
-      {
-        title: "2. Tarjetas de crédito y MSI juntos",
-        text: "En la pestaña «Tarjetas y MSI» controlas fechas de corte, límite y cuántas mensualidades llevas pagadas.",
-        tip: "Un pago a tarjeta baja tu deuda sin duplicar tu gasto.",
-      },
-      {
-        title: "3. Recibos fijos con 7 frecuencias",
-        text: "En «Fijos y suscripciones» anota CFE, agua, internet o apps en pago semanal, quincenal, mensual, bimestral o anual.",
-        tip: "Si cancelas una suscripción, pasa aparte a «Historial canceladas».",
-      },
-    ],
-  },
-  {
-    key: "actividad",
-    label: "Gastos y tickets",
-    icon: Camera,
-    steps: [
-      {
-        title: "1. Registrar separado del Historial",
-        text: "La pestaña «Registrar» está limpia para capturar; todo lo guardado vive aparte en «Historial».",
-        tip: "Así la pantalla nunca se satura aunque tengas cientos de gastos.",
-      },
-      {
-        title: "2. Foto a tus tickets en 2 segundos",
-        text: "Toma foto al recibo del súper, gasolina o CFE y el lector privado llena comercio, fecha y monto.",
-        tip: "La foto se procesa dentro de tu teléfono sin enviarse a terceros.",
-      },
-      {
-        title: "3. Cancelados aparte y Gastos hormiga",
-        text: "Si cancelas un movimiento se mueve a «Canceladas y reversos». En «Hormiga» anotas antojos diarios en 1 toque.",
-        tip: "Tienes 20 gastos cotidianos mexicanos listos o puedes crear el tuyo.",
-      },
-    ],
-  },
-  {
-    key: "analisis",
-    label: "Gráficas",
-    icon: BarChart3,
-    steps: [
-      {
-        title: "1. Gráficas dinámicas e interactivas",
-        text: "Alterna entre Barras y Curva de tendencia, enciende o apaga series y toca cualquier mes o anillo.",
-        tip: "Si aún no tienes datos, toca «Ver ejemplo interactivo» para probarlas.",
-      },
-      {
-        title: "2. Pronóstico a 6 meses y semáforo TDC",
-        text: "En «Pronóstico y cortes» ves cuánto te quedará libre cada mes y si hoy conviene comprar con tarjeta.",
-        tip: "Comprar justo después de tu día de corte te da hasta ~50 días para pagar.",
-      },
-      {
-        title: "3. Simulador, metas y cierre mensual",
-        text: "En «Simulador» apaga gastos para ver tu ahorro anual, y en «Metas y cierre» descarga tu Excel (CSV).",
-        tip: "Cada apartado tiene su propia pestaña para que todo sea simple.",
-      },
-    ],
-  },
+  { key: "resumen", icon: LayoutGrid },
+  { key: "cartera", icon: Wallet },
+  { key: "actividad", icon: Camera },
+  { key: "analisis", icon: BarChart3 },
 ];
 
 export function resolveTopicFromPath(pathname: string): TutorialTopicKey {
@@ -153,7 +61,7 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const activeTopic = TOPICS.find((t) => t.key === topicKey) ?? TOPICS[0];
+  const activeTopic = dict.tutorials.topics[topicKey] ?? dict.tutorials.topics.resumen;
   const currentStep = activeTopic.steps[stepIdx] ?? activeTopic.steps[0];
 
   return (
@@ -181,7 +89,7 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-label="Tutoriales interactivos"
+              aria-label={dict.tutorials.dialogAria}
               initial={{ opacity: 0, y: 28, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 24, scale: 0.98 }}
@@ -208,8 +116,9 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
 
               {/* 4 Separated Topic Pills */}
               <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-2xl border border-[#e5e1d8] bg-[#f7f6f2] p-1.5 sm:grid-cols-4">
-                {TOPICS.map(({ key, label, icon: Icon }) => {
+                {TOPIC_ICONS.map(({ key, icon: Icon }) => {
                   const active = key === topicKey;
+                  const label = dict.tutorials.topics[key].label;
                   return (
                     <button
                       key={key}
@@ -243,7 +152,7 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
                     key={st.title}
                     type="button"
                     onClick={() => setStepIdx(idx)}
-                    aria-label={`Paso ${idx + 1}`}
+                    aria-label={`${dict.tutorials.stepAriaPrefix} ${idx + 1}`}
                     className="py-1"
                   >
                     <span
@@ -287,11 +196,11 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#d3cec2] bg-white px-3.5 text-xs font-semibold text-[#181816] disabled:opacity-40"
                 >
                   <ArrowLeft aria-hidden="true" className="size-3.5" />
-                  Anterior
+                  {dict.tutorials.prev}
                 </button>
 
                 <span className="text-xs font-semibold text-[#5e5b52]">
-                  Paso {stepIdx + 1} de {activeTopic.steps.length}
+                  {dict.tutorials.stepOfPrefix} {stepIdx + 1} {dict.tutorials.stepOfMid} {activeTopic.steps.length}
                 </span>
 
                 {stepIdx < activeTopic.steps.length - 1 ? (
@@ -300,7 +209,7 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
                     onClick={() => setStepIdx((s) => s + 1)}
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white hover:bg-[#0f493a]"
                   >
-                    Siguiente
+                    {dict.tutorials.next}
                     <ArrowRight aria-hidden="true" className="size-3.5" />
                   </button>
                 ) : (
@@ -309,7 +218,7 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
                     onClick={() => setOpen(false)}
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white hover:bg-[#0f493a]"
                   >
-                    ¡Entendido!
+                    {dict.tutorials.done}
                   </button>
                 )}
               </div>

@@ -157,12 +157,15 @@ async function run() {
     const healthBody = (await healthRes.json()) as { status: string; database: string };
     assert(healthBody.status === "ok" && healthBody.database === "up", "GET /api/health debe reportar status ok y database up");
 
-    // 2. Public pages + PWA manifest
-    const [homeRes, loginRes, registerRes, manifestRes] = await Promise.all([
+    // 2. Public pages + PWA manifest, service worker, offline fallback & icon (PWA-01)
+    const [homeRes, loginRes, registerRes, manifestRes, swRes, offlineRes, iconRes] = await Promise.all([
       fetch(`${BASE_URL}/`),
       fetch(`${BASE_URL}/login`),
       fetch(`${BASE_URL}/register`),
       fetch(`${BASE_URL}/manifest.webmanifest`),
+      fetch(`${BASE_URL}/sw.js`),
+      fetch(`${BASE_URL}/offline.html`),
+      fetch(`${BASE_URL}/radar-icon.svg`),
     ]);
     assert(homeRes.status === 200, `GET / esperaba 200 y devolvió ${homeRes.status}`);
     const homeHtml = await homeRes.text();
@@ -170,8 +173,23 @@ async function run() {
     assert(loginRes.status === 200, `GET /login esperaba 200 y devolvió ${loginRes.status}`);
     assert(registerRes.status === 200, `GET /register esperaba 200 y devolvió ${registerRes.status}`);
     assert(manifestRes.status === 200, `GET /manifest.webmanifest esperaba 200 y devolvió ${manifestRes.status}`);
-    const manifestJson = (await manifestRes.json()) as { name?: string; display?: string };
+    const manifestJson = (await manifestRes.json()) as {
+      name?: string;
+      display?: string;
+      start_url?: string;
+      scope?: string;
+      icons?: Array<{ src?: string }>;
+    };
     assert(manifestJson.name === "Radar Financiero", "manifest.webmanifest debe exponer el nombre del producto");
+    assert(manifestJson.display === "standalone", "manifest.webmanifest debe usar display standalone");
+    assert(manifestJson.start_url === "/" && manifestJson.scope === "/", "manifest.webmanifest debe definir start_url y scope en /");
+    assert(Array.isArray(manifestJson.icons) && manifestJson.icons.length >= 2, "manifest.webmanifest debe exponer íconos any y maskable");
+
+    assert(swRes.status === 200, `GET /sw.js esperaba 200 y devolvió ${swRes.status}`);
+    const swText = await swRes.text();
+    assert(swText.includes("/offline.html") && swText.includes("/api/"), "sw.js debe precachear /offline.html y excluir /api/");
+    assert(offlineRes.status === 200, `GET /offline.html esperaba 200 y devolvió ${offlineRes.status}`);
+    assert(iconRes.status === 200, `GET /radar-icon.svg esperaba 200 y devolvió ${iconRes.status}`);
 
     // 3. Unauthenticated private routes must redirect to /login (3xx or Next.js PPR streamed NEXT_REDIRECT) and APIs must return 401
     for (const privatePath of ["/app", "/app/accounts", "/app/operations", "/app/analytics", "/app/settings"]) {
@@ -239,6 +257,22 @@ async function run() {
       headers: { Cookie: cookieHeader },
     });
     assert(exportCsvRes.status === 200, `GET /api/export?format=csv esperaba 200 y devolvió ${exportCsvRes.status}`);
+    assert(
+      exportCsvRes.headers.get("x-export-limit") === "10000",
+      "GET /api/export?format=csv debe incluir cabecera x-export-limit=10000",
+    );
+    assert(
+      exportJsonRes.headers.get("x-export-limit") === "10000",
+      "GET /api/export?format=json debe incluir cabecera x-export-limit=10000",
+    );
+
+    // 6. Verify en-MX cookie is accepted cleanly on authenticated SSR routes
+    const enCookieHeader = `${cookieHeader}; rf_locale=en-MX`;
+    const enAppRes = await fetch(`${BASE_URL}/app`, {
+      headers: { Cookie: enCookieHeader },
+      redirect: "manual",
+    });
+    assert(enAppRes.status === 200, `GET /app con cookie rf_locale=en-MX esperaba 200 y devolvió ${enAppRes.status}`);
 
     console.log(
       JSON.stringify({
@@ -247,6 +281,8 @@ async function run() {
         securityHeaders: true,
         publicRoutes: true,
         manifestValid: true,
+        pwaAssetsValid: true,
+        enMxRouteValid: true,
         unauthenticatedGuards: true,
         authenticatedSsrRoutes: 5,
         authenticatedApis: ["accounts-summary", "export-json", "export-csv"],

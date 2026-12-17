@@ -4,6 +4,10 @@ import { getCurrentUser } from "@/data/session";
 import { db } from "@/lib/db";
 import { minorToDecimalString, minorToJson } from "@/lib/money";
 
+const EXPORT_BATCH_SIZE = 500;
+const MAX_EXPORT_OPERATIONS = 10_000;
+const MAX_AUXILIARY_ROWS = 2_000;
+
 function csvCell(value: string): string {
   const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return `"${safe.replace(/"/g, '""')}"`;
@@ -18,80 +22,114 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const format = url.searchParams.get("format") === "csv" ? "csv" : "json";
 
-  const [accounts, operations, subscriptions, plans, goals, budgets] = await Promise.all([
-    db.financialAccount.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: "asc" },
-    }),
-    db.financialOperation.findMany({
-      where: { userId: user.id },
-      include: { movements: { include: { account: { select: { name: true } } } } },
-      orderBy: [{ civilDate: "desc" }, { createdAt: "desc" }],
-    }),
-    db.subscription.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: "desc" },
-    }),
-    db.installmentPlan.findMany({
-      where: { userId: user.id },
-      include: { installments: { orderBy: { installmentNo: "asc" } } },
-      orderBy: { createdAt: "desc" },
-    }),
-    db.goal.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } }),
-    db.budget.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } }),
-  ]);
+  const totalOperations = await db.financialOperation.count({
+    where: { userId: user.id },
+  });
+  const truncated = totalOperations > MAX_EXPORT_OPERATIONS;
+  const encoder = new TextEncoder();
 
   if (format === "csv") {
-    const header = ["Fecha", "Tipo", "Estado", "Concepto", "Importe_MXN", "Centavos", "Cuentas"];
-    const rows = operations.map((op) => [
-      op.civilDate.toISOString().slice(0, 10),
-      op.type,
-      op.status,
-      op.concept,
-      minorToDecimalString(op.amountMinor),
-      minorToJson(op.amountMinor),
-      op.movements.map((m) => m.account.name).join(" -> "),
-    ]);
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        try {
+          const header = ["Fecha", "Tipo", "Estado", "Concepto", "Importe_MXN", "Centavos", "Cuentas"];
+          controller.enqueue(encoder.encode(`${header.map(csvCell).join(",")}\r\n`));
 
-    const csv = [header, ...rows]
-      .map((line) => line.map(csvCell).join(","))
-      .join("\r\n");
+          let exported = 0;
+          while (exported < MAX_EXPORT_OPERATIONS) {
+            const take = Math.min(EXPORT_BATCH_SIZE, MAX_EXPORT_OPERATIONS - exported);
+            const batch = await db.financialOperation.findMany({
+              where: { userId: user.id },
+              include: { movements: { include: { account: { select: { name: true } } } } },
+              orderBy: [{ civilDate: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+              skip: exported,
+              take,
+            });
+            if (batch.length === 0) break;
 
-    return new NextResponse(csv, {
+            const chunk = batch
+              .map((op) =>
+                [
+                  op.civilDate.toISOString().slice(0, 10),
+                  op.type,
+                  op.status,
+                  op.concept,
+                  minorToDecimalString(op.amountMinor),
+                  minorToJson(op.amountMinor),
+                  op.movements.map((m) => m.account.name).join(" -> "),
+                ]
+                  .map(csvCell)
+                  .join(","),
+              )
+              .join("\r\n");
+
+            controller.enqueue(encoder.encode(`${chunk}\r\n`));
+            exported += batch.length;
+            if (batch.length < take) break;
+          }
+
+          controller.close();
+        } catch (error) {
+          controller.error(error);
+        }
+      },
+    });
+
+    return new Response(stream, {
       status: 200,
       headers: {
         "content-type": "text/csv; charset=utf-8",
         "content-disposition": 'attachment; filename="radar-financiero-operaciones.csv"',
         "cache-control": "no-store",
+        "x-export-limit": String(MAX_EXPORT_OPERATIONS),
+        "x-export-truncated": String(truncated),
       },
     });
   }
 
-  const payload = {
-    schemaVersion: "1.0",
+  const [accounts, subscriptions, plans, goals, budgets] = await Promise.all([
+    db.financialAccount.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "asc" },
+      take: MAX_AUXILIARY_ROWS,
+    }),
+    db.subscription.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: MAX_AUXILIARY_ROWS,
+    }),
+    db.installmentPlan.findMany({
+      where: { userId: user.id },
+      include: { installments: { orderBy: { installmentNo: "asc" } } },
+      orderBy: { createdAt: "desc" },
+      take: MAX_AUXILIARY_ROWS,
+    }),
+    db.goal.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: MAX_AUXILIARY_ROWS,
+    }),
+    db.budget.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: MAX_AUXILIARY_ROWS,
+    }),
+  ]);
+
+  const staticSections = {
+    schemaVersion: "1.1",
     exportedAt: new Date().toISOString(),
     currency: "MXN",
     unit: "minor_cents_string",
+    truncated,
+    operationLimit: MAX_EXPORT_OPERATIONS,
+    totalOperations,
     accounts: accounts.map((a) => ({
       id: a.id,
       name: a.name,
       type: a.type,
       status: a.status,
       openingBalanceMinor: minorToJson(a.openingBalanceMinor),
-    })),
-    operations: operations.map((op) => ({
-      id: op.id,
-      type: op.type,
-      status: op.status,
-      concept: op.concept,
-      civilDate: op.civilDate.toISOString().slice(0, 10),
-      amountMinor: minorToJson(op.amountMinor),
-      sourceOperationId: op.sourceOperationId,
-      movements: op.movements.map((m) => ({
-        accountId: m.accountId,
-        kind: m.kind,
-        amountMinor: minorToJson(m.amountMinor),
-      })),
     })),
     subscriptions: subscriptions.map((s) => ({
       id: s.id,
@@ -129,12 +167,67 @@ export async function GET(request: Request) {
     })),
   };
 
-  return new NextResponse(JSON.stringify(payload, null, 2), {
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      try {
+        const prefixJson = JSON.stringify(staticSections);
+        // Replace closing brace with ,"operations":[ so operations stream in bounded batches.
+        controller.enqueue(encoder.encode(`${prefixJson.slice(0, -1)},"operations":[`));
+
+        let exported = 0;
+        let firstItem = true;
+        while (exported < MAX_EXPORT_OPERATIONS) {
+          const take = Math.min(EXPORT_BATCH_SIZE, MAX_EXPORT_OPERATIONS - exported);
+          const batch = await db.financialOperation.findMany({
+            where: { userId: user.id },
+            include: { movements: { include: { account: { select: { name: true } } } } },
+            orderBy: [{ civilDate: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+            skip: exported,
+            take,
+          });
+          if (batch.length === 0) break;
+
+          const serialized = batch
+            .map((op) =>
+              JSON.stringify({
+                id: op.id,
+                type: op.type,
+                status: op.status,
+                concept: op.concept,
+                civilDate: op.civilDate.toISOString().slice(0, 10),
+                amountMinor: minorToJson(op.amountMinor),
+                sourceOperationId: op.sourceOperationId,
+                movements: op.movements.map((m) => ({
+                  accountId: m.accountId,
+                  kind: m.kind,
+                  amountMinor: minorToJson(m.amountMinor),
+                })),
+              }),
+            )
+            .join(",");
+
+          controller.enqueue(encoder.encode(`${firstItem ? "" : ","}${serialized}`));
+          firstItem = false;
+          exported += batch.length;
+          if (batch.length < take) break;
+        }
+
+        controller.enqueue(encoder.encode("]}"));
+        controller.close();
+      } catch (error) {
+        controller.error(error);
+      }
+    },
+  });
+
+  return new Response(stream, {
     status: 200,
     headers: {
       "content-type": "application/json; charset=utf-8",
       "content-disposition": 'attachment; filename="radar-financiero-export.json"',
       "cache-control": "no-store",
+      "x-export-limit": String(MAX_EXPORT_OPERATIONS),
+      "x-export-truncated": String(truncated),
     },
   });
 }

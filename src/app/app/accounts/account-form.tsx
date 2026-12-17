@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useActionState, useState } from "react";
 
 import { BankLogo } from "@/components/bank-logos";
+import { useLocale } from "@/components/locale-provider";
 import { FadeInUp } from "@/components/motion-primitives";
 import { initialFormState } from "@/lib/form-state";
 import { detectMexicanBank } from "@/lib/mexican-banks";
@@ -19,6 +20,7 @@ export function AccountForm({
   requestId: string;
   defaultType?: "CASH" | "CHECKING" | "SAVINGS" | "CREDIT_CARD" | "INVESTMENT";
 }) {
+  const { dict } = useLocale();
   const [state, formAction, isPending] = useActionState(createAccountAction, initialFormState);
   const [type, setType] = useState<string>(defaultType);
   const [name, setName] = useState("");
@@ -41,9 +43,9 @@ export function AccountForm({
       >
         <input type="hidden" name="requestId" value={requestId} />
         <div>
-          <h2 className="text-lg font-bold tracking-tight text-[#181816]">Agregar nueva cuenta</h2>
+          <h2 className="text-lg font-bold tracking-tight text-[#181816]">{dict.accountsUi.formTitle}</h2>
           <p className="mt-1 text-xs text-[#5e5b52]">
-            Elige tu banco y registra dónde guardas o gastas tu dinero. Nunca pedimos números completos de tarjeta.
+            {dict.accountsUi.formSubtitle}
           </p>
         </div>
 
@@ -86,10 +88,10 @@ export function AccountForm({
                     />
                     <div className="min-w-0">
                       <p className="truncate text-[11px] font-medium text-white/80">
-                        {institution.trim() || detectedBank?.name || "Selecciona tu banco abajo"}
+                        {institution.trim() || detectedBank?.name || dict.accountsUi.selectBankBelow}
                       </p>
                       <p className="mt-0.5 truncate text-base font-semibold text-white">
-                        {name.trim() || (detectedBank ? `Tarjeta ${detectedBank.shortName}` : "Mi Tarjeta de Crédito")}
+                        {name.trim() || (detectedBank ? `${detectedBank.shortName}` : dict.accountsUi.defaultCardTitle)}
                       </p>
                     </div>
                   </div>
@@ -105,11 +107,11 @@ export function AccountForm({
 
                 <div className="mt-5 flex flex-wrap items-end justify-between gap-2 border-t border-white/15 pt-3 text-xs text-white/85">
                   <div className="flex gap-4">
-                    <span>Corte: <strong className="font-mono text-white">{statementDay || "—"}</strong></span>
-                    <span>Pago: <strong className="font-mono text-white">{paymentDueDay || "—"}</strong></span>
+                    <span>{dict.accountsUi.cutoffLabel} <strong className="font-mono text-white">{statementDay || "—"}</strong></span>
+                    <span>{dict.accountsUi.dueLabel} <strong className="font-mono text-white">{paymentDueDay || "—"}</strong></span>
                   </div>
                   <span className="font-mono">
-                    Límite: {creditLimit ? `$${creditLimit} MXN` : "Sin definir"}
+                    {dict.accountsUi.limitLabel} {creditLimit ? `$${creditLimit} MXN` : dict.accountsUi.undefinedLimit}
                   </span>
                 </div>
               </motion.div>
@@ -118,7 +120,7 @@ export function AccountForm({
         </AnimatePresence>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Field label="Tipo de cuenta" error={fieldError("type")}>
+          <Field label={dict.accountsUi.accountTypeLabel} error={fieldError("type")}>
             <select
               name="type"
               value={type}
@@ -129,15 +131,15 @@ export function AccountForm({
               }}
               className={inputClass}
             >
-              <option value="CASH">Efectivo</option>
-              <option value="CHECKING">Cuenta de débito / nómina</option>
-              <option value="SAVINGS">Ahorro</option>
-              <option value="CREDIT_CARD">Tarjeta de crédito</option>
-              <option value="INVESTMENT">Inversión</option>
+              <option value="CASH">{dict.accountsUi.types.CASH}</option>
+              <option value="CHECKING">{dict.accountsUi.types.CHECKING}</option>
+              <option value="SAVINGS">{dict.accountsUi.types.SAVINGS}</option>
+              <option value="CREDIT_CARD">{dict.accountsUi.types.CREDIT_CARD}</option>
+              <option value="INVESTMENT">{dict.accountsUi.types.INVESTMENT}</option>
             </select>
           </Field>
 
-          <Field label="Nombre de la cuenta" error={fieldError("name")}>
+          <Field label={dict.accountsUi.accountNameLabel} error={fieldError("name")}>
             <input
               name="name"
               required
@@ -171,7 +173,7 @@ export function AccountForm({
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {!isCash ? (
-            <Field label={isCreditCard ? "Últimos 4 dígitos (requerido)" : "Últimos 4 dígitos (opcional)"} error={fieldError("lastFour")}>
+            <Field label={isCreditCard ? dict.accountsUi.lastFourRequired : dict.accountsUi.lastFourOptional} error={fieldError("lastFour")}>
               <input
                 name="lastFour"
                 inputMode="numeric"
@@ -180,7 +182,7 @@ export function AccountForm({
                 required={isCreditCard}
                 value={lastFour}
                 onChange={(event) => setLastFour(event.target.value.replace(/\D/g, "").slice(0, 4))}
-                placeholder={isCreditCard ? "Ej. 4821" : "Opcional"}
+                placeholder={isCreditCard ? "4821" : dict.accountsUi.optionalPlaceholder}
                 className={inputClass}
               />
             </Field>
@@ -188,7 +190,7 @@ export function AccountForm({
             <input type="hidden" name="lastFour" value="" />
           )}
 
-          <Field label={isCreditCard ? "Deuda o saldo inicial (MXN)" : "Saldo inicial (MXN)"} error={fieldError("openingBalance")}>
+          <Field label={isCreditCard ? dict.accountsUi.openingDebtLabel : dict.accountsUi.openingBalanceLabel} error={fieldError("openingBalance")}>
             <input
               name="openingBalance"
               inputMode="decimal"
@@ -209,8 +211,8 @@ export function AccountForm({
               transition={{ duration: 0.22 }}
               className="mt-5 grid gap-4 overflow-hidden rounded-xl border border-[#d6e7df] bg-[#f7faf8] p-4 sm:grid-cols-3"
             >
-              <legend className="px-1.5 text-xs font-semibold text-[#155e4b]">Datos de tu tarjeta</legend>
-              <Field label="Día de corte (1-31)" error={fieldError("statementDay")}>
+              <legend className="px-1.5 text-xs font-semibold text-[#155e4b]">{dict.accountsUi.cardDetailsLegend}</legend>
+              <Field label={dict.accountsUi.statementDayLabel} error={fieldError("statementDay")}>
                 <input
                   name="statementDay"
                   type="number"
@@ -219,11 +221,11 @@ export function AccountForm({
                   required
                   value={statementDay}
                   onChange={(event) => setStatementDay(event.target.value)}
-                  placeholder="Ej. 8"
+                  placeholder="8"
                   className={inputClass}
                 />
               </Field>
-              <Field label="Día límite de pago (1-31)" error={fieldError("paymentDueDay")}>
+              <Field label={dict.accountsUi.paymentDueDayLabel} error={fieldError("paymentDueDay")}>
                 <input
                   name="paymentDueDay"
                   type="number"
@@ -232,11 +234,11 @@ export function AccountForm({
                   required
                   value={paymentDueDay}
                   onChange={(event) => setPaymentDueDay(event.target.value)}
-                  placeholder="Ej. 28"
+                  placeholder="28"
                   className={inputClass}
                 />
               </Field>
-              <Field label="Límite de crédito (MXN)" error={fieldError("creditLimit")}>
+              <Field label={dict.accountsUi.creditLimitLabel} error={fieldError("creditLimit")}>
                 <input
                   name="creditLimit"
                   inputMode="decimal"
@@ -264,7 +266,7 @@ export function AccountForm({
           className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#155e4b] px-5 text-sm font-semibold text-white transition hover:bg-[#0f493a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e4b] disabled:cursor-wait disabled:opacity-60 sm:w-auto"
         >
           <Plus aria-hidden="true" className="size-4" />
-          {isPending ? "Guardando…" : isCreditCard ? "Guardar tarjeta de crédito" : "Guardar cuenta"}
+          {isPending ? dict.common.saving : isCreditCard ? dict.accountsUi.saveCardButton : dict.accountsUi.saveAccountButton}
         </button>
       </form>
     </FadeInUp>

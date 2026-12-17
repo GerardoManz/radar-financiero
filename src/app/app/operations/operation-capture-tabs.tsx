@@ -4,6 +4,8 @@ import { Camera, ChevronDown, CreditCard, FileSpreadsheet, Layers, Repeat2, Shop
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
+import { useLocale } from "@/components/locale-provider";
+
 import { CardPaymentForm } from "./card-payment-form";
 import { CsvImportPanel } from "./csv-import-panel";
 import { MsiPurchaseForm } from "./msi-purchase-form";
@@ -16,13 +18,13 @@ type SimpleAccountOption = { id: string; name: string; lastFour: string | null }
 
 type CaptureTab = "basic" | "ticket" | "msi" | "transfer" | "payment" | "csv";
 
-const TABS: Array<{ key: CaptureTab; label: string; icon: typeof ShoppingBag }> = [
-  { key: "basic", label: "Compra / Ingreso", icon: ShoppingBag },
-  { key: "ticket", label: "Escanear ticket", icon: Camera },
-  { key: "msi", label: "Compra MSI", icon: Layers },
-  { key: "transfer", label: "Transferencia", icon: Repeat2 },
-  { key: "payment", label: "Pagar tarjeta", icon: CreditCard },
-  { key: "csv", label: "Importar CSV", icon: FileSpreadsheet },
+const TAB_ICONS: Array<{ key: CaptureTab; icon: typeof ShoppingBag }> = [
+  { key: "basic", icon: ShoppingBag },
+  { key: "ticket", icon: Camera },
+  { key: "msi", icon: Layers },
+  { key: "transfer", icon: Repeat2 },
+  { key: "payment", icon: CreditCard },
+  { key: "csv", icon: FileSpreadsheet },
 ];
 
 export function OperationCaptureTabs({
@@ -56,18 +58,20 @@ export function OperationCaptureTabs({
   presetAmount?: string;
   initialTab?: CaptureTab;
 }) {
+  const { dict } = useLocale();
   const [activeTab, setActiveTab] = useState<CaptureTab>(initialTab ?? "basic");
   const [mobileExpanded, setMobileExpanded] = useState<boolean>(
     Boolean(initialTab && initialTab !== "basic") || Boolean(presetConcept) || Boolean(presetAmount),
   );
-  const activeTabInfo = TABS.find((t) => t.key === activeTab) ?? TABS[0];
+  const tabs = TAB_ICONS.map((t) => ({ ...t, label: dict.captureTabs[t.key] }));
+  const activeTabInfo = tabs.find((t) => t.key === activeTab) ?? tabs[0];
 
   return (
-    <section aria-label="Captura de operaciones" className="space-y-3.5">
+    <section aria-label={dict.captureTabs.sectionAria} className="space-y-3.5">
       {/* Mobile-first 3x2 clear action grid (no hidden horizontal scroll) */}
       <div className="space-y-2 sm:hidden">
         <div className="grid grid-cols-3 gap-2">
-          {TABS.map(({ key, label, icon: Icon }) => {
+          {tabs.map(({ key, label, icon: Icon }) => {
             const active = activeTab === key && mobileExpanded;
             return (
               <motion.button
@@ -100,7 +104,11 @@ export function OperationCaptureTabs({
           onClick={() => setMobileExpanded((prev) => !prev)}
           className="flex min-h-9 w-full items-center justify-between rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] px-3.5 text-xs font-medium text-[#5e5b52]"
         >
-          <span>{mobileExpanded ? `Ocultar formulario (${activeTabInfo.label})` : `Abrir formulario (${activeTabInfo.label})`}</span>
+          <span>
+            {mobileExpanded
+              ? `${dict.captureTabs.hideFormPrefix} (${activeTabInfo.label})`
+              : `${dict.captureTabs.openFormPrefix} (${activeTabInfo.label})`}
+          </span>
           <ChevronDown
             aria-hidden="true"
             className={`size-4 transition-transform ${mobileExpanded ? "rotate-180" : ""}`}
@@ -110,7 +118,7 @@ export function OperationCaptureTabs({
 
       {/* Desktop horizontal segmented tabs */}
       <div className="hidden items-center gap-1 rounded-2xl border border-[#e5e1d8] bg-white p-1.5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:flex">
-        {TABS.map(({ key, label, icon: Icon }) => {
+        {tabs.map(({ key, label, icon: Icon }) => {
           const active = activeTab === key;
           return (
             <button

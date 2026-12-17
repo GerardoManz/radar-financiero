@@ -377,6 +377,200 @@ export type Dictionary = {
     closing: string;
     noClosesYet: string;
   };
+  tutorials: {
+    dialogAria: string;
+    prev: string;
+    next: string;
+    done: string;
+    stepOfPrefix: string;
+    stepOfMid: string;
+    stepAriaPrefix: string;
+    topics: {
+      resumen: { label: string; steps: [{ title: string; text: string; tip: string }, { title: string; text: string; tip: string }, { title: string; text: string; tip: string }] };
+      cartera: { label: string; steps: [{ title: string; text: string; tip: string }, { title: string; text: string; tip: string }, { title: string; text: string; tip: string }] };
+      actividad: { label: string; steps: [{ title: string; text: string; tip: string }, { title: string; text: string; tip: string }, { title: string; text: string; tip: string }] };
+      analisis: { label: string; steps: [{ title: string; text: string; tip: string }, { title: string; text: string; tip: string }, { title: string; text: string; tip: string }] };
+    };
+  };
+  accountsUi: {
+    formTitle: string;
+    formSubtitle: string;
+    selectBankBelow: string;
+    defaultCardTitle: string;
+    cutoffLabel: string;
+    dueLabel: string;
+    limitLabel: string;
+    undefinedLimit: string;
+    accountTypeLabel: string;
+    accountNameLabel: string;
+    lastFourRequired: string;
+    lastFourOptional: string;
+    lastFourLabel: string;
+    optionalPlaceholder: string;
+    openingDebtLabel: string;
+    openingBalanceLabel: string;
+    cardDetailsLegend: string;
+    statementDayLabel: string;
+    paymentDueDayLabel: string;
+    creditLimitLabel: string;
+    saveCardButton: string;
+    saveAccountButton: string;
+    archivedBadge: string;
+    currentBalance: string;
+    initialBalance: string;
+    limitPrefix: string;
+    editButton: string;
+    archiveButton: string;
+    editHeading: string;
+    nameLabel: string;
+    typeLabel: string;
+    saveChanges: string;
+    cancel: string;
+    archiveConfirmTitle: string;
+    archiveConfirmDesc: string;
+    archiving: string;
+    confirmArchive: string;
+    types: {
+      CASH: string;
+      CHECKING: string;
+      SAVINGS: string;
+      CREDIT_CARD: string;
+      INVESTMENT: string;
+    };
+  };
+  captureTabs: {
+    sectionAria: string;
+    basic: string;
+    ticket: string;
+    msi: string;
+    transfer: string;
+    payment: string;
+    csv: string;
+    hideFormPrefix: string;
+    openFormPrefix: string;
+  };
+  antPanel: {
+    catalogTitle: string;
+    catalogSubtitlePrefix: string;
+    createCustom: string;
+    groupAll: string;
+    groupDrinks: string;
+    groupFood: string;
+    groupMobility: string;
+    groupImpulse: string;
+    customBadge: string;
+    selectedBadge: string;
+    customHeading: string;
+    customizeHeading: string;
+    whatLabel: string;
+    whatPlaceholder: string;
+    costLabel: string;
+    weeklyFreqLabel: string;
+    lessWeeklyAria: string;
+    moreWeeklyAria: string;
+    perWeekSuffix: string;
+    weekCol: string;
+    monthCol: string;
+    yearCol: string;
+    paidWithLabel: string;
+    firstCreatePrefix: string;
+    createAccountLink: string;
+    firstCreateSuffix: string;
+    savingExpense: string;
+    saveTodayButton: string;
+    detectedHeading: string;
+    perMonthSuffix: string;
+    errConcept: string;
+    errAmount: string;
+    errAccount: string;
+  };
+  radarUi: {
+    realBadge: string;
+    simBadge: string;
+    realDescPrefix: string;
+    simDesc: string;
+    yourDataTab: string;
+    simTab: string;
+    activeMonthly: string;
+    activeItemSingular: string;
+    activeItemPlural: string;
+    projected12m: string;
+    annualizedNote: string;
+    savingsIfPaused: string;
+    restore: string;
+    pausedSuffix: string;
+    allTab: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    openSimulator: string;
+    recordReal: string;
+    costPerUseTitle: string;
+    chooseService: string;
+    usageQuestion: string;
+    usageDaily: string;
+    usageFrequent: string;
+    usageOccasional: string;
+    usageRare: string;
+    costPerUseLabel: string;
+    lifeHoursTitle: string;
+    lifeHoursDesc: string;
+    hourlyWageLabel: string;
+    hoursPerYear: string;
+    hoursSaved: string;
+    pausedLabel: string;
+    monthlyCost: string;
+    monthlyEquivalent: string;
+    perYear: string;
+    ofActiveTotal: string;
+    pausedInSim: string;
+    details: string;
+    statusLabel: string;
+    tagLabel: string;
+    nextCharge: string;
+    recordInActivity: string;
+    categories: {
+      music: string;
+      streaming: string;
+      ai: string;
+      essentials: string;
+      ant: string;
+    };
+  };
+  charts: {
+    income: string;
+    netSpend: string;
+    cardPayments: string;
+    bars: string;
+    curve: string;
+    visibleSeriesAria: string;
+    monthlyEmptyTitle: string;
+    monthlyEmptyDesc: string;
+    viewDemo: string;
+    demoBanner: string;
+    hideDemo: string;
+    monthDetailPrefix: string;
+    monthDetailHint: string;
+    diffLabel: string;
+    monthlyTableSummary: string;
+    colMonth: string;
+    categoryEmptyTitle: string;
+    categoryEmptyDesc: string;
+    categoryDemoBanner: string;
+    tapCategoryHint: string;
+    categoryTableSummary: string;
+    colCategory: string;
+    colAmount: string;
+    colShare: string;
+    msiSeries: string;
+    fixedSeries: string;
+    freeCashSeries: string;
+    projectionPrefix: string;
+    fixedMonthLabel: string;
+    committedLabel: string;
+    estimatedFreeLabel: string;
+    oxygenTableSummary: string;
+    colCommitted: string;
+  };
 };
 
 export const esMX: Dictionary = {
@@ -827,6 +1021,276 @@ export const esMX: Dictionary = {
     closing: "Cerrando…",
     noClosesYet: "Todavía no hay cierres registrados.",
   },
+  tutorials: {
+    dialogAria: "Tutoriales interactivos",
+    prev: "Anterior",
+    next: "Siguiente",
+    done: "¡Entendido!",
+    stepOfPrefix: "Paso",
+    stepOfMid: "de",
+    stepAriaPrefix: "Paso",
+    topics: {
+      resumen: {
+        label: "Resumen",
+        steps: [
+          {
+            title: "1. Tu dinero separado en 3 cajas",
+            text: "Arriba siempre ves por separado tu Efectivo/Débito libre, tu Deuda en tarjetas y tu Consumo real.",
+            tip: "Toca cualquiera de las 3 tarjetas para ir directo a su detalle.",
+          },
+          {
+            title: "2. Acciones rápidas a la mano",
+            text: "Usa «Nuevo gasto» o «Escanear ticket» para anotar al momento sin buscar entre menús.",
+            tip: "En celular también tienes el botón verde central (+) siempre visible.",
+          },
+          {
+            title: "3. Panorama visual inmediato",
+            text: "Tus rubros principales se dibujan con barras animadas desde la pantalla principal.",
+            tip: "Toca cualquier barra para abrir las gráficas completas.",
+          },
+        ],
+      },
+      cartera: {
+        label: "Cartera y fijos",
+        steps: [
+          {
+            title: "1. Elige entre los 15 bancos de México",
+            text: "Registra tu efectivo o cuentas de BBVA, Nu, Banorte, Santander, Banamex y más con su logo.",
+            tip: "Nunca pedimos contraseñas bancarias ni números completos.",
+          },
+          {
+            title: "2. Tarjetas de crédito y MSI juntos",
+            text: "En la pestaña «Tarjetas y MSI» controlas fechas de corte, límite y cuántas mensualidades llevas pagadas.",
+            tip: "Un pago a tarjeta baja tu deuda sin duplicar tu gasto.",
+          },
+          {
+            title: "3. Recibos fijos con 7 frecuencias",
+            text: "En «Fijos y suscripciones» anota CFE, agua, internet o apps en pago semanal, quincenal, mensual, bimestral o anual.",
+            tip: "Si cancelas una suscripción, pasa aparte a «Historial canceladas».",
+          },
+        ],
+      },
+      actividad: {
+        label: "Gastos y tickets",
+        steps: [
+          {
+            title: "1. Registrar separado del Historial",
+            text: "La pestaña «Registrar» está limpia para capturar; todo lo guardado vive aparte en «Historial».",
+            tip: "Así la pantalla nunca se satura aunque tengas cientos de gastos.",
+          },
+          {
+            title: "2. Foto a tus tickets en 2 segundos",
+            text: "Toma foto al recibo del súper, gasolina o CFE y el lector privado llena comercio, fecha y monto.",
+            tip: "La foto se procesa dentro de tu teléfono sin enviarse a terceros.",
+          },
+          {
+            title: "3. Cancelados aparte y Gastos hormiga",
+            text: "Si cancelas un movimiento se mueve a «Canceladas y reversos». En «Hormiga» anotas antojos diarios en 1 toque.",
+            tip: "Tienes 20 gastos cotidianos mexicanos listos o puedes crear el tuyo.",
+          },
+        ],
+      },
+      analisis: {
+        label: "Gráficas",
+        steps: [
+          {
+            title: "1. Gráficas dinámicas e interactivas",
+            text: "Alterna entre Barras y Curva de tendencia, enciende o apaga series y toca cualquier mes o anillo.",
+            tip: "Si aún no tienes datos, toca «Ver ejemplo interactivo» para probarlas.",
+          },
+          {
+            title: "2. Pronóstico a 6 meses y semáforo TDC",
+            text: "En «Pronóstico y cortes» ves cuánto te quedará libre cada mes y si hoy conviene comprar con tarjeta.",
+            tip: "Comprar justo después de tu día de corte te da hasta ~50 días para pagar.",
+          },
+          {
+            title: "3. Simulador, metas y cierre mensual",
+            text: "En «Simulador» apaga gastos para ver tu ahorro anual, y en «Metas y cierre» descarga tu Excel (CSV).",
+            tip: "Cada apartado tiene su propia pestaña para que todo sea simple.",
+          },
+        ],
+      },
+    },
+  },
+  accountsUi: {
+    formTitle: "Agregar nueva cuenta",
+    formSubtitle: "Elige tu banco y registra dónde guardas o gastas tu dinero. Nunca pedimos números completos de tarjeta.",
+    selectBankBelow: "Selecciona tu banco abajo",
+    defaultCardTitle: "Mi Tarjeta de Crédito",
+    cutoffLabel: "Corte:",
+    dueLabel: "Pago:",
+    limitLabel: "Límite:",
+    undefinedLimit: "Sin definir",
+    accountTypeLabel: "Tipo de cuenta",
+    accountNameLabel: "Nombre de la cuenta",
+    lastFourRequired: "Últimos 4 dígitos (requerido)",
+    lastFourOptional: "Últimos 4 dígitos (opcional)",
+    lastFourLabel: "Últimos 4 dígitos",
+    optionalPlaceholder: "Opcional",
+    openingDebtLabel: "Deuda o saldo inicial (MXN)",
+    openingBalanceLabel: "Saldo inicial (MXN)",
+    cardDetailsLegend: "Datos de tu tarjeta",
+    statementDayLabel: "Día de corte (1-31)",
+    paymentDueDayLabel: "Día límite de pago (1-31)",
+    creditLimitLabel: "Límite de crédito (MXN)",
+    saveCardButton: "Guardar tarjeta de crédito",
+    saveAccountButton: "Guardar cuenta",
+    archivedBadge: "Archivada",
+    currentBalance: "Saldo actual",
+    initialBalance: "Saldo inicial:",
+    limitPrefix: "Límite:",
+    editButton: "Editar",
+    archiveButton: "Archivar",
+    editHeading: "Editar cuenta y banco",
+    nameLabel: "Nombre",
+    typeLabel: "Tipo",
+    saveChanges: "Guardar cambios",
+    cancel: "Cancelar",
+    archiveConfirmTitle: "¿Archivar esta cuenta?",
+    archiveConfirmDesc: "Conserva todo su historial, pero deja de aceptar movimientos y cambios nuevos.",
+    archiving: "Archivando…",
+    confirmArchive: "Sí, archivar",
+    types: {
+      CASH: "Efectivo",
+      CHECKING: "Cuenta de débito / nómina",
+      SAVINGS: "Ahorro",
+      CREDIT_CARD: "Tarjeta de crédito",
+      INVESTMENT: "Inversión",
+    },
+  },
+  captureTabs: {
+    sectionAria: "Captura de operaciones",
+    basic: "Compra / Ingreso",
+    ticket: "Escanear ticket",
+    msi: "Compra MSI",
+    transfer: "Transferencia",
+    payment: "Pagar tarjeta",
+    csv: "Importar CSV",
+    hideFormPrefix: "Ocultar formulario",
+    openFormPrefix: "Abrir formulario",
+  },
+  antPanel: {
+    catalogTitle: "Catálogo de gastos hormiga",
+    catalogSubtitlePrefix: "Toca uno para registrarlo hoy o ver cuánto suma al año. Tope actual:",
+    createCustom: "Crear otro gasto hormiga",
+    groupAll: "Todos (20)",
+    groupDrinks: "Bebidas y café",
+    groupFood: "Comida y antojos",
+    groupMobility: "Traslados y envíos",
+    groupImpulse: "Compras rápidas",
+    customBadge: "Nuevo gasto hormiga personalizado",
+    selectedBadge: "Gasto seleccionado",
+    customHeading: "Escribe tu gasto y guárdalo",
+    customizeHeading: "Personaliza y guarda",
+    whatLabel: "¿En qué gastaste?",
+    whatPlaceholder: "Ej. Elote, café de máquina, estacionamiento…",
+    costLabel: "Cuánto costó (MXN)",
+    weeklyFreqLabel: "Veces por semana",
+    lessWeeklyAria: "Menos veces por semana",
+    moreWeeklyAria: "Más veces por semana",
+    perWeekSuffix: "× / sem",
+    weekCol: "Semana",
+    monthCol: "Al mes",
+    yearCol: "Al año",
+    paidWithLabel: "¿Con qué cuenta lo pagaste hoy?",
+    firstCreatePrefix: "Primero",
+    createAccountLink: "crea una cuenta",
+    firstCreateSuffix: "para guardar gastos reales.",
+    savingExpense: "Guardando gasto…",
+    saveTodayButton: "Guardar este gasto hoy",
+    detectedHeading: "Gastos hormiga detectados en tu historial",
+    perMonthSuffix: "/mes",
+    errConcept: "Escribe en qué fue el gasto (mínimo 2 letras).",
+    errAmount: "Ingresa un importe válido, por ejemplo 45 o 65.50.",
+    errAccount: "Primero crea o selecciona una cuenta.",
+  },
+  radarUi: {
+    realBadge: "Tus datos reales",
+    simBadge: "Simulador de ahorro",
+    realDescPrefix: "Revisa tus suscripciones y compras cotidianas. Tope de gasto hormiga actual:",
+    simDesc: "Enciende o pausa servicios de música, streaming, IA y gastos cotidianos para calcular cuánto ahorrarías al año sin modificar tus datos.",
+    yourDataTab: "Tus datos",
+    simTab: "Simulador de ahorro",
+    activeMonthly: "Carga mensual activa",
+    activeItemSingular: "concepto activo",
+    activeItemPlural: "conceptos activos",
+    projected12m: "Costo proyectado a 12 meses",
+    annualizedNote: "Total anualizado en MXN",
+    savingsIfPaused: "Ahorro si pausas",
+    restore: "Restaurar",
+    pausedSuffix: "pausados",
+    allTab: "Todo",
+    emptyTitle: "Aún no hay registros en esta categoría",
+    emptyDesc: "Registra un movimiento real o cambia al Simulador de ahorro para probar escenarios.",
+    openSimulator: "Abrir simulador",
+    recordReal: "Registrar movimiento real",
+    costPerUseTitle: "Costo real por cada uso",
+    chooseService: "Elegir servicio",
+    usageQuestion: "¿Cuántas veces al mes lo usas?",
+    usageDaily: "Diario (30×)",
+    usageFrequent: "Frecuente (12×)",
+    usageOccasional: "Ocasional (4×)",
+    usageRare: "Casi nulo (2×)",
+    costPerUseLabel: "Costo por uso",
+    lifeHoursTitle: "Equivalente en horas de trabajo",
+    lifeHoursDesc: "Descubre cuántas horas trabajadas al año representan tus suscripciones y hábitos.",
+    hourlyWageLabel: "Tu ingreso estimado por hora (MXN)",
+    hoursPerYear: "Horas al año",
+    hoursSaved: "Horas recuperadas",
+    pausedLabel: "pausados",
+    monthlyCost: "Costo mensual",
+    monthlyEquivalent: "Equivalente mensual",
+    perYear: "Al año",
+    ofActiveTotal: "% del total activo",
+    pausedInSim: "Pausado en simulación",
+    details: "Detalles",
+    statusLabel: "Estado",
+    tagLabel: "Etiqueta",
+    nextCharge: "Próximo cobro:",
+    recordInActivity: "Registrar cargo real en Movimientos",
+    categories: {
+      music: "Música",
+      streaming: "Streaming",
+      ai: "IA y apps",
+      essentials: "Servicios",
+      ant: "Hormiga",
+    },
+  },
+  charts: {
+    income: "Ingresos",
+    netSpend: "Gasto neto",
+    cardPayments: "Pagos tarjeta",
+    bars: "Barras",
+    curve: "Curva",
+    visibleSeriesAria: "Series visibles",
+    monthlyEmptyTitle: "Aún no hay meses registrados para graficar",
+    monthlyEmptyDesc: "Cuando guardes tus primeros ingresos o gastos se dibujarán aquí. Si quieres ver cómo funciona, activa el ejemplo interactivo.",
+    viewDemo: "Ver ejemplo interactivo",
+    demoBanner: "Modo ejemplo interactivo (no son tus datos reales)",
+    hideDemo: "Ocultar ejemplo",
+    monthDetailPrefix: "Detalle de",
+    monthDetailHint: "(toca una barra o elige mes):",
+    diffLabel: "Diferencia (Ingreso − Gasto)",
+    monthlyTableSummary: "Ver tabla de datos mensual",
+    colMonth: "Mes",
+    categoryEmptyTitle: "Tus categorías de gasto aparecerán aquí",
+    categoryEmptyDesc: "Cada compra se clasifica sola (despensa, servicios, transporte, hormiga). Prueba el ejemplo para verlo en acción.",
+    categoryDemoBanner: "Ejemplo interactivo de categorías",
+    tapCategoryHint: "Toca un rubro para resaltarlo en el anillo:",
+    categoryTableSummary: "Ver tabla de datos por categoría",
+    colCategory: "Categoría",
+    colAmount: "Monto",
+    colShare: "Participación",
+    msiSeries: "Cuotas MSI",
+    fixedSeries: "Fijos y suscripciones",
+    freeCashSeries: "Dinero libre",
+    projectionPrefix: "Proyección de",
+    fixedMonthLabel: "Fijos del mes",
+    committedLabel: "Total comprometido",
+    estimatedFreeLabel: "Libre estimado",
+    oxygenTableSummary: "Ver tabla de proyección a 6 meses",
+    colCommitted: "Comprometido",
+  },
 };
 
 export const enMX: Dictionary = {
@@ -1276,6 +1740,276 @@ export const enMX: Dictionary = {
     closeMonth: "Close month",
     closing: "Closing…",
     noClosesYet: "No monthly closes recorded yet.",
+  },
+  tutorials: {
+    dialogAria: "Interactive tutorials",
+    prev: "Previous",
+    next: "Next",
+    done: "Got it!",
+    stepOfPrefix: "Step",
+    stepOfMid: "of",
+    stepAriaPrefix: "Step",
+    topics: {
+      resumen: {
+        label: "Overview",
+        steps: [
+          {
+            title: "1. Your money split into 3 buckets",
+            text: "At the top you always see available Cash/Debit, Credit Card Debt, and Real Spending separately.",
+            tip: "Tap any of the 3 cards to jump straight into its detail.",
+          },
+          {
+            title: "2. Quick actions right at hand",
+            text: "Use “New expense” or “Scan receipt” to record on the spot without hunting through menus.",
+            tip: "On mobile, the central green (+) button is always reachable.",
+          },
+          {
+            title: "3. Instant visual breakdown",
+            text: "Your top spending categories animate right on your home overview.",
+            tip: "Tap any bar to open the full interactive charts.",
+          },
+        ],
+      },
+      cartera: {
+        label: "Wallet & bills",
+        steps: [
+          {
+            title: "1. Pick from 15 Mexican banks",
+            text: "Add cash or accounts from BBVA, Nu, Banorte, Santander, Banamex, and more with their bank logo.",
+            tip: "We never ask for bank passwords or full card numbers.",
+          },
+          {
+            title: "2. Credit cards & MSI plans together",
+            text: "Inside “Cards & MSI” track statement cutoff dates, credit limits, and paid installments.",
+            tip: "Paying a credit card lowers debt without double-counting your spending.",
+          },
+          {
+            title: "3. Fixed bills with 7 MX frequencies",
+            text: "Track CFE power, water, internet, or apps on weekly, biweekly, monthly, bimonthly, or annual schedules.",
+            tip: "Canceled subscriptions move cleanly to “Canceled history”.",
+          },
+        ],
+      },
+      actividad: {
+        label: "Expenses & receipts",
+        steps: [
+          {
+            title: "1. Capture separated from History",
+            text: "The “Record” tab stays uncluttered for fast entry; saved items live separately in “History”.",
+            tip: "Your screen stays clean even with hundreds of transactions.",
+          },
+          {
+            title: "2. Snap receipts in 2 seconds",
+            text: "Take a photo of a grocery, gas, or CFE receipt and the private reader prefills merchant, date, and amount.",
+            tip: "Photos are processed locally on your device and never sent to third parties.",
+          },
+          {
+            title: "3. Clean cancellations & Daily leaks",
+            text: "Canceled entries move to “Canceled & reversals”. In “Daily leaks” log small everyday spends in 1 tap.",
+            tip: "20 common Mexican daily presets are ready, or create your own.",
+          },
+        ],
+      },
+      analisis: {
+        label: "Charts",
+        steps: [
+          {
+            title: "1. Dynamic interactive charts",
+            text: "Switch between Bars and Trend Curve, toggle series on/off, and tap any month or donut slice.",
+            tip: "No data yet? Tap “View interactive demo” to explore them.",
+          },
+          {
+            title: "2. 6-month forecast & card traffic light",
+            text: "In “Forecast & cutoffs” see projected free cash each month and whether today is a smart day to swipe your card.",
+            tip: "Buying right after your cutoff day gives you up to ~50 days to pay.",
+          },
+          {
+            title: "3. Simulator, goals & monthly close",
+            text: "Toggle bills off in “Simulator” to see annual savings, and export Excel (CSV) in “Goals & close”.",
+            tip: "Each tool has its own tab so everything stays simple.",
+          },
+        ],
+      },
+    },
+  },
+  accountsUi: {
+    formTitle: "Add new account",
+    formSubtitle: "Pick your bank and log where you keep or spend your MXN. We never ask for full card numbers.",
+    selectBankBelow: "Select your bank below",
+    defaultCardTitle: "My Credit Card",
+    cutoffLabel: "Cutoff:",
+    dueLabel: "Due:",
+    limitLabel: "Limit:",
+    undefinedLimit: "Not set",
+    accountTypeLabel: "Account type",
+    accountNameLabel: "Account name",
+    lastFourRequired: "Last 4 digits (required)",
+    lastFourOptional: "Last 4 digits (optional)",
+    lastFourLabel: "Last 4 digits",
+    optionalPlaceholder: "Optional",
+    openingDebtLabel: "Opening debt or balance (MXN)",
+    openingBalanceLabel: "Opening balance (MXN)",
+    cardDetailsLegend: "Credit card details",
+    statementDayLabel: "Statement cutoff day (1-31)",
+    paymentDueDayLabel: "Payment due day (1-31)",
+    creditLimitLabel: "Credit limit (MXN)",
+    saveCardButton: "Save credit card",
+    saveAccountButton: "Save account",
+    archivedBadge: "Archived",
+    currentBalance: "Current balance",
+    initialBalance: "Opening:",
+    limitPrefix: "Limit:",
+    editButton: "Edit",
+    archiveButton: "Archive",
+    editHeading: "Edit account & bank",
+    nameLabel: "Name",
+    typeLabel: "Type",
+    saveChanges: "Save changes",
+    cancel: "Cancel",
+    archiveConfirmTitle: "Archive this account?",
+    archiveConfirmDesc: "Keeps its full history intact, but stops accepting new transactions or edits.",
+    archiving: "Archiving…",
+    confirmArchive: "Yes, archive",
+    types: {
+      CASH: "Cash",
+      CHECKING: "Debit / Payroll account",
+      SAVINGS: "Savings",
+      CREDIT_CARD: "Credit card",
+      INVESTMENT: "Investment",
+    },
+  },
+  captureTabs: {
+    sectionAria: "Transaction capture",
+    basic: "Expense / Income",
+    ticket: "Scan receipt",
+    msi: "MSI purchase",
+    transfer: "Transfer",
+    payment: "Pay card",
+    csv: "Import CSV",
+    hideFormPrefix: "Hide form",
+    openFormPrefix: "Open form",
+  },
+  antPanel: {
+    catalogTitle: "Small daily leaks catalog",
+    catalogSubtitlePrefix: "Tap one to log it today or project its yearly impact. Current threshold:",
+    createCustom: "Create custom leak",
+    groupAll: "All (20)",
+    groupDrinks: "Drinks & coffee",
+    groupFood: "Food & snacks",
+    groupMobility: "Rides & delivery",
+    groupImpulse: "Quick buys",
+    customBadge: "New custom daily expense",
+    selectedBadge: "Selected expense",
+    customHeading: "Type your expense and save",
+    customizeHeading: "Customize & save",
+    whatLabel: "What did you spend on?",
+    whatPlaceholder: "e.g. Street snack, vending coffee, parking…",
+    costLabel: "Amount (MXN)",
+    weeklyFreqLabel: "Times per week",
+    lessWeeklyAria: "Fewer times per week",
+    moreWeeklyAria: "More times per week",
+    perWeekSuffix: "× / wk",
+    weekCol: "Weekly",
+    monthCol: "Monthly",
+    yearCol: "Yearly",
+    paidWithLabel: "Which account paid for it today?",
+    firstCreatePrefix: "First",
+    createAccountLink: "create an account",
+    firstCreateSuffix: "to record real expenses.",
+    savingExpense: "Saving expense…",
+    saveTodayButton: "Save this expense today",
+    detectedHeading: "Daily leaks detected in your history",
+    perMonthSuffix: "/mo",
+    errConcept: "Enter what you spent on (at least 2 characters).",
+    errAmount: "Enter a valid MXN amount, such as 45 or 65.50.",
+    errAccount: "Create or select an account first.",
+  },
+  radarUi: {
+    realBadge: "Your real data",
+    simBadge: "Savings simulator",
+    realDescPrefix: "Review your subscriptions and everyday purchases. Current small-expense threshold:",
+    simDesc: "Toggle music, streaming, AI, and everyday expenses on or off to calculate annual MXN savings without modifying your real data.",
+    yourDataTab: "Your data",
+    simTab: "Savings simulator",
+    activeMonthly: "Active monthly load",
+    activeItemSingular: "active item",
+    activeItemPlural: "active items",
+    projected12m: "Projected 12-month cost",
+    annualizedNote: "Annualized total in MXN",
+    savingsIfPaused: "Savings if paused",
+    restore: "Reset",
+    pausedSuffix: "paused",
+    allTab: "All",
+    emptyTitle: "No items in this category yet",
+    emptyDesc: "Log a real transaction or switch to the Savings simulator to test scenarios.",
+    openSimulator: "Open simulator",
+    recordReal: "Log real transaction",
+    costPerUseTitle: "Real cost per use",
+    chooseService: "Choose service",
+    usageQuestion: "How many times a month do you use it?",
+    usageDaily: "Daily (30×)",
+    usageFrequent: "Frequent (12×)",
+    usageOccasional: "Occasional (4×)",
+    usageRare: "Rarely (2×)",
+    costPerUseLabel: "Cost per use",
+    lifeHoursTitle: "Work-hours equivalent",
+    lifeHoursDesc: "See how many hours of work per year your subscriptions and habits represent.",
+    hourlyWageLabel: "Your estimated hourly income (MXN)",
+    hoursPerYear: "Hours per year",
+    hoursSaved: "Hours saved",
+    pausedLabel: "paused",
+    monthlyCost: "Monthly cost",
+    monthlyEquivalent: "Monthly equivalent",
+    perYear: "Per year",
+    ofActiveTotal: "% of active total",
+    pausedInSim: "Paused in simulation",
+    details: "Details",
+    statusLabel: "Status",
+    tagLabel: "Tag",
+    nextCharge: "Next charge:",
+    recordInActivity: "Log real charge in Activity",
+    categories: {
+      music: "Music",
+      streaming: "Streaming",
+      ai: "AI & apps",
+      essentials: "Utilities",
+      ant: "Daily leaks",
+    },
+  },
+  charts: {
+    income: "Income",
+    netSpend: "Net spending",
+    cardPayments: "Card payments",
+    bars: "Bars",
+    curve: "Curve",
+    visibleSeriesAria: "Visible series",
+    monthlyEmptyTitle: "No recorded months to chart yet",
+    monthlyEmptyDesc: "Once you log income or expenses, they will appear here. Want to preview how it works? Enable the interactive demo.",
+    viewDemo: "View interactive demo",
+    demoBanner: "Interactive demo mode (not your real data)",
+    hideDemo: "Hide demo",
+    monthDetailPrefix: "Breakdown for",
+    monthDetailHint: "(tap a bar or pick a month):",
+    diffLabel: "Difference (Income − Spend)",
+    monthlyTableSummary: "View monthly data table",
+    colMonth: "Month",
+    categoryEmptyTitle: "Your spending categories will appear here",
+    categoryEmptyDesc: "Every purchase is categorized automatically (groceries, utilities, transport, daily leaks). Try the interactive demo.",
+    categoryDemoBanner: "Interactive category demo",
+    tapCategoryHint: "Tap a category to highlight it on the ring:",
+    categoryTableSummary: "View category data table",
+    colCategory: "Category",
+    colAmount: "Amount",
+    colShare: "Share",
+    msiSeries: "MSI installments",
+    fixedSeries: "Fixed bills & subs",
+    freeCashSeries: "Free cash",
+    projectionPrefix: "Forecast for",
+    fixedMonthLabel: "Monthly fixed",
+    committedLabel: "Total committed",
+    estimatedFreeLabel: "Estimated free",
+    oxygenTableSummary: "View 6-month forecast table",
+    colCommitted: "Committed",
   },
 };
 
