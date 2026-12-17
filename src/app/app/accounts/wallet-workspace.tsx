@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { useLocale } from "@/components/locale-provider";
 import { FadeInUp, StaggerGrid, StaggerItem } from "@/components/motion-primitives";
 import type { FinancialAccountDto } from "@/data/financial-accounts";
 import type { InstallmentPlanDto } from "@/data/financial-operations";
@@ -52,6 +53,8 @@ export function WalletWorkspace({
   subRowRequestIds: SubscriptionRowRequestIds;
   showSubPaidNotice?: boolean;
 }) {
+  const { dict } = useLocale();
+  const w = dict.wallet;
   const [view, setView] = useState<WalletView>(initialView);
   const [showNewAccount, setShowNewAccount] = useState(
     liquidAccounts.length === 0 && creditCards.length === 0,
@@ -59,9 +62,9 @@ export function WalletWorkspace({
 
   const activeSubsCount = subscriptions.filter((sub) => sub.status !== "CANCELED").length;
   const tabs: Array<{ key: WalletView; label: string; count: number; icon: typeof Wallet }> = [
-    { key: "cash", label: "Efectivo y débito", count: liquidAccounts.length, icon: Wallet },
-    { key: "cards", label: "Tarjetas y MSI", count: creditCards.length, icon: CreditCard },
-    { key: "bills", label: "Fijos y suscripciones", count: activeSubsCount, icon: Repeat },
+    { key: "cash", label: w.tabCash, count: liquidAccounts.length, icon: Wallet },
+    { key: "cards", label: w.tabCards, count: creditCards.length, icon: CreditCard },
+    { key: "bills", label: w.tabBills, count: activeSubsCount, icon: Repeat },
   ];
 
   return (
@@ -110,8 +113,8 @@ export function WalletWorkspace({
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-[#181816]">Efectivo, débito, ahorro e inversión</h2>
-              <p className="text-xs text-[#5e5b52]">Dinero líquido disponible en tus cuentas.</p>
+              <h2 className="text-base font-bold text-[#181816]">{w.cashTitle}</h2>
+              <p className="text-xs text-[#5e5b52]">{w.cashSubtitle}</p>
             </div>
             <button
               type="button"
@@ -119,7 +122,7 @@ export function WalletWorkspace({
               className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a]"
             >
               {showNewAccount ? <X aria-hidden="true" className="size-4" /> : <Plus aria-hidden="true" className="size-4" />}
-              {showNewAccount ? "Cerrar formulario" : "Nueva cuenta"}
+              {showNewAccount ? w.closeForm : w.newAccount}
             </button>
           </div>
 
@@ -131,9 +134,9 @@ export function WalletWorkspace({
             <FadeInUp>
               <div className="rounded-2xl border border-dashed border-[#d3cec2] bg-white p-8 text-center">
                 <WalletCards aria-hidden="true" className="mx-auto size-7 text-[#155e4b]" />
-                <p className="mt-3 text-base font-semibold text-[#181816]">Aún no tienes cuentas de efectivo o débito</p>
+                <p className="mt-3 text-base font-semibold text-[#181816]">{w.cashEmptyTitle}</p>
                 <p className="mt-1 text-xs text-[#5e5b52]">
-                  Agrega tu cartera de efectivo o cuenta bancaria para llevar tu flujo real.
+                  {w.cashEmptyDesc}
                 </p>
               </div>
             </FadeInUp>
@@ -157,8 +160,8 @@ export function WalletWorkspace({
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-[#181816]">Tarjetas de crédito y compras a MSI</h2>
-              <p className="text-xs text-[#5e5b52]">Límites, días de corte/pago y mensualidades activas.</p>
+              <h2 className="text-base font-bold text-[#181816]">{w.cardsTitle}</h2>
+              <p className="text-xs text-[#5e5b52]">{w.cardsSubtitle}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Link
@@ -166,14 +169,14 @@ export function WalletWorkspace({
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#d3cec2] bg-white px-3.5 text-xs font-semibold text-[#181816] transition hover:bg-[#f0eee8]"
               >
                 <Layers aria-hidden="true" className="size-3.5 text-[#2b4c7e]" />
-                Compra a MSI
+                {w.msiPurchase}
               </Link>
               <Link
                 href="/app/operations?tab=payment"
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#d3cec2] bg-white px-3.5 text-xs font-semibold text-[#181816] transition hover:bg-[#f0eee8]"
               >
                 <CreditCard aria-hidden="true" className="size-3.5 text-[#9a6700]" />
-                Pagar tarjeta
+                {w.payCard}
               </Link>
               <button
                 type="button"
@@ -181,7 +184,7 @@ export function WalletWorkspace({
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#155e4b] px-3.5 text-xs font-semibold text-white transition hover:bg-[#0f493a]"
               >
                 {showNewAccount ? <X aria-hidden="true" className="size-4" /> : <Plus aria-hidden="true" className="size-4" />}
-                {showNewAccount ? "Cerrar" : "Agregar tarjeta"}
+                {showNewAccount ? dict.common.close : w.addCard}
               </button>
             </div>
           </div>
@@ -194,9 +197,9 @@ export function WalletWorkspace({
             <FadeInUp>
               <div className="rounded-2xl border border-dashed border-[#d3cec2] bg-white p-8 text-center">
                 <CreditCard aria-hidden="true" className="mx-auto size-7 text-[#2b4c7e]" />
-                <p className="mt-3 text-base font-semibold text-[#181816]">Aún no has registrado tarjetas de crédito</p>
+                <p className="mt-3 text-base font-semibold text-[#181816]">{w.cardsEmptyTitle}</p>
                 <p className="mt-1 text-xs text-[#5e5b52]">
-                  Agrega tu tarjeta (solo los últimos 4 dígitos) para controlar fecha de corte, límite y compras a MSI.
+                  {w.cardsEmptyDesc}
                 </p>
                 {!showNewAccount ? (
                   <button
@@ -205,7 +208,7 @@ export function WalletWorkspace({
                     className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white hover:bg-[#0f493a]"
                   >
                     <Plus aria-hidden="true" className="size-4" />
-                    Agregar mi primera tarjeta
+                    {w.addFirstCard}
                   </button>
                 ) : null}
               </div>
@@ -246,12 +249,13 @@ export function WalletWorkspace({
 }
 
 function ArchivedSection({ accounts }: { accounts: AccountWithRequests[] }) {
+  const { dict } = useLocale();
   if (accounts.length === 0) return null;
 
   return (
     <details className="rounded-2xl border border-[#e5e1d8] bg-white p-4">
       <summary className="cursor-pointer text-xs font-semibold text-[#5e5b52]">
-        Ver cuentas archivadas ({accounts.length})
+        {dict.wallet.archivedToggle} ({accounts.length})
       </summary>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {accounts.map(({ account, editRequestId, archiveRequestId }) => (

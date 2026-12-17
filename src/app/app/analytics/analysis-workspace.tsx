@@ -4,6 +4,7 @@ import { BarChart3, CalendarClock, SlidersHorizontal, Target } from "lucide-reac
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
+import { useLocale } from "@/components/locale-provider";
 import type { UserAnalyticsDto } from "@/data/analytics";
 import type { MonthlyCloseDto } from "@/data/monthly-closes";
 import type { OxygenWorkspaceDto } from "@/data/oxygen-forecast";
@@ -44,13 +45,14 @@ export function AnalysisWorkspace({
   contributeRequestIds: Record<string, string>;
   radarWorkspace: RadarWorkspaceData;
 }) {
+  const { dict } = useLocale();
   const [view, setView] = useState<AnalysisView>(initialView);
 
   const tabs: Array<{ key: AnalysisView; label: string; icon: typeof BarChart3 }> = [
-    { key: "charts", label: "Gráficas", icon: BarChart3 },
-    { key: "forecast", label: "Pronóstico y cortes", icon: CalendarClock },
-    { key: "simulator", label: "Simulador", icon: SlidersHorizontal },
-    { key: "goals", label: "Metas y cierre", icon: Target },
+    { key: "charts", label: dict.analysis.tabCharts, icon: BarChart3 },
+    { key: "forecast", label: dict.analysis.tabForecast, icon: CalendarClock },
+    { key: "simulator", label: dict.analysis.tabSimulator, icon: SlidersHorizontal },
+    { key: "goals", label: dict.analysis.tabGoals, icon: Target },
   ];
 
   return (

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useActionState, useState } from "react";
 
+import { useLocale } from "@/components/locale-provider";
 import {
   AnimatedMoneyFlip,
   AnimatedProgressBar,
@@ -69,6 +70,8 @@ export function AnalyticsExperience({
   closeRequestId: string;
   contributeRequestIds: Record<string, string>;
 }) {
+  const { dict } = useLocale();
+  const an = dict.analysis;
   const [goalState, goalAction, goalPending] = useActionState(createGoalAction, initialFormState);
   const [budgetState, budgetAction, budgetPending] = useActionState(createBudgetAction, initialFormState);
   const [closeState, closeAction, closePending] = useActionState(createMonthlyCloseAction, initialFormState);
@@ -78,33 +81,33 @@ export function AnalyticsExperience({
   if (section === "charts") {
     const perspectiveCards = [
       {
-        title: "Flujo en efectivo y banco",
+        title: an.cashFlowTitle,
         value: analytics.perspectives.netCashFlowFormatted,
-        note: "Efectivo, débito, ahorro e inversión",
+        note: an.cashFlowNote,
         icon: Wallet,
         valueClass: "text-[#155e4b]",
         badgeClass: "bg-[#eaf3ef] text-[#155e4b]",
       },
       {
-        title: "Gasto neto",
+        title: an.netSpendTitle,
         value: analytics.perspectives.recognizedConsumptionFormatted,
-        note: "Compras reales menos devoluciones",
+        note: an.netSpendNote,
         icon: ShoppingBag,
         valueClass: "text-[#b4432c]",
         badgeClass: "bg-[#fdf1ee] text-[#b4432c]",
       },
       {
-        title: "Deuda en tarjetas",
+        title: an.cardDebtTitle,
         value: analytics.perspectives.creditDebtFormatted,
-        note: "Saldo por pagar en crédito",
+        note: an.cardDebtNote,
         icon: CreditCard,
         valueClass: "text-[#2b4c7e]",
         badgeClass: "bg-[#eef3fa] text-[#2b4c7e]",
       },
       {
-        title: "Ingresos acumulados",
+        title: an.incomeTitle,
         value: analytics.perspectives.totalIncomeFormatted,
-        note: "Entradas registradas en tu historial",
+        note: an.incomeNote,
         icon: TrendingUp,
         valueClass: "text-[#181816]",
         badgeClass: "bg-[#f0eee8] text-[#181816]",
@@ -134,9 +137,9 @@ export function AnalyticsExperience({
         <FadeInUp delay={0.04}>
           <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
             <div>
-              <h2 className="text-lg font-bold text-[#181816]">Comparativo mensual: Ingresos vs. Gastos</h2>
+              <h2 className="text-lg font-bold text-[#181816]">{an.monthlyTitle}</h2>
               <p className="mt-0.5 text-xs text-[#5e5b52]">
-                Cambia entre barras o curva de tendencia y toca cualquier mes para ver su desglose exacto.
+                {an.monthlySubtitle}
               </p>
             </div>
             <div className="mt-5">
@@ -149,9 +152,9 @@ export function AnalyticsExperience({
         <FadeInUp delay={0.08}>
           <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
             <div>
-              <h2 className="text-lg font-bold text-[#181816]">¿En qué categorías se va tu dinero?</h2>
+              <h2 className="text-lg font-bold text-[#181816]">{an.categoriesTitle}</h2>
               <p className="mt-0.5 text-xs text-[#5e5b52]">
-                Toca cualquier rubro de la lista o del anillo para inspeccionar su monto y porcentaje.
+                {an.categoriesSubtitle}
               </p>
             </div>
             <div className="mt-5">
@@ -174,14 +177,14 @@ export function AnalyticsExperience({
                   <Wind aria-hidden="true" className="size-4" />
                 </span>
                 <div>
-                  <h2 className="text-lg font-bold text-[#181816]">Tu dinero libre en los próximos 6 meses</h2>
+                  <h2 className="text-lg font-bold text-[#181816]">{an.oxygenTitle}</h2>
                   <p className="text-xs text-[#5e5b52]">
-                    Calcula cuánto te queda libre después de cuotas MSI y pagos fijos (semanales, quincenales, mensuales o bimestrales).
+                    {an.oxygenSubtitle}
                   </p>
                 </div>
               </div>
               <span data-private-money="true" className="rounded-xl bg-[#f7f6f2] px-3 py-1.5 font-mono text-xs font-semibold text-[#181816]">
-                Ingreso mensual estimado: {oxygen.estimatedMonthlyIncomeFormatted}
+                {an.estimatedIncome} {oxygen.estimatedMonthlyIncomeFormatted}
               </span>
             </div>
             <div className="mt-5">
@@ -197,16 +200,16 @@ export function AnalyticsExperience({
                 <CalendarCheck2 aria-hidden="true" className="size-4" />
               </span>
               <div>
-                <h2 className="text-lg font-bold text-[#181816]">Semáforo de tarjetas: ¿conviene comprar hoy?</h2>
+                <h2 className="text-lg font-bold text-[#181816]">{an.cutoffTitle}</h2>
                 <p className="text-xs text-[#5e5b52]">
-                  Según el día de corte de cada tarjeta, te avisa si hoy tienes más días para pagar o si conviene esperar unos días.
+                  {an.cutoffSubtitle}
                 </p>
               </div>
             </div>
 
             {oxygen.cardAdvices.length === 0 ? (
               <div className="mt-5 rounded-xl border border-dashed border-[#d3cec2] bg-[#f7f6f2] p-6 text-center text-xs text-[#5e5b52]">
-                Agrega una tarjeta de crédito en <strong>Cartera → Tarjetas y MSI</strong> con su día de corte y día de pago para activar este semáforo.
+                {an.cutoffEmpty}
               </div>
             ) : (
               <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
@@ -230,7 +233,7 @@ export function AnalyticsExperience({
                             : "bg-[#155e4b] text-white"
                         }`}
                       >
-                        {card.waitRecommended ? "Conviene esperar" : "Buen momento"}
+                        {card.waitRecommended ? an.waitRecommended : an.goodMoment}
                       </span>
                     </div>
                     <p className="mt-2 text-xs leading-5 text-[#181816]">{card.recommendation}</p>
@@ -259,8 +262,8 @@ export function AnalyticsExperience({
                 <Target aria-hidden="true" className="size-4" />
               </span>
               <div>
-                <h2 className="text-base font-bold text-[#181816]">Metas de ahorro</h2>
-                <p className="text-xs text-[#5e5b52]">Sigue tus objetivos paso a paso</p>
+                <h2 className="text-base font-bold text-[#181816]">{an.goalsTitle}</h2>
+                <p className="text-xs text-[#5e5b52]">{an.goalsSubtitle}</p>
               </div>
             </div>
             <button
@@ -269,7 +272,7 @@ export function AnalyticsExperience({
               className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#d6e7df] bg-[#eaf3ef] px-3.5 text-xs font-semibold text-[#155e4b] hover:bg-[#dcece4]"
             >
               <Plus aria-hidden="true" className="size-3.5" />
-              {showGoalForm ? "Ocultar" : "Nueva meta"}
+              {showGoalForm ? an.hide : an.newGoal}
             </button>
           </div>
 
@@ -326,9 +329,9 @@ export function AnalyticsExperience({
           <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-[#181816]">Presupuestos mensuales</h2>
+                <h2 className="text-base font-bold text-[#181816]">{an.budgetsTitle}</h2>
                 <p className="text-xs text-[#5e5b52]">
-                  Cruce en vivo contra tu gasto neto del mes (aviso al 80% y alerta al 100%)
+                  {an.budgetsSubtitle}
                 </p>
               </div>
               <button
@@ -337,7 +340,7 @@ export function AnalyticsExperience({
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#e5e1d8] bg-[#f7f6f2] px-3 text-xs font-semibold text-[#181816] hover:bg-[#eae6dc]"
               >
                 <Plus aria-hidden="true" className="size-3.5" />
-                {showBudgetForm ? "Ocultar" : "Nuevo"}
+                {showBudgetForm ? an.hide : an.newBudget}
               </button>
             </div>
 
@@ -471,9 +474,9 @@ export function AnalyticsExperience({
 
           <section className="flex flex-col justify-between rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-6">
             <div>
-              <h2 className="text-base font-bold text-[#181816]">Respaldo y exportación</h2>
+              <h2 className="text-base font-bold text-[#181816]">{an.exportTitle}</h2>
               <p className="mt-2 text-xs leading-6 text-[#5e5b52]">
-                Descarga todas tus cuentas, movimientos, suscripciones, planes MSI, metas y presupuestos listos para Excel / Google Sheets (CSV) o respaldo completo (JSON).
+                {an.exportDesc}
               </p>
             </div>
             <div className="mt-5 flex flex-wrap gap-2.5">
@@ -482,14 +485,14 @@ export function AnalyticsExperience({
                 className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a]"
               >
                 <Download aria-hidden="true" className="size-4" />
-                Descargar para Excel (CSV)
+                {an.downloadCsv}
               </a>
               <a
                 href="/api/export?format=json"
                 className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#d3cec2] bg-[#f7f6f2] px-4 text-xs font-semibold text-[#181816] transition hover:bg-[#eae6dc]"
               >
                 <FileJson aria-hidden="true" className="size-4" />
-                Respaldo JSON
+                {an.backupJson}
               </a>
             </div>
           </section>
@@ -505,9 +508,9 @@ export function AnalyticsExperience({
                 <Lock aria-hidden="true" className="size-4" />
               </span>
               <div>
-                <h2 className="text-base font-bold text-[#181816]">Cierre de mes</h2>
+                <h2 className="text-base font-bold text-[#181816]">{an.closeTitle}</h2>
                 <p className="mt-0.5 max-w-xl text-xs leading-5 text-[#5e5b52]">
-                  Cuando termines de revisar un mes, ciérralo aquí para guardar su fotografía fija y evitar cambios accidentales.
+                  {an.closeDesc}
                 </p>
               </div>
             </div>
@@ -519,7 +522,7 @@ export function AnalyticsExperience({
                 type="month"
                 required
                 defaultValue={defaultPeriodKey}
-                aria-label="Periodo a cerrar"
+                aria-label={an.closeTitle}
                 className="min-h-10 rounded-xl border border-[#d3cec2] bg-white px-3 text-sm text-[#181816] outline-none focus:border-[#155e4b]"
               />
               <button
@@ -528,7 +531,7 @@ export function AnalyticsExperience({
                 className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a] disabled:opacity-60"
               >
                 <Lock aria-hidden="true" className="size-3.5" />
-                {closePending ? "Cerrando…" : "Cerrar mes"}
+                {closePending ? an.closing : an.closeMonth}
               </button>
             </form>
           </div>

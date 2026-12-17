@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { useLocale } from "@/components/locale-provider";
 import type { FinancialOperationDto } from "@/data/financial-operations";
 import type { RadarItemDto } from "@/lib/radar-insights";
 
@@ -64,15 +65,17 @@ export function ActivityWorkspace({
   antThresholdFormatted: string;
   detectedAntItems: RadarItemDto[];
 }) {
+  const { dict } = useLocale();
+  const a = dict.activity;
   const [view, setView] = useState<ActivityView>(initialView);
   const activeOpsCount = operations.filter(
     (op) => op.status !== "REVERSED" && op.status !== "VOIDED" && op.type !== "REVERSAL",
   ).length;
 
   const tabs: Array<{ key: ActivityView; label: string; count?: number; icon: typeof PlusCircle }> = [
-    { key: "capture", label: "Registrar", icon: PlusCircle },
-    { key: "history", label: "Historial", count: activeOpsCount || undefined, icon: ClipboardList },
-    { key: "ant", label: "Hormiga", count: detectedAntItems.length || undefined, icon: Flame },
+    { key: "capture", label: a.tabCapture, icon: PlusCircle },
+    { key: "history", label: a.tabHistory, count: activeOpsCount || undefined, icon: ClipboardList },
+    { key: "ant", label: a.tabAnt, count: detectedAntItems.length || undefined, icon: Flame },
   ];
 
   return (
@@ -121,7 +124,7 @@ export function ActivityWorkspace({
               onClick={() => setView("history")}
               className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-[#0f493a]"
             >
-              Ver en Historial
+              {a.viewInHistory}
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </button>
           ) : null}
@@ -157,14 +160,18 @@ export function ActivityWorkspace({
 
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5e1d8] bg-white px-4 py-3.5 text-xs">
                 <span className="text-[#5e5b52]">
-                  Tus operaciones realizadas están guardadas aparte en <strong className="text-[#181816]">Historial ({operations.length})</strong> para mantener limpia esta pantalla.
+                  {a.historyNoticePrefix}{" "}
+                  <strong className="text-[#181816]">
+                    {a.tabHistory} ({operations.length})
+                  </strong>{" "}
+                  {a.historyNoticeSuffix}
                 </span>
                 <button
                   type="button"
                   onClick={() => setView("history")}
                   className="inline-flex items-center gap-1.5 font-semibold text-[#155e4b] hover:underline"
                 >
-                  Abrir historial
+                  {a.openHistory}
                   <ArrowRight aria-hidden="true" className="size-3.5" />
                 </button>
               </div>
@@ -176,9 +183,10 @@ export function ActivityWorkspace({
                 >
                   <span className="flex items-center gap-2.5">
                     <Layers aria-hidden="true" className="size-4 text-[#2b4c7e]" />
-                    Tienes {msiPlansCount} {msiPlansCount === 1 ? "plan activo" : "planes activos"} a MSI
+                    {a.msiBannerPrefix} {msiPlansCount}{" "}
+                    {msiPlansCount === 1 ? a.msiPlanSingular : a.msiPlanPlural} {a.msiBannerSuffix}
                   </span>
-                  <span className="text-[#2b4c7e]">Ver en Cartera →</span>
+                  <span className="text-[#2b4c7e]">{a.viewInWallet}</span>
                 </Link>
               ) : null}
             </div>

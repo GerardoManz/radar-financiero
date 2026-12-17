@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 
 import { BankLogo } from "./bank-logos";
 import { BrandLogo } from "./brand-logos";
+import { useLocale } from "./locale-provider";
 import { AnimatedProgressBar } from "./motion-primitives";
 
 export type TutorialTopicKey = "resumen" | "cartera" | "actividad" | "analisis";
@@ -132,6 +133,7 @@ export function resolveTopicFromPath(pathname: string): TutorialTopicKey {
 }
 
 export function InAppTutorialsButton({ pathname }: { pathname: string }) {
+  const { dict } = useLocale();
   const [open, setOpen] = useState(false);
   const [topicKey, setTopicKey] = useState<TutorialTopicKey>(() => resolveTopicFromPath(pathname));
   const [stepIdx, setStepIdx] = useState(0);
@@ -159,12 +161,12 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
       <button
         type="button"
         onClick={openContextual}
-        aria-label="Abrir guía animada de esta sección"
-        title="Guía rápida paso a paso"
+        aria-label={dict.common.guideTitle}
+        title={dict.common.guideTitle}
         className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#d6e7df] bg-[#eaf3ef] px-2.5 text-xs font-bold text-[#155e4b] transition hover:bg-[#dcece4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e4b]"
       >
         <HelpCircle aria-hidden="true" className="size-4 shrink-0" />
-        <span className="hidden sm:inline">Guía</span>
+        <span className="hidden sm:inline">{dict.common.guideButton}</span>
       </button>
 
       <AnimatePresence>
@@ -190,14 +192,14 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wide text-[#155e4b]">
-                    Tutorial interactivo paso a paso
+                    {dict.common.guideTitle}
                   </p>
-                  <h2 className="text-lg font-bold text-[#181816]">¿Cómo funciona cada apartado?</h2>
+                  <h2 className="text-lg font-bold text-[#181816]">{dict.common.guideSubtitle}</h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  aria-label="Cerrar guía"
+                  aria-label={dict.common.close}
                   className="grid size-9 place-items-center rounded-xl bg-[#f7f6f2] text-[#5e5b52] hover:text-[#181816]"
                 >
                   <X aria-hidden="true" className="size-4" />

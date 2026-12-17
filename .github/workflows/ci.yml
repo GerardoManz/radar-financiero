@@ -89,3 +89,6 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: Verify HTTP/SSR E2E against production build
+        run: npm run test:e2e:http

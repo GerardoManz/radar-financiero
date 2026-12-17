@@ -16,6 +16,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 
 import { BankLogo } from "@/components/bank-logos";
+import { useLocale } from "@/components/locale-provider";
 import { AnimatedMoneyFlip, AnimatedProgressBar, FadeInUp, StaggerGrid, StaggerItem } from "@/components/motion-primitives";
 import type { CategoryBreakdownPoint, UserAnalyticsDto } from "@/data/analytics";
 import type { FinancialAccountDto } from "@/data/financial-accounts";
@@ -32,14 +33,6 @@ type DashboardExperienceProps = {
   budgets?: BudgetDto[];
 };
 
-const ACCOUNT_TYPE_LABELS: Record<FinancialAccountDto["type"], string> = {
-  CASH: "Efectivo",
-  CHECKING: "Débito / Banco",
-  SAVINGS: "Ahorro",
-  CREDIT_CARD: "Tarjeta de crédito",
-  INVESTMENT: "Inversión",
-};
-
 export function DashboardExperience({
   overview,
   radarItemCount,
@@ -48,6 +41,8 @@ export function DashboardExperience({
   accounts,
   budgets = [],
 }: DashboardExperienceProps) {
+  const { dict } = useLocale();
+  const d = dict.dashboard;
   const isNewUser = overview.accounts === 0;
   const liquidAccounts = accounts.filter((acc) => acc.type !== "CREDIT_CARD").slice(0, 4);
   const creditCards = accounts.filter((acc) => acc.type === "CREDIT_CARD").slice(0, 4);
@@ -59,16 +54,16 @@ export function DashboardExperience({
       {isNewUser ? (
         <FadeInUp>
           <section className="rounded-2xl border border-[#d6e7df] bg-[#eaf3ef] p-5">
-            <h2 className="text-base font-bold text-[#155e4b]">Empieza en 2 pasos</h2>
+            <h2 className="text-base font-bold text-[#155e4b]">{d.firstStepsTitle}</h2>
             <p className="mt-1 text-sm text-[#2c5347]">
-              Crea tu primera cuenta en Cartera (efectivo, débito o tarjeta) y después registra tu primer gasto o escanea un ticket.
+              {d.firstStepsDesc}
             </p>
             <div className="mt-4">
               <Link
                 href="/app/accounts"
                 className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white hover:bg-[#0f493a]"
               >
-                1. Abrir Cartera y crear cuenta
+                {d.firstStepsCta}
                 <ArrowRight aria-hidden="true" className="size-3.5" />
               </Link>
             </div>
@@ -78,14 +73,14 @@ export function DashboardExperience({
 
       {/* Core Fusion Block: 3 Perspectives by Money Type (Efectivo · Deuda TDC · Consumo) */}
       <FadeInUp delay={0.03}>
-        <section aria-label="Resumen por tipo de dinero" className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+        <section aria-label={d.walletTitle} className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
           <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.985 }} className="col-span-2 md:col-span-1">
             <Link
               href="/app/accounts?view=cash"
               className="block h-full rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] transition hover:border-[#155e4b]/40"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#5e5b52]">Efectivo y débito</p>
+                <p className="text-xs font-semibold text-[#5e5b52]">{d.cashDebit}</p>
                 <Wallet aria-hidden="true" className="size-4 text-[#155e4b]" />
               </div>
               <p
@@ -95,7 +90,7 @@ export function DashboardExperience({
                 <AnimatedMoneyFlip value={perspectives.netCashFlowFormatted} />
               </p>
               <p className="mt-2 text-xs text-[#5e5b52]">
-                Ingresos:{" "}
+                {d.incomeLabel}{" "}
                 <span data-private-money="true" className="font-mono font-semibold text-[#181816]">
                   {perspectives.totalIncomeFormatted}
                 </span>
@@ -109,7 +104,7 @@ export function DashboardExperience({
               className="block h-full rounded-2xl border border-[#e5e1d8] bg-white p-4 shadow-[0_1px_2px_rgba(24,24,22,0.04)] transition hover:border-[#2b4c7e]/40 sm:p-5"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#5e5b52]">Deuda TDC</p>
+                <p className="text-xs font-semibold text-[#5e5b52]">{d.creditDebt}</p>
                 <CreditCard aria-hidden="true" className="size-4 text-[#2b4c7e]" />
               </div>
               <p
@@ -119,7 +114,8 @@ export function DashboardExperience({
                 <AnimatedMoneyFlip value={perspectives.creditDebtFormatted} />
               </p>
               <p className="mt-1.5 text-[11px] text-[#5e5b52]">
-                {overview.openInstallments} {overview.openInstallments === 1 ? "cuota MSI" : "cuotas MSI"}
+                {overview.openInstallments}{" "}
+                {overview.openInstallments === 1 ? d.msiInstallmentSingular : d.msiInstallmentPlural}
               </p>
             </Link>
           </motion.div>
@@ -130,7 +126,7 @@ export function DashboardExperience({
               className="block h-full rounded-2xl border border-[#e5e1d8] bg-white p-4 shadow-[0_1px_2px_rgba(24,24,22,0.04)] transition hover:border-[#b4432c]/40 sm:p-5"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#5e5b52]">Consumo</p>
+                <p className="text-xs font-semibold text-[#5e5b52]">{d.consumption}</p>
                 <Flame aria-hidden="true" className="size-4 text-[#b4432c]" />
               </div>
               <p
@@ -140,7 +136,8 @@ export function DashboardExperience({
                 <AnimatedMoneyFlip value={perspectives.recognizedConsumptionFormatted} />
               </p>
               <p className="mt-1.5 text-[11px] text-[#5e5b52]">
-                {overview.operations} {overview.operations === 1 ? "movimiento" : "movimientos"}
+                {overview.operations}{" "}
+                {overview.operations === 1 ? d.movementSingular : d.movementPlural}
               </p>
             </Link>
           </motion.div>
@@ -151,7 +148,7 @@ export function DashboardExperience({
       {alertBudgets.length > 0 ? (
         <FadeInUp delay={0.04}>
           <section
-            aria-label="Alertas de presupuestos del mes"
+            aria-label={d.budgetAlertSubtitle}
             className="rounded-2xl border border-[#ebd9a7] bg-[#fef8e7] p-4 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -162,11 +159,11 @@ export function DashboardExperience({
                 <div>
                   <h2 className="text-sm font-bold text-[#181816]">
                     {alertBudgets.some((b) => b.alertLevel === "exceeded")
-                      ? "Atención: tienes presupuestos en el límite o excedidos"
-                      : "Aviso: te estás acercando al límite de tu presupuesto"}
+                      ? d.budgetAlertExceeded
+                      : d.budgetAlertWarning}
                   </h2>
                   <p className="text-xs text-[#5e5b52]">
-                    Seguimiento automático de tu consumo neto del mes
+                    {d.budgetAlertSubtitle}
                   </p>
                 </div>
               </div>
@@ -174,7 +171,7 @@ export function DashboardExperience({
                 href="/app/analytics?view=goals"
                 className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#181816] shadow-2xs transition hover:bg-[#f7f6f2]"
               >
-                Revisar presupuestos
+                {d.budgetAlertCta}
                 <ArrowRight aria-hidden="true" className="size-3.5" />
               </Link>
             </div>
@@ -209,7 +206,7 @@ export function DashboardExperience({
                       <span data-private-money="true" className="font-mono font-semibold text-[#181816]">
                         {budget.spentFormatted}
                       </span>{" "}
-                      de{" "}
+                      {d.budgetOf}{" "}
                       <span data-private-money="true" className="font-mono">
                         {budget.limitFormatted}
                       </span>
@@ -229,14 +226,14 @@ export function DashboardExperience({
 
       {/* Minimalist 2 Primary Actions + Clean Secondary Strip */}
       <FadeInUp delay={0.05}>
-        <section aria-label="Acciones principales" className="space-y-2.5">
+        <section aria-label={d.newExpense} className="space-y-2.5">
           <div className="grid grid-cols-2 gap-3">
             <Link
               href="/app/operations"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#155e4b] px-4 text-sm font-semibold text-white transition hover:bg-[#0f493a]"
             >
               <Plus aria-hidden="true" className="size-4" />
-              Nuevo gasto
+              {d.newExpense}
             </Link>
 
             <Link
@@ -244,7 +241,7 @@ export function DashboardExperience({
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#d3cec2] bg-white px-4 text-sm font-semibold text-[#181816] transition hover:bg-[#f0eee8]"
             >
               <Camera aria-hidden="true" className="size-4 text-[#155e4b]" />
-              Escanear ticket
+              {d.scanReceipt}
             </Link>
           </div>
 
@@ -254,21 +251,21 @@ export function DashboardExperience({
               className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#e5e1d8] bg-white px-2.5 text-xs font-semibold text-[#181816] transition hover:border-[#9a6700]/40"
             >
               <Flame aria-hidden="true" className="size-3.5 text-[#9a6700]" />
-              <span>Hormiga</span>
+              <span>{d.dailyLeaks}</span>
             </Link>
             <Link
               href="/app/operations?tab=msi"
               className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#e5e1d8] bg-white px-2.5 text-xs font-semibold text-[#181816] transition hover:border-[#2b4c7e]/40"
             >
               <Layers aria-hidden="true" className="size-3.5 text-[#2b4c7e]" />
-              <span>Compra MSI</span>
+              <span>{d.msiPurchase}</span>
             </Link>
             <Link
               href="/app/operations?tab=payment"
               className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#e5e1d8] bg-white px-2.5 text-xs font-semibold text-[#181816] transition hover:border-[#155e4b]/40"
             >
               <CreditCard aria-hidden="true" className="size-3.5 text-[#155e4b]" />
-              <span>Pagar TDC</span>
+              <span>{d.payCard}</span>
             </Link>
           </div>
         </section>
@@ -283,11 +280,9 @@ export function DashboardExperience({
                 <BarChart3 aria-hidden="true" className="size-4" />
               </span>
               <div>
-                <h2 className="text-base font-bold text-[#181816]">Panorama visual de tus gastos</h2>
+                <h2 className="text-base font-bold text-[#181816]">{d.spendingTitle}</h2>
                 <p className="text-xs text-[#5e5b52]">
-                  {categoryBreakdown.length > 0
-                    ? "Principales rubros donde se ha ido tu dinero"
-                    : "Aquí verás tus gráficas dinámicas conforme registres gastos"}
+                  {categoryBreakdown.length > 0 ? d.spendingHasData : d.spendingEmptySub}
                 </p>
               </div>
             </div>
@@ -295,16 +290,16 @@ export function DashboardExperience({
               href="/app/analytics"
               className="inline-flex items-center gap-1 rounded-xl bg-[#eaf3ef] px-3 py-1.5 text-xs font-bold text-[#155e4b] transition hover:bg-[#dcece4]"
             >
-              Ver gráficas interactivas
+              {d.viewCharts}
               <ArrowRight aria-hidden="true" className="size-3.5" />
             </Link>
           </div>
 
           {categoryBreakdown.length === 0 ? (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f7f6f2] p-4 text-xs text-[#5e5b52]">
-              <span>Aún no tienes compras registradas. Puedes explorar las gráficas interactivas de ejemplo en Análisis.</span>
+              <span>{d.spendingEmptyNote}</span>
               <Link href="/app/analytics" className="font-bold text-[#155e4b] underline underline-offset-4">
-                Probar gráficas →
+                {d.tryCharts}
               </Link>
             </div>
           ) : (
@@ -343,16 +338,17 @@ export function DashboardExperience({
           <section className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
             <div className="flex items-center justify-between gap-2 border-b border-[#e5e1d8] pb-3.5">
               <div>
-                <h2 className="text-base font-bold text-[#181816]">Tu cartera por tipo</h2>
+                <h2 className="text-base font-bold text-[#181816]">{d.walletTitle}</h2>
                 <p className="text-xs text-[#5e5b52]">
-                  {overview.accounts} {overview.accounts === 1 ? "cuenta activa" : "cuentas activas"}
+                  {overview.accounts}{" "}
+                  {overview.accounts === 1 ? d.activeAccountSingular : d.activeAccountPlural}
                 </p>
               </div>
               <Link
                 href="/app/accounts"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#155e4b] hover:underline"
               >
-                Abrir cartera
+                {d.openWallet}
                 <ArrowRight aria-hidden="true" className="size-3.5" />
               </Link>
             </div>
@@ -360,7 +356,7 @@ export function DashboardExperience({
             {accounts.length === 0 ? (
               <div className="py-6 text-center">
                 <p className="text-sm text-[#5e5b52]">
-                  Aún no has agregado cuentas. Elige entre los 15 bancos de México o efectivo en Cartera.
+                  {d.noAccountsNote}
                 </p>
                 <div className="mt-3 flex flex-wrap justify-center gap-1.5">
                   {MEXICAN_BANKS.slice(0, 8).map((bank) => (
@@ -373,12 +369,12 @@ export function DashboardExperience({
                 {liquidAccounts.length > 0 ? (
                   <div>
                     <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#858074]">
-                      Efectivo, débito y ahorro
+                      {d.liquidGroup}
                     </p>
                     <StaggerGrid className="divide-y divide-[#e5e1d8]">
                       {liquidAccounts.map((account) => (
                         <StaggerItem key={account.id}>
-                          <AccountMiniRow account={account} />
+                          <AccountMiniRow account={account} accountTypeLabels={d.accountTypes} />
                         </StaggerItem>
                       ))}
                     </StaggerGrid>
@@ -388,12 +384,12 @@ export function DashboardExperience({
                 {creditCards.length > 0 ? (
                   <div>
                     <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#858074]">
-                      Tarjetas de crédito
+                      {d.cardsGroup}
                     </p>
                     <StaggerGrid className="divide-y divide-[#e5e1d8]">
                       {creditCards.map((account) => (
                         <StaggerItem key={account.id}>
-                          <AccountMiniRow account={account} />
+                          <AccountMiniRow account={account} accountTypeLabels={d.accountTypes} />
                         </StaggerItem>
                       ))}
                     </StaggerGrid>
@@ -406,9 +402,9 @@ export function DashboardExperience({
           {/* Clean 3-row Navigation Hub for Fijos, Hormiga & Análisis */}
           <section className="flex flex-col justify-between rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
             <div>
-              <h2 className="text-base font-bold text-[#181816]">Control y seguimiento</h2>
+              <h2 className="text-base font-bold text-[#181816]">{d.controlTitle}</h2>
               <p className="mt-0.5 text-xs text-[#5e5b52]">
-                Todo organizado sin perderte entre menús.
+                {d.controlSubtitle}
               </p>
 
               <div className="mt-4 space-y-2.5">
@@ -421,11 +417,11 @@ export function DashboardExperience({
                       <Repeat aria-hidden="true" className="size-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#181816]">Fijos y suscripciones</p>
+                      <p className="text-sm font-bold text-[#181816]">{d.billsTitle}</p>
                       <p className="truncate text-xs text-[#5e5b52]">
                         {overview.activeSubscriptions > 0
-                          ? `${overview.activeSubscriptions} activos (CFE, agua, internet, apps)`
-                          : "CFE, agua, gas, internet, plan celular y apps"}
+                          ? `${overview.activeSubscriptions} ${d.billsActiveSuffix}`
+                          : d.billsEmpty}
                       </p>
                     </div>
                   </div>
@@ -441,11 +437,11 @@ export function DashboardExperience({
                       <Flame aria-hidden="true" className="size-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#181816]">Gastos hormiga</p>
+                      <p className="text-sm font-bold text-[#181816]">{d.antTitle}</p>
                       <p className="truncate text-xs text-[#5e5b52]">
                         {radarItemCount > 0
-                          ? `${radarItemCount} conceptos detectados · catálogo de 20 gastos MX`
-                          : "Anota café, OXXO, tacos o transporte en 1 clic"}
+                          ? `${radarItemCount} ${d.antDetectedSuffix}`
+                          : d.antEmpty}
                       </p>
                     </div>
                   </div>
@@ -461,9 +457,9 @@ export function DashboardExperience({
                       <BarChart3 aria-hidden="true" className="size-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#181816]">Análisis y simulador</p>
+                      <p className="text-sm font-bold text-[#181816]">{d.analysisTitle}</p>
                       <p className="truncate text-xs text-[#5e5b52]">
-                        Gráficas, metas, cortes de tarjeta y ahorro anual
+                        {d.analysisSubtitle}
                       </p>
                     </div>
                   </div>
@@ -478,7 +474,13 @@ export function DashboardExperience({
   );
 }
 
-function AccountMiniRow({ account }: { account: FinancialAccountDto }) {
+function AccountMiniRow({
+  account,
+  accountTypeLabels,
+}: {
+  account: FinancialAccountDto;
+  accountTypeLabels: Record<FinancialAccountDto["type"], string>;
+}) {
   const resolved = resolveAccountInstitutionLabel({
     institution: account.institution,
     accountName: account.name,
@@ -511,7 +513,7 @@ function AccountMiniRow({ account }: { account: FinancialAccountDto }) {
             </span>
           </div>
           <p className="truncate text-xs text-[#5e5b52]">
-            {ACCOUNT_TYPE_LABELS[account.type]}
+            {accountTypeLabels[account.type]}
             {account.lastFour ? ` · •••• ${account.lastFour}` : ""}
           </p>
         </div>

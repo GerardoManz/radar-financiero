@@ -4,6 +4,8 @@ import { Eye, EyeOff } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useSyncExternalStore } from "react";
 
+import { useLocale } from "./locale-provider";
+
 const STORAGE_KEY = "radar-privacy-mode";
 const EVENT_NAME = "radar-privacy-change";
 
@@ -29,6 +31,7 @@ function getServerSnapshot(): boolean {
 }
 
 export function PrivacyModeToggle() {
+  const { dict } = useLocale();
   const hidden = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   useEffect(() => {
@@ -52,7 +55,7 @@ export function PrivacyModeToggle() {
       whileTap={{ scale: 0.92 }}
       onClick={toggle}
       aria-pressed={hidden}
-      title={hidden ? "Mostrar importes" : "Modo privacidad (difuminar importes)"}
+      title={hidden ? dict.common.privacyShowTitle : dict.common.privacyHideTitle}
       className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e4b] ${
         hidden
           ? "border-[#155e4b]/30 bg-[#eaf3ef] text-[#155e4b]"
@@ -60,7 +63,7 @@ export function PrivacyModeToggle() {
       }`}
     >
       {hidden ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
-      <span className="hidden md:inline">{hidden ? "Oculto" : "Privacidad"}</span>
+      <span className="hidden md:inline">{hidden ? dict.common.privacyHidden : dict.common.privacy}</span>
     </motion.button>
   );
 }

@@ -36,6 +36,13 @@ export type Dictionary = {
     signOutAria: string;
     save: string;
     saving: string;
+    privacy: string;
+    privacyHidden: string;
+    privacyShowTitle: string;
+    privacyHideTitle: string;
+    guideButton: string;
+    guideTitle: string;
+    guideSubtitle: string;
   };
   shell: {
     tagline: string;
@@ -194,6 +201,182 @@ export type Dictionary = {
     installAccepted: string;
     installDismissed: string;
   };
+  dashboard: {
+    firstStepsTitle: string;
+    firstStepsDesc: string;
+    firstStepsCta: string;
+    cashDebit: string;
+    incomeLabel: string;
+    creditDebt: string;
+    msiInstallmentSingular: string;
+    msiInstallmentPlural: string;
+    consumption: string;
+    movementSingular: string;
+    movementPlural: string;
+    budgetAlertExceeded: string;
+    budgetAlertWarning: string;
+    budgetAlertSubtitle: string;
+    budgetAlertCta: string;
+    budgetOf: string;
+    newExpense: string;
+    scanReceipt: string;
+    dailyLeaks: string;
+    msiPurchase: string;
+    payCard: string;
+    spendingTitle: string;
+    spendingHasData: string;
+    spendingEmptySub: string;
+    viewCharts: string;
+    spendingEmptyNote: string;
+    tryCharts: string;
+    walletTitle: string;
+    activeAccountSingular: string;
+    activeAccountPlural: string;
+    openWallet: string;
+    noAccountsNote: string;
+    liquidGroup: string;
+    cardsGroup: string;
+    controlTitle: string;
+    controlSubtitle: string;
+    billsTitle: string;
+    billsActiveSuffix: string;
+    billsEmpty: string;
+    antTitle: string;
+    antDetectedSuffix: string;
+    antEmpty: string;
+    analysisTitle: string;
+    analysisSubtitle: string;
+    accountTypes: {
+      CASH: string;
+      CHECKING: string;
+      SAVINGS: string;
+      CREDIT_CARD: string;
+      INVESTMENT: string;
+    };
+  };
+  wallet: {
+    tabCash: string;
+    tabCards: string;
+    tabBills: string;
+    cashTitle: string;
+    cashSubtitle: string;
+    newAccount: string;
+    closeForm: string;
+    cashEmptyTitle: string;
+    cashEmptyDesc: string;
+    cardsTitle: string;
+    cardsSubtitle: string;
+    msiPurchase: string;
+    payCard: string;
+    addCard: string;
+    cardsEmptyTitle: string;
+    cardsEmptyDesc: string;
+    addFirstCard: string;
+    archivedToggle: string;
+    subsTitle: string;
+    subsSubtitle: string;
+    newSub: string;
+    paidNotice: string;
+    viewHistory: string;
+    activeTab: string;
+    canceledTab: string;
+    activeEmpty: string;
+    canceledEmpty: string;
+    payToday: string;
+    payingToday: string;
+    pause: string;
+    resume: string;
+    adjustPrice: string;
+    cancel: string;
+    statusActive: string;
+    statusPaused: string;
+    statusCanceled: string;
+    perMonth: string;
+    perYear: string;
+  };
+  activity: {
+    tabCapture: string;
+    tabHistory: string;
+    tabAnt: string;
+    viewInHistory: string;
+    historyNoticePrefix: string;
+    historyNoticeSuffix: string;
+    openHistory: string;
+    msiBannerPrefix: string;
+    msiPlanSingular: string;
+    msiPlanPlural: string;
+    msiBannerSuffix: string;
+    viewInWallet: string;
+    explorerActive: string;
+    explorerCanceled: string;
+    explorerActiveDesc: string;
+    explorerCanceledDesc: string;
+    searchPlaceholder: string;
+    filters: string;
+    clear: string;
+    allMonths: string;
+    allAccounts: string;
+    allTypes: string;
+    typePurchase: string;
+    typeIncome: string;
+    typeTransfer: string;
+    typeCardPayment: string;
+    typeRefund: string;
+    typeReversal: string;
+    showingPrefix: string;
+    showingOf: string;
+    showingSuffix: string;
+    loadedOfPrefix: string;
+    loadedOfSuffix: string;
+    emptyActive: string;
+    emptyCanceled: string;
+    emptyFiltered: string;
+    loadMore: string;
+    loadingMore: string;
+    remainingLabel: string;
+  };
+  analysis: {
+    tabCharts: string;
+    tabForecast: string;
+    tabSimulator: string;
+    tabGoals: string;
+    cashFlowTitle: string;
+    cashFlowNote: string;
+    netSpendTitle: string;
+    netSpendNote: string;
+    cardDebtTitle: string;
+    cardDebtNote: string;
+    incomeTitle: string;
+    incomeNote: string;
+    monthlyTitle: string;
+    monthlySubtitle: string;
+    categoriesTitle: string;
+    categoriesSubtitle: string;
+    oxygenTitle: string;
+    oxygenSubtitle: string;
+    estimatedIncome: string;
+    cutoffTitle: string;
+    cutoffSubtitle: string;
+    cutoffEmpty: string;
+    waitRecommended: string;
+    goodMoment: string;
+    goalsTitle: string;
+    goalsSubtitle: string;
+    newGoal: string;
+    hide: string;
+    budgetsTitle: string;
+    budgetsSubtitle: string;
+    newBudget: string;
+    exportTitle: string;
+    exportDesc: string;
+    downloadCsv: string;
+    backupJson: string;
+    closeTitle: string;
+    closeDesc: string;
+    closeMonth: string;
+    closing: string;
+    noClosesYet: string;
+  };
 };
 
 export const esMX: Dictionary = {
@@ -207,6 +390,13 @@ export const esMX: Dictionary = {
     signOutAria: "Cerrar sesión",
     save: "Guardar",
     saving: "Guardando…",
+    privacy: "Privacidad",
+    privacyHidden: "Oculto",
+    privacyShowTitle: "Mostrar importes",
+    privacyHideTitle: "Modo privacidad (difuminar importes)",
+    guideButton: "Guía",
+    guideTitle: "Guía rápida interactiva",
+    guideSubtitle: "Aprende a usar cada sección en menos de un minuto",
   },
   shell: {
     tagline: "Finanzas personales",
@@ -447,6 +637,196 @@ export const esMX: Dictionary = {
     installAccepted: "Radar Financiero se está instalando en tu dispositivo.",
     installDismissed: "Instalación cancelada. Puedes volver a intentarlo cuando gustes.",
   },
+  dashboard: {
+    firstStepsTitle: "Empieza en 2 pasos",
+    firstStepsDesc:
+      "Crea tu primera cuenta en Cartera (efectivo, débito o tarjeta) y después registra tu primer gasto o escanea un ticket.",
+    firstStepsCta: "1. Abrir Cartera y crear cuenta",
+    cashDebit: "Efectivo y débito",
+    incomeLabel: "Ingresos:",
+    creditDebt: "Deuda TDC",
+    msiInstallmentSingular: "cuota MSI",
+    msiInstallmentPlural: "cuotas MSI",
+    consumption: "Consumo",
+    movementSingular: "movimiento",
+    movementPlural: "movimientos",
+    budgetAlertExceeded: "Atención: tienes presupuestos en el límite o excedidos",
+    budgetAlertWarning: "Aviso: te estás acercando al límite de tu presupuesto",
+    budgetAlertSubtitle: "Seguimiento automático de tu consumo neto del mes",
+    budgetAlertCta: "Revisar presupuestos",
+    budgetOf: "de",
+    newExpense: "Nuevo gasto",
+    scanReceipt: "Escanear ticket",
+    dailyLeaks: "Hormiga",
+    msiPurchase: "Compra MSI",
+    payCard: "Pagar TDC",
+    spendingTitle: "Panorama visual de tus gastos",
+    spendingHasData: "Principales rubros donde se ha ido tu dinero",
+    spendingEmptySub: "Aquí verás tus gráficas dinámicas conforme registres gastos",
+    viewCharts: "Ver gráficas interactivas",
+    spendingEmptyNote:
+      "Aún no tienes compras registradas. Puedes explorar las gráficas interactivas de ejemplo en Análisis.",
+    tryCharts: "Probar gráficas →",
+    walletTitle: "Tu cartera por tipo",
+    activeAccountSingular: "cuenta activa",
+    activeAccountPlural: "cuentas activas",
+    openWallet: "Abrir cartera",
+    noAccountsNote:
+      "Aún no has agregado cuentas. Elige entre los 15 bancos de México o efectivo en Cartera.",
+    liquidGroup: "Efectivo, débito y ahorro",
+    cardsGroup: "Tarjetas de crédito",
+    controlTitle: "Control y seguimiento",
+    controlSubtitle: "Todo organizado sin perderte entre menús.",
+    billsTitle: "Fijos y suscripciones",
+    billsActiveSuffix: "activos (CFE, agua, internet, apps)",
+    billsEmpty: "CFE, agua, gas, internet, plan celular y apps",
+    antTitle: "Gastos hormiga",
+    antDetectedSuffix: "conceptos detectados · catálogo de 20 gastos MX",
+    antEmpty: "Anota café, OXXO, tacos o transporte en 1 clic",
+    analysisTitle: "Análisis y simulador",
+    analysisSubtitle: "Gráficas, metas, cortes de tarjeta y ahorro anual",
+    accountTypes: {
+      CASH: "Efectivo",
+      CHECKING: "Débito / Banco",
+      SAVINGS: "Ahorro",
+      CREDIT_CARD: "Tarjeta de crédito",
+      INVESTMENT: "Inversión",
+    },
+  },
+  wallet: {
+    tabCash: "Efectivo y débito",
+    tabCards: "Tarjetas y MSI",
+    tabBills: "Fijos y suscripciones",
+    cashTitle: "Efectivo, débito, ahorro e inversión",
+    cashSubtitle: "Dinero líquido disponible en tus cuentas.",
+    newAccount: "Nueva cuenta",
+    closeForm: "Cerrar formulario",
+    cashEmptyTitle: "Aún no tienes cuentas de efectivo o débito",
+    cashEmptyDesc: "Agrega tu cartera de efectivo o cuenta bancaria para llevar tu flujo real.",
+    cardsTitle: "Tarjetas de crédito y compras a MSI",
+    cardsSubtitle: "Límites, días de corte/pago y mensualidades activas.",
+    msiPurchase: "Compra a MSI",
+    payCard: "Pagar tarjeta",
+    addCard: "Agregar tarjeta",
+    cardsEmptyTitle: "Aún no has registrado tarjetas de crédito",
+    cardsEmptyDesc:
+      "Agrega tu tarjeta (solo los últimos 4 dígitos) para controlar fecha de corte, límite y compras a MSI.",
+    addFirstCard: "Agregar mi primera tarjeta",
+    archivedToggle: "Ver cuentas archivadas",
+    subsTitle: "Tus suscripciones y servicios fijos",
+    subsSubtitle: "Registra pagos en 1 clic, o administra renovaciones, pausas y cambios de precio.",
+    newSub: "Nueva suscripción",
+    paidNotice: "Pago registrado en tu cuenta y próxima fecha de cobro actualizada automáticamente.",
+    viewHistory: "Ver en historial →",
+    activeTab: "Vigentes",
+    canceledTab: "Historial canceladas",
+    activeEmpty: "No tienes suscripciones vigentes en este momento.",
+    canceledEmpty:
+      "Aquí aparecerán aparte las suscripciones o servicios que canceles, sin saturar tu lista principal.",
+    payToday: "Registrar pago hoy",
+    payingToday: "Registrando…",
+    pause: "Pausar",
+    resume: "Reanudar",
+    adjustPrice: "Ajustar precio",
+    cancel: "Cancelar",
+    statusActive: "Activa",
+    statusPaused: "Pausada",
+    statusCanceled: "Cancelada",
+    perMonth: "Al mes:",
+    perYear: "Al año:",
+  },
+  activity: {
+    tabCapture: "Registrar",
+    tabHistory: "Historial",
+    tabAnt: "Hormiga",
+    viewInHistory: "Ver en Historial",
+    historyNoticePrefix: "Tus operaciones realizadas están guardadas aparte en",
+    historyNoticeSuffix: "para mantener limpia esta pantalla.",
+    openHistory: "Abrir historial",
+    msiBannerPrefix: "Tienes",
+    msiPlanSingular: "plan activo",
+    msiPlanPlural: "planes activos",
+    msiBannerSuffix: "a MSI",
+    viewInWallet: "Ver en Cartera →",
+    explorerActive: "Vigentes",
+    explorerCanceled: "Canceladas y reversos",
+    explorerActiveDesc: "Solo operaciones activas que cuentan en tus saldos.",
+    explorerCanceledDesc:
+      "Respaldo de operaciones canceladas o corregidas, separadas para no saturar tu lista.",
+    searchPlaceholder: "Buscar por comercio, categoría o cuenta…",
+    filters: "Filtros",
+    clear: "Limpiar",
+    allMonths: "Todos los meses",
+    allAccounts: "Todas las cuentas",
+    allTypes: "Todos los tipos",
+    typePurchase: "Compras",
+    typeIncome: "Ingresos",
+    typeTransfer: "Transferencias",
+    typeCardPayment: "Pagos tarjeta",
+    typeRefund: "Devoluciones",
+    typeReversal: "Reversos",
+    showingPrefix: "Mostrando",
+    showingOf: "de",
+    showingSuffix: "en este apartado",
+    loadedOfPrefix: "Cargados",
+    loadedOfSuffix: "movimientos totales",
+    emptyActive: "Todavía no tienes operaciones vigentes registradas.",
+    emptyCanceled:
+      "No tienes operaciones canceladas ni reversos. Cuando canceles una operación, se guardará aquí aparte sin saturar tu lista principal.",
+    emptyFiltered: "Ningún movimiento coincide con los filtros actuales.",
+    loadMore: "Cargar más movimientos",
+    loadingMore: "Cargando movimientos anteriores…",
+    remainingLabel: "restantes",
+  },
+  analysis: {
+    tabCharts: "Gráficas",
+    tabForecast: "Pronóstico y cortes",
+    tabSimulator: "Simulador",
+    tabGoals: "Metas y cierre",
+    cashFlowTitle: "Flujo en efectivo y banco",
+    cashFlowNote: "Efectivo, débito, ahorro e inversión",
+    netSpendTitle: "Gasto neto",
+    netSpendNote: "Compras reales menos devoluciones",
+    cardDebtTitle: "Deuda en tarjetas",
+    cardDebtNote: "Saldo por pagar en crédito",
+    incomeTitle: "Ingresos acumulados",
+    incomeNote: "Entradas registradas en tu historial",
+    monthlyTitle: "Comparativo mensual: Ingresos vs. Gastos",
+    monthlySubtitle:
+      "Cambia entre barras o curva de tendencia y toca cualquier mes para ver su desglose exacto.",
+    categoriesTitle: "¿En qué categorías se va tu dinero?",
+    categoriesSubtitle:
+      "Toca cualquier rubro de la lista o del anillo para inspeccionar su monto y porcentaje.",
+    oxygenTitle: "Tu dinero libre en los próximos 6 meses",
+    oxygenSubtitle:
+      "Calcula cuánto te queda libre después de cuotas MSI y pagos fijos (semanales, quincenales, mensuales o bimestrales).",
+    estimatedIncome: "Ingreso mensual estimado:",
+    cutoffTitle: "Semáforo de tarjetas: ¿conviene comprar hoy?",
+    cutoffSubtitle:
+      "Según el día de corte de cada tarjeta, te avisa si hoy tienes más días para pagar o si conviene esperar unos días.",
+    cutoffEmpty:
+      "Agrega una tarjeta de crédito en Cartera → Tarjetas y MSI con su día de corte y día de pago para activar este semáforo.",
+    waitRecommended: "Conviene esperar",
+    goodMoment: "Buen momento",
+    goalsTitle: "Metas de ahorro",
+    goalsSubtitle: "Sigue tus objetivos paso a paso",
+    newGoal: "Nueva meta",
+    hide: "Ocultar",
+    budgetsTitle: "Presupuestos mensuales",
+    budgetsSubtitle: "Cruce en vivo contra tu gasto neto del mes (aviso al 80% y alerta al 100%)",
+    newBudget: "Nuevo",
+    exportTitle: "Respaldo y exportación",
+    exportDesc:
+      "Descarga todas tus cuentas, movimientos, suscripciones, planes MSI, metas y presupuestos listos para Excel / Google Sheets (CSV) o respaldo completo (JSON).",
+    downloadCsv: "Descargar para Excel (CSV)",
+    backupJson: "Respaldo JSON",
+    closeTitle: "Cierre de mes",
+    closeDesc:
+      "Cuando termines de revisar un mes, ciérralo aquí para guardar su fotografía fija y evitar cambios accidentales.",
+    closeMonth: "Cerrar mes",
+    closing: "Cerrando…",
+    noClosesYet: "Todavía no hay cierres registrados.",
+  },
 };
 
 export const enMX: Dictionary = {
@@ -460,6 +840,13 @@ export const enMX: Dictionary = {
     signOutAria: "Sign out",
     save: "Save",
     saving: "Saving…",
+    privacy: "Privacy",
+    privacyHidden: "Hidden",
+    privacyShowTitle: "Show amounts",
+    privacyHideTitle: "Privacy mode (blur amounts)",
+    guideButton: "Guide",
+    guideTitle: "Interactive quick guide",
+    guideSubtitle: "Learn each section in under a minute",
   },
   shell: {
     tagline: "Personal finance · MX",
@@ -699,6 +1086,196 @@ export const enMX: Dictionary = {
       "On iPhone/Safari tap Share → Add to Home Screen. On Android/Chrome over HTTPS, the direct install button appears here.",
     installAccepted: "Radar Financiero is installing on your device.",
     installDismissed: "Installation canceled. You can try again anytime.",
+  },
+  dashboard: {
+    firstStepsTitle: "Get started in 2 steps",
+    firstStepsDesc:
+      "Create your first account in Wallet (cash, debit, or credit card), then log your first expense or scan a receipt.",
+    firstStepsCta: "1. Open Wallet & create account",
+    cashDebit: "Cash & debit",
+    incomeLabel: "Income:",
+    creditDebt: "Credit debt",
+    msiInstallmentSingular: "MSI installment",
+    msiInstallmentPlural: "MSI installments",
+    consumption: "Spending",
+    movementSingular: "transaction",
+    movementPlural: "transactions",
+    budgetAlertExceeded: "Heads up: one or more monthly budgets are at or over limit",
+    budgetAlertWarning: "Notice: you are getting close to your monthly budget limit",
+    budgetAlertSubtitle: "Live tracking against your net monthly spending",
+    budgetAlertCta: "Review budgets",
+    budgetOf: "of",
+    newExpense: "New expense",
+    scanReceipt: "Scan receipt",
+    dailyLeaks: "Daily leaks",
+    msiPurchase: "MSI purchase",
+    payCard: "Pay card",
+    spendingTitle: "Visual spending breakdown",
+    spendingHasData: "Top categories where your money went",
+    spendingEmptySub: "Your live charts will appear here as you log expenses",
+    viewCharts: "Open interactive charts",
+    spendingEmptyNote:
+      "No purchases recorded yet. You can explore the interactive sample charts in Insights.",
+    tryCharts: "Try charts →",
+    walletTitle: "Your wallet by type",
+    activeAccountSingular: "active account",
+    activeAccountPlural: "active accounts",
+    openWallet: "Open wallet",
+    noAccountsNote:
+      "No accounts added yet. Pick from Mexico's 15 top banks or cash inside Wallet.",
+    liquidGroup: "Cash, debit & savings",
+    cardsGroup: "Credit cards",
+    controlTitle: "Tracking & control",
+    controlSubtitle: "Everything organized without digging through menus.",
+    billsTitle: "Fixed bills & subscriptions",
+    billsActiveSuffix: "active (CFE, water, internet, apps)",
+    billsEmpty: "CFE, water, gas, internet, mobile plan & apps",
+    antTitle: "Small daily leaks",
+    antDetectedSuffix: "detected items · 20 everyday MX presets",
+    antEmpty: "Log coffee, OXXO, tacos, or rides in 1 tap",
+    analysisTitle: "Insights & simulator",
+    analysisSubtitle: "Charts, goals, card cutoffs, and annual savings",
+    accountTypes: {
+      CASH: "Cash",
+      CHECKING: "Debit / Bank",
+      SAVINGS: "Savings",
+      CREDIT_CARD: "Credit card",
+      INVESTMENT: "Investment",
+    },
+  },
+  wallet: {
+    tabCash: "Cash & debit",
+    tabCards: "Cards & MSI",
+    tabBills: "Bills & subs",
+    cashTitle: "Cash, debit, savings & investment",
+    cashSubtitle: "Liquid MXN balance available across your accounts.",
+    newAccount: "New account",
+    closeForm: "Close form",
+    cashEmptyTitle: "No cash or debit accounts yet",
+    cashEmptyDesc: "Add your cash wallet or Mexican bank account to track real cash flow.",
+    cardsTitle: "Credit cards & MSI purchases",
+    cardsSubtitle: "Credit limits, cutoff/due dates, and active installments.",
+    msiPurchase: "MSI purchase",
+    payCard: "Pay card",
+    addCard: "Add card",
+    cardsEmptyTitle: "No credit cards added yet",
+    cardsEmptyDesc:
+      "Add your card (last 4 digits only) to track statement cutoffs, credit limits, and MSI plans.",
+    addFirstCard: "Add my first card",
+    archivedToggle: "View archived accounts",
+    subsTitle: "Subscriptions & fixed bills",
+    subsSubtitle: "Log payments in 1 click, or manage renewals, pauses, and price changes.",
+    newSub: "New subscription",
+    paidNotice: "Payment logged on your linked account and next charge date updated automatically.",
+    viewHistory: "View in history →",
+    activeTab: "Active",
+    canceledTab: "Canceled history",
+    activeEmpty: "You have no active subscriptions right now.",
+    canceledEmpty:
+      "Canceled bills and subscriptions stay separated here so your active list stays clean.",
+    payToday: "Log payment today",
+    payingToday: "Logging…",
+    pause: "Pause",
+    resume: "Resume",
+    adjustPrice: "Adjust price",
+    cancel: "Cancel",
+    statusActive: "Active",
+    statusPaused: "Paused",
+    statusCanceled: "Canceled",
+    perMonth: "Monthly:",
+    perYear: "Yearly:",
+  },
+  activity: {
+    tabCapture: "Record",
+    tabHistory: "History",
+    tabAnt: "Daily leaks",
+    viewInHistory: "View in History",
+    historyNoticePrefix: "Completed transactions live separately in",
+    historyNoticeSuffix: "to keep this capture screen clutter-free.",
+    openHistory: "Open history",
+    msiBannerPrefix: "You have",
+    msiPlanSingular: "active MSI plan",
+    msiPlanPlural: "active MSI plans",
+    msiBannerSuffix: "in progress",
+    viewInWallet: "View in Wallet →",
+    explorerActive: "Active",
+    explorerCanceled: "Canceled & reversals",
+    explorerActiveDesc: "Active posted transactions that count toward your balances.",
+    explorerCanceledDesc:
+      "Audit trail of canceled or corrected transactions, kept separate from your main list.",
+    searchPlaceholder: "Search by merchant, category, or account…",
+    filters: "Filters",
+    clear: "Clear",
+    allMonths: "All months",
+    allAccounts: "All accounts",
+    allTypes: "All types",
+    typePurchase: "Purchases",
+    typeIncome: "Income",
+    typeTransfer: "Transfers",
+    typeCardPayment: "Card payments",
+    typeRefund: "Refunds",
+    typeReversal: "Reversals",
+    showingPrefix: "Showing",
+    showingOf: "of",
+    showingSuffix: "in this section",
+    loadedOfPrefix: "Loaded",
+    loadedOfSuffix: "total transactions",
+    emptyActive: "No active transactions recorded yet.",
+    emptyCanceled:
+      "No canceled transactions or reversals. Whenever you cancel a transaction, it moves here cleanly.",
+    emptyFiltered: "No transactions match the current filters.",
+    loadMore: "Load older transactions",
+    loadingMore: "Loading older transactions…",
+    remainingLabel: "remaining",
+  },
+  analysis: {
+    tabCharts: "Charts",
+    tabForecast: "Forecast & cutoffs",
+    tabSimulator: "Simulator",
+    tabGoals: "Goals & close",
+    cashFlowTitle: "Cash & bank flow",
+    cashFlowNote: "Cash, debit, savings & investment",
+    netSpendTitle: "Net spending",
+    netSpendNote: "Real purchases minus refunds",
+    cardDebtTitle: "Credit card debt",
+    cardDebtNote: "Balance owed across cards",
+    incomeTitle: "Total income",
+    incomeNote: "Recorded incoming funds",
+    monthlyTitle: "Monthly comparison: Income vs. Spending",
+    monthlySubtitle:
+      "Switch between bars or trend curve and tap any month to inspect its exact breakdown.",
+    categoriesTitle: "Where is your money going?",
+    categoriesSubtitle:
+      "Tap any category in the list or ring to inspect its MXN total and share.",
+    oxygenTitle: "Your free cash over the next 6 months",
+    oxygenSubtitle:
+      "Calculates what remains free after MSI installments and fixed bills (weekly, biweekly, monthly, or bimonthly).",
+    estimatedIncome: "Estimated monthly income:",
+    cutoffTitle: "Card traffic light: good day to buy?",
+    cutoffSubtitle:
+      "Uses each card's statement cutoff day to tell you if buying today maximizes interest-free days.",
+    cutoffEmpty:
+      "Add a credit card in Wallet → Cards & MSI with its statement cutoff and payment due day to enable this indicator.",
+    waitRecommended: "Better to wait",
+    goodMoment: "Good timing",
+    goalsTitle: "Savings goals",
+    goalsSubtitle: "Track your targets step by step",
+    newGoal: "New goal",
+    hide: "Hide",
+    budgetsTitle: "Monthly budgets",
+    budgetsSubtitle: "Live tracking against net monthly spending (80% warning & 100% alert)",
+    newBudget: "New",
+    exportTitle: "Backup & export",
+    exportDesc:
+      "Download all your accounts, transactions, subscriptions, MSI plans, goals, and budgets ready for Excel / Google Sheets (CSV) or full backup (JSON).",
+    downloadCsv: "Download for Excel (CSV)",
+    backupJson: "JSON Backup",
+    closeTitle: "Monthly close",
+    closeDesc:
+      "Once you finish reviewing a month, lock its snapshot here to prevent accidental edits.",
+    closeMonth: "Close month",
+    closing: "Closing…",
+    noClosesYet: "No monthly closes recorded yet.",
   },
 };
 

@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:integration": "node --conditions=react-server --import tsx scripts/verify-e2e-flows.ts",
     "test:e2e": "node --conditions=react-server --import tsx scripts/verify-e2e-flows.ts",
+    "test:e2e:http": "node --conditions=react-server --import tsx scripts/verify-http-e2e.ts",
     "db:generate": "prisma generate",
     "db:local:start": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-postgres.ps1 start",
     "db:local:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/local-postgres.ps1 stop",

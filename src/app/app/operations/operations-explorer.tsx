@@ -4,6 +4,7 @@ import { ArchiveRestore, CheckCircle2, ChevronDown, Filter, Search, X } from "lu
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 
+import { useLocale } from "@/components/locale-provider";
 import type { FinancialOperationDto } from "@/data/financial-operations";
 
 import { loadMoreOperationsAction } from "./actions";
@@ -26,6 +27,8 @@ export function OperationsExplorer({
   accounts: AccountOption[];
   rowRequestIds: Record<string, { reverse: string; replace: string; refund: string; split: string }>;
 }) {
+  const { dict } = useLocale();
+  const a = dict.activity;
   const [bucket, setBucket] = useState<"active" | "canceled">("active");
   const [query, setQuery] = useState("");
   const [month, setMonth] = useState("all");
@@ -132,7 +135,7 @@ export function OperationsExplorer({
             }`}
           >
             <CheckCircle2 aria-hidden="true" className="size-3.5" />
-            Vigentes ({activeOperations.length})
+            {a.explorerActive} ({activeOperations.length})
           </button>
 
           <button
@@ -145,14 +148,12 @@ export function OperationsExplorer({
             }`}
           >
             <ArchiveRestore aria-hidden="true" className="size-3.5" />
-            Canceladas y reversos ({canceledOperations.length})
+            {a.explorerCanceled} ({canceledOperations.length})
           </button>
         </div>
 
         <p className="text-xs text-[#5e5b52]">
-          {bucket === "active"
-            ? "Solo operaciones activas que cuentan en tus saldos."
-            : "Respaldo de operaciones canceladas o corregidas, separadas para no saturar tu lista."}
+          {bucket === "active" ? a.explorerActiveDesc : a.explorerCanceledDesc}
         </p>
       </div>
 
@@ -164,8 +165,8 @@ export function OperationsExplorer({
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar por comercio, categoría o cuenta…"
-                aria-label="Buscar operaciones"
+                placeholder={a.searchPlaceholder}
+                aria-label={a.searchPlaceholder}
                 className="min-h-10 w-full rounded-xl border border-[#d3cec2] bg-[#f7f6f2] pl-10 pr-4 text-sm text-[#181816] outline-none placeholder:text-[#858074] focus:border-[#155e4b] focus:bg-white"
               />
             </div>
@@ -180,7 +181,7 @@ export function OperationsExplorer({
               }`}
             >
               <Filter aria-hidden="true" className="size-3.5" />
-              Filtros{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+              {a.filters}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
             </button>
 
             {hasFilters ? (
@@ -195,60 +196,61 @@ export function OperationsExplorer({
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#d3cec2] bg-white px-3 text-xs font-medium text-[#5e5b52] hover:bg-[#f0eee8] hover:text-[#181816]"
               >
                 <X aria-hidden="true" className="size-3.5" />
-                Limpiar
+                {a.clear}
               </button>
             ) : null}
           </div>
 
           <div className={`${showMobileFilters ? "grid" : "hidden"} grid-cols-1 gap-2 sm:grid sm:grid-cols-3`}>
             <select
-              aria-label="Filtrar por mes"
+              aria-label={a.allMonths}
               value={month}
               onChange={(event) => setMonth(event.target.value)}
               className={selectClass}
             >
-              <option value="all">Todos los meses</option>
+              <option value="all">{a.allMonths}</option>
               {availableMonths.map((m) => (
                 <option key={m} value={m}>{m}</option>
               ))}
             </select>
 
             <select
-              aria-label="Filtrar por cuenta"
+              aria-label={a.allAccounts}
               value={accountId}
               onChange={(event) => setAccountId(event.target.value)}
               className={selectClass}
             >
-              <option value="all">Todas las cuentas</option>
+              <option value="all">{a.allAccounts}</option>
               {accounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>{acc.name}</option>
               ))}
             </select>
 
             <select
-              aria-label="Filtrar por tipo"
+              aria-label={a.allTypes}
               value={type}
               onChange={(event) => setType(event.target.value)}
               className={selectClass}
             >
-              <option value="all">Todos los tipos</option>
-              <option value="PURCHASE">Compras</option>
-              <option value="INCOME">Ingresos</option>
-              <option value="TRANSFER">Transferencias</option>
-              <option value="CARD_PAYMENT">Pagos tarjeta</option>
-              <option value="REFUND">Devoluciones</option>
-              {bucket === "canceled" ? <option value="REVERSAL">Reversos</option> : null}
+              <option value="all">{a.allTypes}</option>
+              <option value="PURCHASE">{a.typePurchase}</option>
+              <option value="INCOME">{a.typeIncome}</option>
+              <option value="TRANSFER">{a.typeTransfer}</option>
+              <option value="CARD_PAYMENT">{a.typeCardPayment}</option>
+              <option value="REFUND">{a.typeRefund}</option>
+              {bucket === "canceled" ? <option value="REVERSAL">{a.typeReversal}</option> : null}
             </select>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5e5b52]">
             <span className="inline-flex items-center gap-1.5">
               <Filter aria-hidden="true" className="size-3.5 text-[#155e4b]" />
-              Mostrando <strong className="text-[#181816]">{filtered.length}</strong> de {basePool.length} en este apartado
+              {a.showingPrefix} <strong className="text-[#181816]">{filtered.length}</strong> {a.showingOf}{" "}
+              {basePool.length} {a.showingSuffix}
             </span>
             {remainingToLoad > 0 ? (
               <span className="rounded-full border border-[#9a6700]/25 bg-[#fef8e7] px-2.5 py-0.5 text-[11px] font-medium text-[#6b4800]">
-                Cargados {allOperations.length} de {totalOperationsCount} movimientos totales
+                {a.loadedOfPrefix} {allOperations.length} {a.showingOf} {totalOperationsCount} {a.loadedOfSuffix}
               </span>
             ) : null}
           </div>
@@ -259,9 +261,9 @@ export function OperationsExplorer({
         <div className="rounded-2xl border border-dashed border-[#d3cec2] bg-white p-8 text-center text-sm text-[#5e5b52]">
           {basePool.length === 0
             ? bucket === "active"
-              ? "Todavía no tienes operaciones vigentes registradas."
-              : "No tienes operaciones canceladas ni reversos. Cuando canceles una operación, se guardará aquí aparte sin saturar tu lista principal."
-            : "Ningún movimiento coincide con los filtros actuales."}
+              ? a.emptyActive
+              : a.emptyCanceled
+            : a.emptyFiltered}
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -302,8 +304,8 @@ export function OperationsExplorer({
           >
             <ChevronDown aria-hidden="true" className="size-4" />
             {loadingMore
-              ? "Cargando movimientos anteriores…"
-              : `Cargar más movimientos (${remainingToLoad} restantes)`}
+              ? a.loadingMore
+              : `${a.loadMore} (${remainingToLoad} ${a.remainingLabel})`}
           </button>
           {loadMoreError ? (
             <p role="alert" className="text-xs font-medium text-[#b4432c]">

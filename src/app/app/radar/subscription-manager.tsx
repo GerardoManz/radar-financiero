@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { BrandLogo, detectBrandKey, getBrandAccent } from "@/components/brand-logos";
+import { useLocale } from "@/components/locale-provider";
 import { FadeInUp, SpotlightCard } from "@/components/motion-primitives";
 import type { UserSubscriptionDto } from "@/data/subscriptions";
 import { initialFormState } from "@/lib/form-state";
@@ -110,6 +111,8 @@ export function SubscriptionManager({
   rowRequestIds: SubscriptionRowRequestIds;
   showPaidNotice?: boolean;
 }) {
+  const { dict } = useLocale();
+  const w = dict.wallet;
   const [formOpen, setFormOpen] = useState(false);
   const [listTab, setListTab] = useState<"active" | "canceled">("active");
   const [templateTab, setTemplateTab] = useState<TemplateGroupKey>("home");
@@ -135,10 +138,10 @@ export function SubscriptionManager({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 id="real-subscriptions-heading" className="text-lg font-bold text-[#181816]">
-              Tus suscripciones y servicios fijos
+              {w.subsTitle}
             </h2>
             <p className="mt-0.5 text-xs text-[#5e5b52]">
-              Registra pagos en 1 clic, o administra renovaciones, pausas y cambios de precio.
+              {w.subsSubtitle}
             </p>
           </div>
           <button
@@ -147,7 +150,7 @@ export function SubscriptionManager({
             className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a] sm:text-sm"
           >
             {formOpen ? <X aria-hidden="true" className="size-4" /> : <Plus aria-hidden="true" className="size-4" />}
-            {formOpen ? "Cerrar formulario" : "Nueva suscripción"}
+            {formOpen ? w.closeForm : w.newSub}
           </button>
         </div>
 
@@ -158,10 +161,10 @@ export function SubscriptionManager({
           >
             <span className="inline-flex items-center gap-2">
               <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
-              Pago registrado en tu cuenta y próxima fecha de cobro actualizada automáticamente.
+              {w.paidNotice}
             </span>
             <Link href="/app/operations?view=history" className="underline underline-offset-4">
-              Ver en historial →
+              {w.viewHistory}
             </Link>
           </div>
         ) : null}
@@ -359,7 +362,7 @@ export function SubscriptionManager({
                     : "text-[#5e5b52] hover:text-[#181816]"
                 }`}
               >
-                Vigentes ({activeSubscriptions.length})
+                {w.activeTab} ({activeSubscriptions.length})
               </button>
               <button
                 type="button"
@@ -370,7 +373,7 @@ export function SubscriptionManager({
                     : "text-[#5e5b52] hover:text-[#181816]"
                 }`}
               >
-                Historial canceladas ({canceledSubscriptions.length})
+                {w.canceledTab} ({canceledSubscriptions.length})
               </button>
             </div>
 
@@ -390,9 +393,7 @@ export function SubscriptionManager({
               </div>
             ) : (
               <div className="rounded-xl border border-dashed border-[#d3cec2] bg-[#f7f6f2] p-6 text-center text-xs text-[#5e5b52]">
-                {listTab === "active"
-                  ? "No tienes suscripciones vigentes en este momento."
-                  : "Aquí aparecerán aparte las suscripciones o servicios que canceles, sin saturar tu lista principal."}
+                {listTab === "active" ? w.activeEmpty : w.canceledEmpty}
               </div>
             )}
           </div>
@@ -432,6 +433,8 @@ function SubscriptionRowCard({
   payRequestId: string;
   defaultPriceEffectiveDate: string;
 }) {
+  const { dict } = useLocale();
+  const w = dict.wallet;
   const [editingPrice, setEditingPrice] = useState(false);
   const [payState, payAction, payPending] = useActionState(
     recordSubscriptionPaymentAction,
@@ -476,7 +479,7 @@ function SubscriptionRowCard({
                 : "bg-[#eae6dc] text-[#5e5b52]"
           }`}
         >
-          {isActive ? "Activa" : isPaused ? "Pausada" : "Cancelada"}
+          {isActive ? w.statusActive : isPaused ? w.statusPaused : w.statusCanceled}
         </span>
       </div>
 
@@ -486,10 +489,10 @@ function SubscriptionRowCard({
           <p className="text-[11px] text-[#5e5b52]">
             {subscription.frequency !== "MONTHLY" ? (
               <>
-                Al mes: <span data-private-money="true" className="font-mono">{subscription.formattedMonthly}</span> ·{" "}
+                {w.perMonth} <span data-private-money="true" className="font-mono">{subscription.formattedMonthly}</span> ·{" "}
               </>
             ) : null}
-            Al año: <span data-private-money="true" className="font-mono">{subscription.formattedAnnual}</span>
+            {w.perYear} <span data-private-money="true" className="font-mono">{subscription.formattedAnnual}</span>
           </p>
         </div>
         <p className="inline-flex items-center gap-1 text-xs text-[#5e5b52]">
@@ -510,7 +513,7 @@ function SubscriptionRowCard({
                 className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#155e4b] px-3 text-xs font-semibold text-white transition hover:bg-[#0f493a] disabled:opacity-50"
               >
                 <CheckCircle2 aria-hidden="true" className="size-3.5" />
-                {payPending ? "Registrando…" : "Registrar pago hoy"}
+                {payPending ? w.payingToday : w.payToday}
               </button>
             </form>
           ) : null}
@@ -525,7 +528,7 @@ function SubscriptionRowCard({
               className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#e5e1d8] bg-[#f7f6f2] px-2.5 text-xs font-medium text-[#181816] hover:bg-[#eae6dc] disabled:opacity-50"
             >
               {isActive ? <Pause aria-hidden="true" className="size-3.5" /> : <Play aria-hidden="true" className="size-3.5" />}
-              {isActive ? "Pausar" : "Reanudar"}
+              {isActive ? w.pause : w.resume}
             </button>
           </form>
 
@@ -535,7 +538,7 @@ function SubscriptionRowCard({
             className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#cbd9ed] bg-[#eef3fa] px-2.5 text-xs font-medium text-[#2b4c7e] hover:bg-[#dfe9f7]"
           >
             <DollarSign aria-hidden="true" className="size-3.5" />
-            Ajustar precio ({subscription.priceChangesCount})
+            {w.adjustPrice} ({subscription.priceChangesCount})
           </button>
 
           <form action={statusAction}>
@@ -548,7 +551,7 @@ function SubscriptionRowCard({
               className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#f0cfc7] bg-[#fdf1ee] px-2.5 text-xs font-medium text-[#b4432c] hover:bg-[#fae2dc] disabled:opacity-50"
             >
               <XCircle aria-hidden="true" className="size-3.5" />
-              Cancelar
+              {w.cancel}
             </button>
           </form>
         </div>
