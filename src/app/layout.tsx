@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 
+import { LocaleSync } from "@/components/locale-provider";
 import { MotionProvider } from "@/components/motion-provider";
 import { PwaRegistrar } from "@/components/pwa-registrar";
 import { ThemeSync } from "@/components/theme-mode";
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-dvh flex flex-col bg-[#f7f6f2] text-[#181816]">
         <MotionProvider>
+          <LocaleSync />
           <ThemeSync />
           <PwaRegistrar />
           {children}

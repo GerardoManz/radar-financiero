@@ -4,7 +4,6 @@ import { Temporal } from "@js-temporal/polyfill";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { AppShell } from "@/components/app-shell";
 import { FadeInUp, RadarEmblem } from "@/components/motion-primitives";
 import { listFinancialAccounts } from "@/data/financial-accounts";
 import {
@@ -17,7 +16,6 @@ import { getUserRadarWorkspace } from "@/data/radar-insights";
 import { requireCurrentUser } from "@/data/session";
 import { getUserTimezone } from "@/data/user-settings";
 
-import { SignOutButton } from "../sign-out-button";
 import { type ActivityView, ActivityWorkspace } from "./activity-workspace";
 
 type OperationsSearchParams = Promise<{
@@ -119,47 +117,41 @@ async function OperationsContent({ searchParams }: { searchParams: OperationsSea
   }
 
   return (
-    <AppShell
-      title="Actividad"
-      subtitle="Registra gastos o tickets, consulta tu historial limpio y anota gastos hormiga"
-      headerRight={<SignOutButton />}
-    >
-      <div className="space-y-5 pb-8">
-        {accounts.length === 0 ? (
-          <FadeInUp>
-            <div className="rounded-xl border border-[#9a6700]/25 bg-[#fef8e7] p-4 text-sm text-[#6b4800]">
-              Primero <Link href="/app/accounts" className="font-semibold underline underline-offset-4">crea una cuenta en Cartera</Link> para registrar movimientos o escanear tickets.
-            </div>
-          </FadeInUp>
-        ) : null}
+    <div className="space-y-5 pb-8">
+      {accounts.length === 0 ? (
+        <FadeInUp>
+          <div className="rounded-xl border border-[#9a6700]/25 bg-[#fef8e7] p-4 text-sm text-[#6b4800]">
+            Primero <Link href="/app/accounts" className="font-semibold underline underline-offset-4">crea una cuenta en Cartera</Link> para registrar movimientos o escanear tickets.
+          </div>
+        </FadeInUp>
+      ) : null}
 
-        <ActivityWorkspace
-          key={`${initialView}:${initialTab}:${statusBanner ?? ""}`}
-          initialView={initialView}
-          initialTab={initialTab}
-          statusBanner={statusBanner}
-          defaultDate={defaultDate}
-          basicRequestId={randomUUID()}
-          ticketRequestId={randomUUID()}
-          msiRequestId={randomUUID()}
-          transferRequestId={randomUUID()}
-          paymentRequestId={randomUUID()}
-          csvRequestId={randomUUID()}
-          accounts={accountOptions}
-          nonCreditAccounts={nonCreditAccounts}
-          creditAccounts={creditAccounts}
-          existingFingerprints={existingFingerprints}
-          presetConcept={presetConcept}
-          presetAmount={presetAmount}
-          operations={operations}
-          totalOperationsCount={totalOperationsCount}
-          rowRequestIds={rowRequestIds}
-          msiPlansCount={msiPlans.length}
-          antThresholdFormatted={radarWorkspace.antThresholdFormatted}
-          detectedAntItems={detectedAntItems}
-        />
-      </div>
-    </AppShell>
+      <ActivityWorkspace
+        key={`${initialView}:${initialTab}:${statusBanner ?? ""}`}
+        initialView={initialView}
+        initialTab={initialTab}
+        statusBanner={statusBanner}
+        defaultDate={defaultDate}
+        basicRequestId={randomUUID()}
+        ticketRequestId={randomUUID()}
+        msiRequestId={randomUUID()}
+        transferRequestId={randomUUID()}
+        paymentRequestId={randomUUID()}
+        csvRequestId={randomUUID()}
+        accounts={accountOptions}
+        nonCreditAccounts={nonCreditAccounts}
+        creditAccounts={creditAccounts}
+        existingFingerprints={existingFingerprints}
+        presetConcept={presetConcept}
+        presetAmount={presetAmount}
+        operations={operations}
+        totalOperationsCount={totalOperationsCount}
+        rowRequestIds={rowRequestIds}
+        msiPlansCount={msiPlans.length}
+        antThresholdFormatted={radarWorkspace.antThresholdFormatted}
+        detectedAntItems={detectedAntItems}
+      />
+    </div>
   );
 }
 
@@ -167,12 +159,12 @@ export default function OperationsPage({ searchParams }: { searchParams: Operati
   return (
     <Suspense
       fallback={
-        <main className="grid min-h-screen place-items-center bg-[#f7f6f2] text-sm text-[#5e5b52]">
+        <div className="grid min-h-[40vh] place-items-center py-16 text-sm text-[#5e5b52]">
           <div role="status" aria-live="polite" className="flex items-center gap-3">
             <RadarEmblem size="sm" />
             Cargando actividad…
           </div>
-        </main>
+        </div>
       }
     >
       <OperationsContent searchParams={searchParams} />

@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { InteractiveProcessStory } from "@/components/interactive-process-story";
+import { LocaleToggle, useLocale } from "@/components/locale-provider";
 import { RadarEmblem } from "@/components/motion-primitives";
 import { ThemeToggle } from "@/components/theme-mode";
 import type { FoundationStatus } from "@/data/foundation";
@@ -25,6 +26,7 @@ type HomeExperienceProps = {
 
 export function HomeExperience({ productName, status }: HomeExperienceProps) {
   const [stage, setStage] = useState<"story" | "access">("story");
+  const { dict } = useLocale();
 
   return (
     <main className="min-h-dvh bg-[#f7f6f2] pb-[max(2rem,env(safe-area-inset-bottom))] text-[#181816]">
@@ -41,13 +43,14 @@ export function HomeExperience({ productName, status }: HomeExperienceProps) {
           </button>
 
           <div className="flex items-center gap-2">
+            <LocaleToggle compact />
             <ThemeToggle compact />
             {stage === "story" ? (
               <Link
                 href="/login"
                 className="inline-flex min-h-9 items-center rounded-xl border border-[#e5e1d8] bg-white px-3.5 text-xs font-semibold text-[#5e5b52] transition hover:border-[#d3cec2] hover:text-[#181816]"
               >
-                Ya tengo cuenta
+                {dict.home.alreadyHaveAccount}
               </Link>
             ) : (
               <button
@@ -56,7 +59,7 @@ export function HomeExperience({ productName, status }: HomeExperienceProps) {
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#e5e1d8] bg-white px-3.5 text-xs font-semibold text-[#5e5b52] transition hover:border-[#d3cec2] hover:text-[#181816]"
               >
                 <PlayCircle aria-hidden="true" className="size-3.5 text-[#155e4b]" />
-                Ver guía
+                {dict.home.viewGuide}
               </button>
             )}
           </div>
@@ -77,15 +80,15 @@ export function HomeExperience({ productName, status }: HomeExperienceProps) {
               <div className="mx-auto max-w-2xl text-center">
                 <p className="inline-flex items-center gap-2 rounded-full border border-[#d6e7df] bg-[#eaf3ef] px-3.5 py-1 text-xs font-semibold text-[#155e4b]">
                   <PlayCircle aria-hidden="true" className="size-3.5" />
-                  Explicación animada paso a paso · Avanza sola o a tu ritmo
+                  {dict.home.heroBadge}
                 </p>
 
                 <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-[#181816] sm:text-4xl">
-                  Entiende cómo organizar tu dinero en 5 pasos sencillos
+                  {dict.home.heroTitle}
                 </h1>
 
                 <p className="mt-2 text-sm leading-6 text-[#5e5b52] sm:text-base">
-                  Primero te mostramos cómo funciona con ejemplos cotidianos. Al terminar pasamos al apartado para crear tu cuenta o iniciar sesión.
+                  {dict.home.heroSubtitle}
                 </p>
               </div>
 
@@ -109,19 +112,19 @@ export function HomeExperience({ productName, status }: HomeExperienceProps) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2 rounded-full bg-[#eaf3ef] px-3.5 py-1 text-xs font-bold text-[#155e4b]">
                     <ShieldCheck aria-hidden="true" className="size-3.5" />
-                    100% privado · Sin pedir claves de tu banco
+                    {dict.home.accessBadge}
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5e5b52]">
                     <CheckCircle2 aria-hidden="true" className="size-3.5 text-[#155e4b]" />
-                    {status.databaseAvailable ? "Servicio activo" : "Modo local"}
+                    {status.databaseAvailable ? dict.home.serviceOnline : dict.home.localMode}
                   </span>
                 </div>
 
                 <h1 className="mt-5 text-2xl font-bold tracking-tight text-[#181816] sm:text-3xl">
-                  ¿Listo para llevar tus cuentas claras?
+                  {dict.home.accessTitle}
                 </h1>
                 <p className="mt-2 text-base leading-7 text-[#5e5b52]">
-                  Elige una opción para entrar. Si es tu primera vez, crear tu cuenta toma menos de medio minuto.
+                  {dict.home.accessSubtitle}
                 </p>
 
                 <div className="mt-7 grid gap-4 sm:grid-cols-2">
@@ -135,13 +138,13 @@ export function HomeExperience({ productName, status }: HomeExperienceProps) {
                         <span className="inline-grid size-10 place-items-center rounded-xl bg-white/15">
                           <UserPlus aria-hidden="true" className="size-5" />
                         </span>
-                        <h2 className="mt-4 text-lg font-bold">Crear cuenta nueva</h2>
+                        <h2 className="mt-4 text-lg font-bold">{dict.home.registerTitle}</h2>
                         <p className="mt-1 text-xs leading-5 text-white/85">
-                          Soy nuevo aquí y quiero empezar a registrar mis cuentas y gastos desde cero.
+                          {dict.home.registerDesc}
                         </p>
                       </div>
                       <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold">
-                        Registrarme gratis
+                        {dict.home.registerCta}
                         <ArrowRight aria-hidden="true" className="size-4" />
                       </span>
                     </Link>
@@ -157,13 +160,13 @@ export function HomeExperience({ productName, status }: HomeExperienceProps) {
                         <span className="inline-grid size-10 place-items-center rounded-xl bg-white text-[#155e4b] shadow-2xs">
                           <LogIn aria-hidden="true" className="size-5" />
                         </span>
-                        <h2 className="mt-4 text-lg font-bold">Iniciar sesión</h2>
+                        <h2 className="mt-4 text-lg font-bold">{dict.home.loginTitle}</h2>
                         <p className="mt-1 text-xs leading-5 text-[#5e5b52]">
-                          Ya tengo mi correo y contraseña registrados en Radar Financiero.
+                          {dict.home.loginDesc}
                         </p>
                       </div>
                       <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#155e4b]">
-                        Entrar a mi cuenta
+                        {dict.home.loginCta}
                         <ArrowRight aria-hidden="true" className="size-4" />
                       </span>
                     </Link>
@@ -177,7 +180,7 @@ export function HomeExperience({ productName, status }: HomeExperienceProps) {
                     className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[#5e5b52] transition hover:text-[#181816]"
                   >
                     <ArrowLeft aria-hidden="true" className="size-4" />
-                    Volver a ver la explicación animada paso a paso
+                    {dict.home.replayStory}
                   </button>
                 </div>
               </div>

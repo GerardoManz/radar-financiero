@@ -17,6 +17,15 @@ const STARTER_CATEGORIES: ReadonlyArray<{ name: string; slug: string }> = [
 ];
 
 export async function ensureUserOnboarding(userId: string): Promise<void> {
+  // Read-first fast path: avoid DB writes on every request for already-onboarded users (ARC-03).
+  const existingSettings = await db.userSettings.findUnique({
+    where: { userId },
+    select: { userId: true },
+  });
+  if (existingSettings) {
+    return;
+  }
+
   await db.userSettings.upsert({
     where: { userId },
     create: {

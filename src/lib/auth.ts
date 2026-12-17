@@ -5,6 +5,7 @@ import os from "node:os";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { betterAuth } from "better-auth";
 
+import { ensureUserOnboarding } from "@/data/user-onboarding";
 import { buildAuthSecurityConfig } from "@/lib/auth-config";
 import { db } from "@/lib/db";
 
@@ -80,5 +81,14 @@ export const auth = betterAuth({
   },
   user: {
     additionalFields: {},
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          await ensureUserOnboarding(user.id);
+        },
+      },
+    },
   },
 });

@@ -21,30 +21,46 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { InAppTutorialsButton } from "./in-app-tutorials-modal";
+import { LocaleToggle, useLocale } from "./locale-provider";
 import { RadarEmblem } from "./motion-primitives";
 import { PrivacyModeToggle } from "./privacy-mode";
 import { OPEN_QUICK_CAPTURE_EVENT, QuickCaptureFab } from "./quick-capture-fab";
 import { ThemeToggle } from "./theme-mode";
+import type { Dictionary } from "@/i18n/dictionaries";
 
-const DESKTOP_NAV_ITEMS = [
-  { href: "/app", label: "Resumen", hint: "Efectivo, deuda y consumo", icon: LayoutGrid },
-  { href: "/app/accounts", label: "Cartera", hint: "Bancos, tarjetas, MSI y fijos", icon: Wallet },
-  { href: "/app/operations", label: "Actividad", hint: "Movimientos, tickets y hormiga", icon: ArrowLeftRight },
-  { href: "/app/analytics", label: "Análisis", hint: "Gráficas, metas y simulador", icon: BarChart3 },
-] as const;
+function resolveRouteHeader(pathname: string, routes: Dictionary["shell"]["routes"]): { title: string; subtitle: string } {
+  if (pathname === "/app") return routes.overview;
+  if (pathname === "/app/accounts" || pathname.startsWith("/app/accounts/")) return routes.accounts;
+  if (pathname === "/app/operations" || pathname.startsWith("/app/operations/")) return routes.operations;
+  if (pathname === "/app/analytics" || pathname.startsWith("/app/analytics/")) return routes.analytics;
+  if (pathname === "/app/radar" || pathname.startsWith("/app/radar/")) return routes.radar;
+  if (pathname === "/app/settings" || pathname.startsWith("/app/settings/")) return routes.settings;
+  return routes.fallback;
+}
 
 type AppShellProps = {
-  title: string;
-  subtitle: string;
+  title?: string;
+  subtitle?: string;
   headerRight?: React.ReactNode;
   children: React.ReactNode;
 };
 
 export function AppShell({ title, subtitle, headerRight, children }: AppShellProps) {
   const pathname = usePathname();
+  const { dict } = useLocale();
   const [actionsOpen, setActionsOpen] = useState(false);
 
   const settingsActive = pathname.startsWith("/app/settings");
+  const resolvedHeader = resolveRouteHeader(pathname, dict.shell.routes);
+  const displayTitle = title ?? resolvedHeader.title;
+  const displaySubtitle = subtitle ?? resolvedHeader.subtitle;
+
+  const desktopNavItems = [
+    { href: "/app", label: dict.shell.nav.overview.label, hint: dict.shell.nav.overview.hint, icon: LayoutGrid },
+    { href: "/app/accounts", label: dict.shell.nav.wallet.label, hint: dict.shell.nav.wallet.hint, icon: Wallet },
+    { href: "/app/operations", label: dict.shell.nav.activity.label, hint: dict.shell.nav.activity.hint, icon: ArrowLeftRight },
+    { href: "/app/analytics", label: dict.shell.nav.analysis.label, hint: dict.shell.nav.analysis.hint, icon: BarChart3 },
+  ] as const;
 
   useEffect(() => {
     if (!actionsOpen) return;
@@ -72,7 +88,7 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
             <RadarEmblem size="sm" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold tracking-tight text-[#181816]">Radar Financiero</p>
-              <p className="truncate text-[11px] text-[#5e5b52]">Finanzas personales</p>
+              <p className="truncate text-[11px] text-[#5e5b52]">{dict.shell.tagline}</p>
             </div>
           </Link>
 
@@ -81,11 +97,11 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
             className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#155e4b] px-3.5 text-sm font-semibold text-white transition hover:bg-[#0f493a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e4b]"
           >
             <Plus aria-hidden="true" className="size-4" />
-            Nuevo gasto
+            {dict.shell.newExpense}
           </Link>
 
-          <nav aria-label="Navegación principal" className="mt-6 flex-1 space-y-1.5">
-            {DESKTOP_NAV_ITEMS.map(({ href, label, hint, icon: Icon }) => {
+          <nav aria-label={dict.shell.mainNavAria} className="mt-6 flex-1 space-y-1.5">
+            {desktopNavItems.map(({ href, label, hint, icon: Icon }) => {
               const active = isRouteActive(pathname, href);
               return (
                 <Link
@@ -130,7 +146,7 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
               }`}
             >
               <Settings aria-hidden="true" className="size-4 shrink-0" />
-              <span>Ajustes</span>
+              <span>{dict.shell.settings}</span>
             </Link>
           </div>
         </aside>
@@ -140,24 +156,25 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
           <header className="sticky top-0 z-30 border-b border-[#e5e1d8] bg-[#f7f6f2]/95 pb-3 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-8 sm:py-3.5">
             <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2.5">
-                <Link href="/app" aria-label="Ir al resumen" className="lg:hidden">
+                <Link href="/app" aria-label={dict.shell.goOverviewAria} className="lg:hidden">
                   <RadarEmblem size="sm" />
                 </Link>
                 <div className="min-w-0">
                   <h1 className="truncate text-base font-bold tracking-tight text-[#181816] sm:text-xl">
-                    {title}
+                    {displayTitle}
                   </h1>
-                  <p className="hidden truncate text-xs text-[#5e5b52] sm:block">{subtitle}</p>
+                  <p className="hidden truncate text-xs text-[#5e5b52] sm:block">{displaySubtitle}</p>
                 </div>
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 <InAppTutorialsButton pathname={pathname} />
+                <LocaleToggle compact />
                 <ThemeToggle compact />
                 <PrivacyModeToggle />
                 <Link
                   href="/app/settings"
-                  aria-label="Ajustes y cuenta"
+                  aria-label={dict.shell.settingsAria}
                   className={`grid size-9 place-items-center rounded-lg border transition lg:hidden ${
                     settingsActive
                       ? "border-[#155e4b] bg-[#eaf3ef] text-[#155e4b]"
@@ -193,7 +210,7 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-label="Registrar movimiento"
+              aria-label={dict.shell.quickSheet.dialogAria}
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
@@ -205,11 +222,11 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
 
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-base font-bold text-[#181816]">¿Qué quieres registrar?</h2>
+                  <h2 className="text-base font-bold text-[#181816]">{dict.shell.quickSheet.title}</h2>
                   <button
                     type="button"
                     onClick={() => setActionsOpen(false)}
-                    aria-label="Cerrar"
+                    aria-label={dict.common.close}
                     className="grid size-8 place-items-center rounded-lg text-[#5e5b52] hover:bg-[#f0eee8]"
                   >
                     <X aria-hidden="true" className="size-4" />
@@ -225,8 +242,8 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
                     <Zap aria-hidden="true" className="size-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold">Gasto rápido en 2 segundos</p>
-                    <p className="text-[11px] text-white/80">Escribe &ldquo;Gasolina 850&rdquo; o &ldquo;Agua 250&rdquo; y listo</p>
+                    <p className="text-sm font-semibold">{dict.shell.quickSheet.quickTitle}</p>
+                    <p className="text-[11px] text-white/80">{dict.shell.quickSheet.quickDesc}</p>
                   </div>
                 </button>
 
@@ -240,8 +257,8 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
                       <Camera aria-hidden="true" className="size-4" />
                     </span>
                     <div>
-                      <p className="text-xs font-bold text-[#181816]">Escanear ticket</p>
-                      <p className="text-[11px] text-[#5e5b52]">Foto de súper, gas o CFE</p>
+                      <p className="text-xs font-bold text-[#181816]">{dict.shell.quickSheet.scanTitle}</p>
+                      <p className="text-[11px] text-[#5e5b52]">{dict.shell.quickSheet.scanDesc}</p>
                     </div>
                   </Link>
 
@@ -254,8 +271,8 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
                       <Flame aria-hidden="true" className="size-4" />
                     </span>
                     <div>
-                      <p className="text-xs font-bold text-[#181816]">Gasto hormiga</p>
-                      <p className="text-[11px] text-[#5e5b52]">20 gastos diarios MX</p>
+                      <p className="text-xs font-bold text-[#181816]">{dict.shell.quickSheet.antTitle}</p>
+                      <p className="text-[11px] text-[#5e5b52]">{dict.shell.quickSheet.antDesc}</p>
                     </div>
                   </Link>
 
@@ -268,8 +285,8 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
                       <Layers aria-hidden="true" className="size-4" />
                     </span>
                     <div>
-                      <p className="text-xs font-bold text-[#181816]">Compra a MSI</p>
-                      <p className="text-[11px] text-[#5e5b52]">Amazon, ML, Liverpool…</p>
+                      <p className="text-xs font-bold text-[#181816]">{dict.shell.quickSheet.msiTitle}</p>
+                      <p className="text-[11px] text-[#5e5b52]">{dict.shell.quickSheet.msiDesc}</p>
                     </div>
                   </Link>
 
@@ -282,8 +299,8 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
                       <CreditCard aria-hidden="true" className="size-4" />
                     </span>
                     <div>
-                      <p className="text-xs font-bold text-[#181816]">Pagar tarjeta</p>
-                      <p className="text-[11px] text-[#5e5b52]">Abona deuda y cuotas MSI</p>
+                      <p className="text-xs font-bold text-[#181816]">{dict.shell.quickSheet.payCardTitle}</p>
+                      <p className="text-[11px] text-[#5e5b52]">{dict.shell.quickSheet.payCardDesc}</p>
                     </div>
                   </Link>
 
@@ -296,8 +313,8 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
                       <Repeat2 aria-hidden="true" className="size-4" />
                     </span>
                     <div>
-                      <p className="text-xs font-bold text-[#181816]">Transferencia entre tus cuentas</p>
-                      <p className="text-[11px] text-[#5e5b52]">Mueve saldo sin alterar tu consumo</p>
+                      <p className="text-xs font-bold text-[#181816]">{dict.shell.quickSheet.transferTitle}</p>
+                      <p className="text-[11px] text-[#5e5b52]">{dict.shell.quickSheet.transferDesc}</p>
                     </div>
                   </Link>
                 </div>
@@ -309,14 +326,19 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
 
       {/* Direct 4-Destination + Central Plus Mobile Bottom Bar (no hidden "More" drawer) */}
       <nav
-        aria-label="Navegación móvil"
+        aria-label={dict.shell.mobileNavAria}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e5e1d8] bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md lg:hidden"
       >
         <div className="mx-auto grid max-w-lg grid-cols-5 items-center gap-1">
-          <MobileNavTab href="/app" label="Resumen" icon={LayoutGrid} active={isRouteActive(pathname, "/app")} />
+          <MobileNavTab
+            href="/app"
+            label={dict.shell.nav.overview.label}
+            icon={LayoutGrid}
+            active={isRouteActive(pathname, "/app")}
+          />
           <MobileNavTab
             href="/app/accounts"
-            label="Cartera"
+            label={dict.shell.nav.wallet.label}
             icon={Wallet}
             active={isRouteActive(pathname, "/app/accounts")}
           />
@@ -325,7 +347,7 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
             type="button"
             whileTap={{ scale: 0.91 }}
             onClick={() => setActionsOpen((prev) => !prev)}
-            aria-label="Registrar movimiento"
+            aria-label={dict.shell.quickSheet.openAria}
             aria-expanded={actionsOpen}
             className="mx-auto -mt-5 grid size-13 place-items-center rounded-2xl bg-[#155e4b] text-white shadow-lg shadow-[#155e4b]/30"
           >
@@ -339,13 +361,13 @@ export function AppShell({ title, subtitle, headerRight, children }: AppShellPro
 
           <MobileNavTab
             href="/app/operations"
-            label="Actividad"
+            label={dict.shell.nav.activity.label}
             icon={ArrowLeftRight}
             active={isRouteActive(pathname, "/app/operations")}
           />
           <MobileNavTab
             href="/app/analytics"
-            label="Análisis"
+            label={dict.shell.nav.analysis.label}
             icon={BarChart3}
             active={isRouteActive(pathname, "/app/analytics")}
           />

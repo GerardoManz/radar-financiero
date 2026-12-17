@@ -19,82 +19,24 @@ import { useEffect, useState } from "react";
 
 import { BankLogo } from "@/components/bank-logos";
 import { BrandLogo } from "@/components/brand-logos";
+import { useLocale } from "@/components/locale-provider";
 
 const STEP_DURATION_MS = 7800;
 const TICK_MS = 100;
-
-type StoryStep = {
-  id: string;
-  badge: string;
-  title: string;
-  points: [string, string];
-  takeaway: string;
-};
-
-const STORY_STEPS: ReadonlyArray<StoryStep> = [
-  {
-    id: "intro",
-    badge: "Paso 1 de 5 · ¿De qué trata?",
-    title: "Tu dinero separado en 3 partes simples",
-    points: [
-      "Ves cuánto efectivo y débito tienes realmente libre hoy.",
-      "Separa lo que debes en tarjetas de lo que has gastado en el mes.",
-    ],
-    takeaway: "Sin palabras complicadas: lo que tienes, lo que debes y lo que gastaste.",
-  },
-  {
-    id: "banks",
-    badge: "Paso 2 de 5 · Tu cartera",
-    title: "Tus bancos de México, efectivo y tarjetas",
-    points: [
-      "Elige entre los 15 bancos más comunes (BBVA, Nu, Banorte, Santander y más) o efectivo.",
-      "Controla tus días de corte y cuántas cuotas llevas en compras a MSI.",
-    ],
-    takeaway: "Sin pedirte contraseñas bancarias ni números completos de tarjeta.",
-  },
-  {
-    id: "ant",
-    badge: "Paso 3 de 5 · Gastos hormiga",
-    title: "Detecta los gastos chiquitos del día a día",
-    points: [
-      "Café, OXXO, tacos o envíos parecen poco hoy, pero juntos suman miles al mes.",
-      "Toca cualquiera de los 20 gastos cotidianos para anotarlo en un segundo.",
-    ],
-    takeaway: "Ver cuánto suman al mes y al año te muestra de inmediato dónde ahorrar.",
-  },
-  {
-    id: "fixed",
-    badge: "Paso 4 de 5 · Gastos fijos",
-    title: "Recibos del hogar y suscripciones al día",
-    points: [
-      "Registra luz (CFE), agua, gas, internet o apps en pago semanal, quincenal, mensual, bimestral o anual.",
-      "Simula cuánto dinero recuperas al año si pausas lo que casi no usas.",
-    ],
-    takeaway: "Ningún recibo ni renovación te vuelve a tomar desprevenido.",
-  },
-  {
-    id: "ticket",
-    badge: "Paso 5 de 5 · Foto y gráficas",
-    title: "Escanea tus tickets y mira gráficas vivas",
-    points: [
-      "Tómale foto al ticket del súper, gasolina o luz y la app llena el total y la fecha.",
-      "Tus gastos se ordenan solos en gráficas dinámicas fáciles de entender.",
-    ],
-    takeaway: "Tus fotos se leen dentro de tu propio teléfono (100% privado).",
-  },
-];
 
 export function InteractiveProcessStory({
   onFinishToAccess,
 }: {
   onFinishToAccess: () => void;
 }) {
+  const { dict } = useLocale();
+  const storySteps = dict.story.steps;
   const [stepIndex, setStepIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [elapsedMs, setElapsedMs] = useState(0);
 
-  const currentStep = STORY_STEPS[stepIndex] ?? STORY_STEPS[0];
-  const isLastStep = stepIndex === STORY_STEPS.length - 1;
+  const currentStep = storySteps[stepIndex] ?? storySteps[0];
+  const isLastStep = stepIndex === storySteps.length - 1;
   // Sub-beat phase inside each step: phase 0 = initial setup, phase 1 = animated reveal after a calm pause!
   const beatPhase = elapsedMs >= 1600 ? 1 : 0;
   const progressPercent = Math.min(100, Math.round((elapsedMs / STEP_DURATION_MS) * 100));
@@ -104,7 +46,7 @@ export function InteractiveProcessStory({
 
     if (elapsedMs >= STEP_DURATION_MS) {
       const advanceTimer = window.setTimeout(() => {
-        if (stepIndex < STORY_STEPS.length - 1) {
+        if (stepIndex < storySteps.length - 1) {
           setStepIndex((s) => s + 1);
           setElapsedMs(0);
         } else {
@@ -120,10 +62,10 @@ export function InteractiveProcessStory({
     }, TICK_MS);
 
     return () => window.clearTimeout(tickTimer);
-  }, [playing, elapsedMs, stepIndex, onFinishToAccess]);
+  }, [playing, elapsedMs, stepIndex, onFinishToAccess, storySteps.length]);
 
   function goToStep(nextIndex: number) {
-    const clamped = Math.max(0, Math.min(STORY_STEPS.length - 1, nextIndex));
+    const clamped = Math.max(0, Math.min(storySteps.length - 1, nextIndex));
     setStepIndex(clamped);
     setElapsedMs(0);
     setPlaying(true);
@@ -156,8 +98,8 @@ export function InteractiveProcessStory({
     <div className="rounded-3xl border border-[#e5e1d8] bg-white p-5 shadow-[0_6px_28px_rgba(24,24,22,0.06)] sm:p-8">
       {/* Top Story Segmented Progress Bars + Play/Pause Control */}
       <div className="space-y-3">
-        <div className="grid grid-cols-5 gap-1.5 sm:gap-2" aria-label="Progreso de la explicación">
-          {STORY_STEPS.map((step, idx) => {
+        <div className="grid grid-cols-5 gap-1.5 sm:gap-2" aria-label={dict.story.progressAria}>
+          {storySteps.map((step, idx) => {
             const fill =
               idx < stepIndex ? 100 : idx === stepIndex ? progressPercent : 0;
             return (
@@ -165,7 +107,7 @@ export function InteractiveProcessStory({
                 key={step.id}
                 type="button"
                 onClick={() => goToStep(idx)}
-                aria-label={`Ir al paso ${idx + 1}: ${step.title}`}
+                aria-label={`${idx + 1}. ${step.title}`}
                 className="group py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e4b]"
               >
                 <span className="block h-2 w-full overflow-hidden rounded-full bg-[#eae6dc]">
@@ -200,12 +142,12 @@ export function InteractiveProcessStory({
               {playing ? (
                 <>
                   <Pause aria-hidden="true" className="size-3.5 text-[#155e4b]" />
-                  <span>Pausar</span>
+                  <span>{dict.story.pause}</span>
                 </>
               ) : (
                 <>
                   <Play aria-hidden="true" className="size-3.5 text-[#155e4b]" />
-                  <span>{isLastStep && elapsedMs >= STEP_DURATION_MS ? "Repetir" : "Continuar"}</span>
+                  <span>{isLastStep && elapsedMs >= STEP_DURATION_MS ? dict.story.replay : dict.story.play}</span>
                 </>
               )}
             </button>
@@ -213,8 +155,8 @@ export function InteractiveProcessStory({
             <button
               type="button"
               onClick={handleReplay}
-              aria-label="Reiniciar explicación desde el paso 1"
-              title="Reiniciar desde el paso 1"
+              aria-label={dict.story.replay}
+              title={dict.story.replay}
               className="grid size-9 place-items-center rounded-xl border border-[#e5e1d8] bg-white text-[#5e5b52] transition hover:bg-[#f7f6f2] hover:text-[#181816]"
             >
               <RotateCcw aria-hidden="true" className="size-3.5" />
@@ -291,7 +233,7 @@ export function InteractiveProcessStory({
           className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-[#d3cec2] bg-white px-4 text-sm font-semibold text-[#181816] transition hover:bg-[#f0eee8] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
-          Anterior
+          {dict.story.prev}
         </button>
 
         <div className="flex items-center gap-2">
@@ -301,7 +243,7 @@ export function InteractiveProcessStory({
               onClick={onFinishToAccess}
               className="min-h-12 rounded-2xl px-3 text-xs font-semibold text-[#5e5b52] underline-offset-4 hover:text-[#181816] hover:underline sm:text-sm"
             >
-              Ir directo a entrar
+              {dict.story.skip}
             </button>
           ) : null}
 
@@ -310,7 +252,7 @@ export function InteractiveProcessStory({
             onClick={handleNext}
             className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-[#155e4b] px-5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#0f493a]"
           >
-            <span>{isLastStep ? "Listo, quiero empezar" : "Siguiente paso"}</span>
+            <span>{isLastStep ? dict.story.finish : dict.story.next}</span>
             <ArrowRight aria-hidden="true" className="size-4" />
           </button>
         </div>
