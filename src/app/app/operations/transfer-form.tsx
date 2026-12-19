@@ -3,6 +3,7 @@
 import { Repeat2 } from "lucide-react";
 import { useActionState } from "react";
 
+import { useLocale } from "@/components/locale-provider";
 import { initialFormState } from "@/lib/form-state";
 
 import { createTransferAction } from "./actions";
@@ -18,6 +19,7 @@ export function TransferForm({
   defaultDate: string;
   accounts: AccountOption[];
 }) {
+  const { dict } = useLocale();
   const [state, formAction, isPending] = useActionState(createTransferAction, initialFormState);
   const fieldError = (name: string) => state.errors?.[name]?.[0];
 
@@ -32,25 +34,25 @@ export function TransferForm({
           <Repeat2 aria-hidden="true" className="size-5" />
         </span>
         <div>
-          <h2 className="text-lg font-bold text-[#181816]">Transferir entre tus cuentas</h2>
-          <p className="text-xs text-[#5e5b52]">Mueve dinero entre efectivo, débito o ahorro sin contarlo como gasto.</p>
+          <h2 className="text-lg font-bold text-[#181816]">{dict.opForms.transferTitle}</h2>
+          <p className="text-xs text-[#5e5b52]">{dict.opForms.transferSubtitle}</p>
         </div>
       </div>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <Field label="Concepto" error={fieldError("concept")}>
-          <input name="concept" required minLength={2} maxLength={120} defaultValue="Transferencia propia" className={inputClass} />
+        <Field label={dict.opForms.conceptLabel} error={fieldError("concept")}>
+          <input name="concept" required minLength={2} maxLength={120} defaultValue={dict.opForms.transferDefaultConcept} className={inputClass} />
         </Field>
-        <Field label="Importe (MXN)" error={fieldError("amount")}>
+        <Field label={dict.opForms.amountLabel} error={fieldError("amount")}>
           <input name="amount" inputMode="decimal" required pattern="[0-9]+([.][0-9]+)?" placeholder="0.00" className={inputClass} />
         </Field>
-        <Field label="Cuenta origen" error={fieldError("sourceAccountId")}>
-          <AccountSelect name="sourceAccountId" accounts={accounts} />
+        <Field label={dict.opForms.transferFromLabel} error={fieldError("sourceAccountId")}>
+          <AccountSelect name="sourceAccountId" accounts={accounts} placeholder={dict.opForms.selectAccount} />
         </Field>
-        <Field label="Cuenta destino" error={fieldError("destinationAccountId")}>
-          <AccountSelect name="destinationAccountId" accounts={accounts} />
+        <Field label={dict.opForms.transferToLabel} error={fieldError("destinationAccountId")}>
+          <AccountSelect name="destinationAccountId" accounts={accounts} placeholder={dict.opForms.selectAccount} />
         </Field>
-        <Field label="Fecha" error={fieldError("civilDate")}>
+        <Field label={dict.opForms.dateLabel} error={fieldError("civilDate")}>
           <input name="civilDate" type="date" required defaultValue={defaultDate} className={inputClass} />
         </Field>
       </div>
@@ -66,16 +68,16 @@ export function TransferForm({
         className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#2b4c7e] px-5 text-sm font-semibold text-white transition hover:bg-[#223d66] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
         <Repeat2 aria-hidden="true" className="size-4" />
-        {isPending ? "Transfiriendo…" : "Guardar transferencia"}
+        {isPending ? dict.opForms.transferSaving : dict.opForms.transferSave}
       </button>
     </form>
   );
 }
 
-function AccountSelect({ name, accounts }: { name: string; accounts: AccountOption[] }) {
+function AccountSelect({ name, accounts, placeholder }: { name: string; accounts: AccountOption[]; placeholder: string }) {
   return (
     <select name={name} required defaultValue="" className={inputClass}>
-      <option value="" disabled>Selecciona una cuenta</option>
+      <option value="" disabled>{placeholder}</option>
       {accounts.map((account) => (
         <option key={account.id} value={account.id}>
           {account.name}{account.lastFour ? ` · ${account.lastFour}` : ""}

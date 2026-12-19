@@ -1,10 +1,10 @@
 # Fases Del Producto
 
-Las fases son límites de alcance. Distinguimos explícitamente entre lo **implementado y verificado en código/PostgreSQL/CI** y lo **pendiente de operación en producción HTTPS**. La versión del paquete (`0.1.0`) permanece en línea de pre-release hasta completar la liberación HTTPS pública y sus controles operativos externos.
+Las fases son límites de alcance. Distinguimos explícitamente entre lo **implementado y verificado en código/PostgreSQL/CI** y lo **operativo externo de despliegue**. La versión **`1.0.0`** marca el cierre técnico completo para **uso personal** (local o HTTPS propio).
 
 ## Fase 1: Fundación Auditable — Implementada y verificada en CI
 
-- PostgreSQL 18 y Prisma 7 (`@prisma/adapter-pg`) con 7 migraciones reproducibles.
+- PostgreSQL 18 y Prisma 7 (`@prisma/adapter-pg`) con 8 migraciones reproducibles (incluyendo `RateLimit` persistido para Better Auth).
 - Dinero exacto (`BigInt` en centavos MXN), `decimal.js` (`ROUND_HALF_UP`), fechas civiles y contratos JSON definidos.
 - Identidad base con Better Auth y registro cerrado por defecto (`ALLOW_SIGN_UP="false"`).
 - Propiedad multiusuario e integridad relacional en profundidad.
@@ -32,11 +32,17 @@ Las fases son límites de alcance. Distinguimos explícitamente entre lo **imple
   - Soporte bilingüe instantáneo centrado en México (`es-MX` / `en-MX`) conservando MXN, bancos mexicanos, MSI y zona horaria real (`ARC-01`).
   - Suite E2E HTTP/SSR sobre build de producción (`npm run test:e2e:http`) verificando `/api/health`, headers de seguridad, redirecciones sin sesión, flujo autenticado de las 5 rutas privadas y `/api/export`.
 
-## Fase 4: Proyección Y Portabilidad — Base PWA lista; operación HTTPS externa pendiente
+## Fase 4: Proyección Y Portabilidad — Release v1.0.0 listo para uso personal
 
-- **Implementado en código:**
-  - Exportaciones en JSON y CSV (`/api/export`), headers de seguridad y CSP (`SEC-03`) en `next.config.ts`.
+- **Implementado y verificado en código, PostgreSQL y E2E HTTP:**
+  - Rate limiting distribuido en PostgreSQL (`SEC-02`, modelo `RateLimit` + `storage: "database"`).
+  - Exportaciones en streaming JSON y CSV (`/api/export`, `API-01`) con lotes de 500 filas, tope de 10,000 operaciones y cabeceras `x-export-limit` / `x-export-truncated`.
+  - Validación fail-closed de TLS en producción (`SEC-05`, `src/lib/db-config.ts`) y runbook operativo (`OPS-03`, `docs/operations-runbook.md`).
+  - Headers de seguridad y CSP (`SEC-03`) en `next.config.ts` y endpoint `/api/health` con versión `1.0.0`.
   - PWA con `manifest.webmanifest`, Service Worker conservador (`public/sw.js`), página offline (`public/offline.html`) y cola offline idempotente aislada por propietario (`SEC-01`) con limpieza al cerrar sesión.
+  - Cobertura bilingüe completa (`es-MX` / `en-MX`) en landing, navegación, cuentas, operaciones, formularios, radar, tutoriales y gráficas ECharts.
   - Guía de despliegue HTTPS y empaquetado Android TWA/APK (`docs/deployment-and-mobile.md`) + plantilla `public/.well-known/assetlinks.json.example`.
-- **Pendiente antes de producción pública:**
-  - Rate limiting distribuido (`SEC-02`), pruebas visuales de navegador completo (Playwright/Lighthouse en HTTPS real), backups/PITR + restore drill (`OPS-03`), streaming de exportaciones masivas (`API-01`), firma de release y autorización independiente para cualquier despliegue o conexión bancaria.
+- **Operación externa al publicar en servidor HTTPS (depende de tu hosting):**
+  - Configurar dominio HTTPS, PostgreSQL administrado con TLS y `ALLOW_SIGN_UP="false"` tras crear tu usuario personal.
+  - Programar backups diarios (`pg_dump`) con simulacro de restauración (`pg_restore`) y alerta de monitoreo sobre `/api/health`.
+  - Ejecutar auditoría Lighthouse real en HTTPS (y empaquetado TWA/APK si decides distribuirlo como app Android).

@@ -154,8 +154,11 @@ async function run() {
       Boolean(healthRes.headers.get("content-security-policy")),
       "Headers de seguridad deben incluir Content-Security-Policy",
     );
-    const healthBody = (await healthRes.json()) as { status: string; database: string };
-    assert(healthBody.status === "ok" && healthBody.database === "up", "GET /api/health debe reportar status ok y database up");
+    const healthBody = (await healthRes.json()) as { status: string; version?: string; database: string };
+    assert(
+      healthBody.status === "ok" && healthBody.database === "up" && healthBody.version === "1.0.0",
+      "GET /api/health debe reportar status ok, version 1.0.0 y database up",
+    );
 
     // 2. Public pages + PWA manifest, service worker, offline fallback & icon (PWA-01)
     const [homeRes, loginRes, registerRes, manifestRes, swRes, offlineRes, iconRes] = await Promise.all([

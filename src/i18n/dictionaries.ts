@@ -571,6 +571,57 @@ export type Dictionary = {
     oxygenTableSummary: string;
     colCommitted: string;
   };
+  opForms: {
+    selectAccount: string;
+    selectCard: string;
+    conceptLabel: string;
+    amountLabel: string;
+    dateLabel: string;
+    accountLabel: string;
+    opTitle: string;
+    opSubtitle: string;
+    purchaseOption: string;
+    incomeOption: string;
+    quickShortcuts: string;
+    purchasePlaceholder: string;
+    incomePlaceholder: string;
+    saveOperation: string;
+    msiTitle: string;
+    msiSubtitle: string;
+    msiWhereQuestion: string;
+    msiOtherStore: string;
+    msiCustomStoreLabel: string;
+    msiCustomStorePlaceholder: string;
+    msiTermLabel: string;
+    msiWhatLabel: string;
+    msiWhatPlaceholder: string;
+    msiSavedAs: string;
+    msiTotalLabel: string;
+    msiCardLabel: string;
+    msiDateLabel: string;
+    msiExactInstallments: string;
+    msiFirstLabel: string;
+    msiRestLabel: string;
+    msiPerMonth: string;
+    msiSaving: string;
+    msiSavePrefix: string;
+    msiSaveMid: string;
+    transferTitle: string;
+    transferSubtitle: string;
+    transferDefaultConcept: string;
+    transferFromLabel: string;
+    transferToLabel: string;
+    transferSaving: string;
+    transferSave: string;
+    paymentTitle: string;
+    paymentSubtitle: string;
+    paymentDefaultConcept: string;
+    paymentFromLabel: string;
+    paymentCardLabel: string;
+    paymentFifoLabel: string;
+    paymentSaving: string;
+    paymentSave: string;
+  };
 };
 
 export const esMX: Dictionary = {
@@ -1291,6 +1342,57 @@ export const esMX: Dictionary = {
     oxygenTableSummary: "Ver tabla de proyección a 6 meses",
     colCommitted: "Comprometido",
   },
+  opForms: {
+    selectAccount: "Selecciona una cuenta",
+    selectCard: "Selecciona una tarjeta",
+    conceptLabel: "Concepto",
+    amountLabel: "Importe (MXN)",
+    dateLabel: "Fecha",
+    accountLabel: "Cuenta",
+    opTitle: "Registrar gasto o ingreso",
+    opSubtitle: "El comercio y la categoría se clasifican automáticamente al guardar.",
+    purchaseOption: "Compra / Gasto",
+    incomeOption: "Ingreso",
+    quickShortcuts: "Atajos cotidianos:",
+    purchasePlaceholder: "Ej. Supermercado, Gasolina",
+    incomePlaceholder: "Ej. Nómina",
+    saveOperation: "Guardar movimiento",
+    msiTitle: "Compra a meses sin intereses (MSI)",
+    msiSubtitle: "Elige la tienda, el plazo y tu tarjeta; calculamos cada mensualidad al centavo.",
+    msiWhereQuestion: "¿Dónde compraste a MSI?",
+    msiOtherStore: "Otra tienda",
+    msiCustomStoreLabel: "Nombre de la empresa o tienda",
+    msiCustomStorePlaceholder: "Ej. Costco, Palacio de Hierro, Apple Store, Coppel",
+    msiTermLabel: "Plazo (meses)",
+    msiWhatLabel: "¿Qué compraste? (opcional)",
+    msiWhatPlaceholder: "Ej. Pantalla 55\", Laptop, Llantas",
+    msiSavedAs: "Se guardará como:",
+    msiTotalLabel: "Importe total (MXN)",
+    msiCardLabel: "Tarjeta de crédito",
+    msiDateLabel: "Fecha de compra",
+    msiExactInstallments: "cuotas mensuales exactas",
+    msiFirstLabel: "primeras",
+    msiRestLabel: "resto",
+    msiPerMonth: "/ mes",
+    msiSaving: "Guardando MSI…",
+    msiSavePrefix: "Guardar en",
+    msiSaveMid: "a",
+    transferTitle: "Transferir entre tus cuentas",
+    transferSubtitle: "Mueve dinero entre efectivo, débito o ahorro sin contarlo como gasto.",
+    transferDefaultConcept: "Transferencia propia",
+    transferFromLabel: "Cuenta origen",
+    transferToLabel: "Cuenta destino",
+    transferSaving: "Transfiriendo…",
+    transferSave: "Guardar transferencia",
+    paymentTitle: "Pagar tarjeta de crédito",
+    paymentSubtitle: "Reduce tu deuda y tu saldo bancario sin duplicar consumo.",
+    paymentDefaultConcept: "Pago de tarjeta",
+    paymentFromLabel: "Pagar desde",
+    paymentCardLabel: "Tarjeta a pagar",
+    paymentFifoLabel: "Aplicar automáticamente a las cuotas MSI pendientes más próximas (orden FIFO)",
+    paymentSaving: "Guardando pago…",
+    paymentSave: "Registrar pago",
+  },
 };
 
 export const enMX: Dictionary = {
@@ -2010,6 +2112,57 @@ export const enMX: Dictionary = {
     estimatedFreeLabel: "Estimated free",
     oxygenTableSummary: "View 6-month forecast table",
     colCommitted: "Committed",
+  },
+  opForms: {
+    selectAccount: "Select an account",
+    selectCard: "Select a credit card",
+    conceptLabel: "Description",
+    amountLabel: "Amount (MXN)",
+    dateLabel: "Date",
+    accountLabel: "Account",
+    opTitle: "Record expense or income",
+    opSubtitle: "Merchant and category are classified automatically when you save.",
+    purchaseOption: "Expense / Purchase",
+    incomeOption: "Income",
+    quickShortcuts: "Everyday shortcuts:",
+    purchasePlaceholder: "e.g. Groceries, Gas",
+    incomePlaceholder: "e.g. Payroll",
+    saveOperation: "Save transaction",
+    msiTitle: "Interest-free installments (MSI)",
+    msiSubtitle: "Pick the store, term, and credit card; each monthly installment is split to the exact cent.",
+    msiWhereQuestion: "Where did you buy on MSI?",
+    msiOtherStore: "Other store",
+    msiCustomStoreLabel: "Store or merchant name",
+    msiCustomStorePlaceholder: "e.g. Costco, Palacio de Hierro, Apple Store, Coppel",
+    msiTermLabel: "Term (months)",
+    msiWhatLabel: "What did you buy? (optional)",
+    msiWhatPlaceholder: "e.g. 55\" TV, Laptop, Tires",
+    msiSavedAs: "Will be saved as:",
+    msiTotalLabel: "Total amount (MXN)",
+    msiCardLabel: "Credit card",
+    msiDateLabel: "Purchase date",
+    msiExactInstallments: "exact monthly installments",
+    msiFirstLabel: "first",
+    msiRestLabel: "rest",
+    msiPerMonth: "/ mo",
+    msiSaving: "Saving MSI…",
+    msiSavePrefix: "Save at",
+    msiSaveMid: "for",
+    transferTitle: "Transfer between your accounts",
+    transferSubtitle: "Move money between cash, debit, or savings without counting it as spending.",
+    transferDefaultConcept: "Own transfer",
+    transferFromLabel: "From account",
+    transferToLabel: "To account",
+    transferSaving: "Transferring…",
+    transferSave: "Save transfer",
+    paymentTitle: "Pay credit card",
+    paymentSubtitle: "Reduces your card debt and bank balance without double-counting spending.",
+    paymentDefaultConcept: "Credit card payment",
+    paymentFromLabel: "Pay from",
+    paymentCardLabel: "Card to pay",
+    paymentFifoLabel: "Automatically apply to the earliest pending MSI installments (FIFO order)",
+    paymentSaving: "Saving payment…",
+    paymentSave: "Record payment",
   },
 };
 

@@ -4,6 +4,7 @@ import { CalendarRange, Layers, Store } from "lucide-react";
 import { useActionState, useMemo, useState } from "react";
 
 import { BrandLogo } from "@/components/brand-logos";
+import { useLocale } from "@/components/locale-provider";
 import { MSI_INSTALLMENT_COUNTS } from "@/lib/financial-operation";
 import { initialFormState } from "@/lib/form-state";
 import { allocateMinorUnits, decimalToMinor, formatMxn } from "@/lib/money";
@@ -32,6 +33,7 @@ export function MsiPurchaseForm({
   defaultDate: string;
   cards: CardOption[];
 }) {
+  const { dict } = useLocale();
   const [state, formAction, isPending] = useActionState(createMsiPurchaseAction, initialFormState);
   const [merchantSelection, setMerchantSelection] = useState<MerchantSelection>("Amazon");
   const [customMerchant, setCustomMerchant] = useState("");
@@ -81,16 +83,16 @@ export function MsiPurchaseForm({
           <Layers aria-hidden="true" className="size-5" />
         </span>
         <div>
-          <h2 className="text-lg font-bold text-[#181816]">Compra a meses sin intereses (MSI)</h2>
+          <h2 className="text-lg font-bold text-[#181816]">{dict.opForms.msiTitle}</h2>
           <p className="text-xs text-[#5e5b52]">
-            Elige la tienda, el plazo y tu tarjeta; calculamos cada mensualidad al centavo.
+            {dict.opForms.msiSubtitle}
           </p>
         </div>
       </div>
 
       {/* Common MX MSI Merchants + Custom "Otra" */}
       <div className="mt-5">
-        <p className="text-xs font-semibold text-[#181816]">¿Dónde compraste a MSI?</p>
+        <p className="text-xs font-semibold text-[#181816]">{dict.opForms.msiWhereQuestion}</p>
         <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {MSI_MERCHANTS.map((merchant) => {
             const selected = merchantSelection === merchant.key;
@@ -123,13 +125,13 @@ export function MsiPurchaseForm({
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#e5e1d8] text-[#181816]">
               <Store aria-hidden="true" className="size-4" />
             </span>
-            <span className="truncate">Otra tienda</span>
+            <span className="truncate">{dict.opForms.msiOtherStore}</span>
           </button>
         </div>
 
         {merchantSelection === "OTHER" ? (
           <label className="mt-3 block text-xs font-semibold text-[#181816]">
-            Nombre de la empresa o tienda
+            {dict.opForms.msiCustomStoreLabel}
             <input
               type="text"
               required
@@ -137,7 +139,7 @@ export function MsiPurchaseForm({
               maxLength={60}
               value={customMerchant}
               onChange={(event) => setCustomMerchant(event.target.value)}
-              placeholder="Ej. Costco, Palacio de Hierro, Apple Store, Coppel"
+              placeholder={dict.opForms.msiCustomStorePlaceholder}
               className={inputClass}
             />
           </label>
@@ -146,7 +148,7 @@ export function MsiPurchaseForm({
 
       {/* Plazo MSI */}
       <div className="mt-5">
-        <p className="text-xs font-semibold text-[#181816]">Plazo (meses)</p>
+        <p className="text-xs font-semibold text-[#181816]">{dict.opForms.msiTermLabel}</p>
         <div className="mt-2 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
           {MSI_INSTALLMENT_COUNTS.map((count) => {
             const active = months === count;
@@ -170,25 +172,25 @@ export function MsiPurchaseForm({
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="block text-xs font-semibold text-[#181816]">
-          ¿Qué compraste? (opcional)
+          {dict.opForms.msiWhatLabel}
           <input
             type="text"
             maxLength={60}
             value={itemDetail}
             onChange={(event) => setItemDetail(event.target.value)}
-            placeholder="Ej. Pantalla 55&quot;, Laptop, Llantas"
+            placeholder={dict.opForms.msiWhatPlaceholder}
             className={inputClass}
           />
           {finalConcept ? (
             <span className="mt-1 block text-[11px] font-normal text-[#5e5b52]">
-              Se guardará como: <strong className="text-[#181816]">{finalConcept}</strong>
+              {dict.opForms.msiSavedAs} <strong className="text-[#181816]">{finalConcept}</strong>
             </span>
           ) : null}
           {error("concept") ? <span className="mt-1 block text-xs font-normal text-[#b4432c]">{error("concept")}</span> : null}
         </label>
 
         <label className="block text-xs font-semibold text-[#181816]">
-          Importe total (MXN)
+          {dict.opForms.msiTotalLabel}
           <input
             name="amount"
             inputMode="decimal"
@@ -203,9 +205,9 @@ export function MsiPurchaseForm({
         </label>
 
         <label className="block text-xs font-semibold text-[#181816]">
-          Tarjeta de crédito
+          {dict.opForms.msiCardLabel}
           <select name="creditAccountId" required defaultValue="" className={inputClass}>
-            <option value="" disabled>Selecciona una tarjeta</option>
+            <option value="" disabled>{dict.opForms.selectCard}</option>
             {cards.map((card) => (
               <option key={card.id} value={card.id}>
                 {card.name}{card.lastFour ? ` · ${card.lastFour}` : ""}
@@ -216,7 +218,7 @@ export function MsiPurchaseForm({
         </label>
 
         <label className="block text-xs font-semibold text-[#181816]">
-          Fecha de compra
+          {dict.opForms.msiDateLabel}
           <input name="civilDate" type="date" required defaultValue={defaultDate} className={inputClass} />
         </label>
       </div>
@@ -225,10 +227,12 @@ export function MsiPurchaseForm({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d6e0f0] bg-[#eef3fa] p-3.5 text-xs">
           <span className="inline-flex items-center gap-2 font-medium text-[#2b4c7e]">
             <CalendarRange aria-hidden="true" className="size-4" />
-            {months} cuotas mensuales exactas
+            {months} {dict.opForms.msiExactInstallments}
           </span>
           <span className="font-mono font-bold text-[#181816]">
-            {preview.hasResidual ? `${preview.first} (primeras) · ${preview.last} (resto)` : `${preview.first} / mes`}
+            {preview.hasResidual
+              ? `${preview.first} (${dict.opForms.msiFirstLabel}) · ${preview.last} (${dict.opForms.msiRestLabel})`
+              : `${preview.first} ${dict.opForms.msiPerMonth}`}
           </span>
         </div>
       ) : null}
@@ -245,7 +249,9 @@ export function MsiPurchaseForm({
         className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#2b4c7e] px-5 text-sm font-semibold text-white transition hover:bg-[#223d66] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
         <Layers aria-hidden="true" className="size-4" />
-        {isPending ? "Guardando MSI…" : `Guardar en ${effectiveMerchant || "MSI"} a ${months} MSI`}
+        {isPending
+          ? dict.opForms.msiSaving
+          : `${dict.opForms.msiSavePrefix} ${effectiveMerchant || "MSI"} ${dict.opForms.msiSaveMid} ${months} MSI`}
       </button>
     </form>
   );

@@ -4,6 +4,7 @@ import { ArrowDownToLine, ShoppingBag } from "lucide-react";
 import { useActionState, useState } from "react";
 
 import { BrandLogo } from "@/components/brand-logos";
+import { useLocale } from "@/components/locale-provider";
 import { initialFormState } from "@/lib/form-state";
 
 import { createOperationAction } from "./actions";
@@ -37,6 +38,7 @@ export function OperationForm({
   presetConcept?: string;
   presetAmount?: string;
 }) {
+  const { dict } = useLocale();
   const [state, formAction, isPending] = useActionState(createOperationAction, initialFormState);
   const [type, setType] = useState<"PURCHASE" | "INCOME">("PURCHASE");
   const [concept, setConcept] = useState(presetConcept ?? "");
@@ -49,9 +51,9 @@ export function OperationForm({
       className="rounded-2xl border border-[#e5e1d8] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,22,0.04)] sm:p-7"
     >
       <input type="hidden" name="requestId" value={requestId} />
-      <h2 className="text-lg font-bold tracking-tight text-[#181816]">Registrar gasto o ingreso</h2>
+      <h2 className="text-lg font-bold tracking-tight text-[#181816]">{dict.opForms.opTitle}</h2>
       <p className="mt-1 text-xs text-[#5e5b52]">
-        El comercio y la categoría se clasifican automáticamente al guardar.
+        {dict.opForms.opSubtitle}
       </p>
 
       <div className="mt-5 grid grid-cols-2 gap-3">
@@ -64,7 +66,7 @@ export function OperationForm({
         >
           <input type="radio" name="type" value="PURCHASE" checked={type === "PURCHASE"} onChange={() => setType("PURCHASE")} className="sr-only" />
           <ShoppingBag aria-hidden="true" className="size-4 shrink-0" />
-          <span className="text-sm font-semibold">Compra / Gasto</span>
+          <span className="text-sm font-semibold">{dict.opForms.purchaseOption}</span>
         </label>
         <label
           className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition ${
@@ -75,13 +77,13 @@ export function OperationForm({
         >
           <input type="radio" name="type" value="INCOME" checked={type === "INCOME"} onChange={() => setType("INCOME")} className="sr-only" />
           <ArrowDownToLine aria-hidden="true" className="size-4 shrink-0" />
-          <span className="text-sm font-semibold">Ingreso</span>
+          <span className="text-sm font-semibold">{dict.opForms.incomeOption}</span>
         </label>
       </div>
 
       {type === "PURCHASE" ? (
         <div className="mt-4">
-          <p className="text-xs font-medium text-[#5e5b52]">Atajos cotidianos:</p>
+          <p className="text-xs font-medium text-[#5e5b52]">{dict.opForms.quickShortcuts}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {QUICK_PRESETS.map(({ label, amount: presetValue, category }) => (
               <button
@@ -102,7 +104,7 @@ export function OperationForm({
       ) : null}
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <Field label="Concepto" error={fieldError("concept")}>
+        <Field label={dict.opForms.conceptLabel} error={fieldError("concept")}>
           <input
             name="concept"
             required
@@ -110,11 +112,11 @@ export function OperationForm({
             maxLength={120}
             value={concept}
             onChange={(event) => setConcept(event.target.value)}
-            placeholder={type === "PURCHASE" ? "Ej. Supermercado, Gasolina" : "Ej. Nómina"}
+            placeholder={type === "PURCHASE" ? dict.opForms.purchasePlaceholder : dict.opForms.incomePlaceholder}
             className={inputClass}
           />
         </Field>
-        <Field label="Importe (MXN)" error={fieldError("amount")}>
+        <Field label={dict.opForms.amountLabel} error={fieldError("amount")}>
           <input
             name="amount"
             inputMode="decimal"
@@ -126,12 +128,12 @@ export function OperationForm({
             className={inputClass}
           />
         </Field>
-        <Field label="Fecha" error={fieldError("civilDate")}>
+        <Field label={dict.opForms.dateLabel} error={fieldError("civilDate")}>
           <input name="civilDate" type="date" required defaultValue={defaultDate} className={inputClass} />
         </Field>
-        <Field label="Cuenta" error={fieldError("accountId")}>
+        <Field label={dict.opForms.accountLabel} error={fieldError("accountId")}>
           <select name="accountId" required defaultValue="" className={inputClass}>
-            <option value="" disabled>Selecciona una cuenta</option>
+            <option value="" disabled>{dict.opForms.selectAccount}</option>
             {accounts.map((account) => (
               <option key={account.id} value={account.id} disabled={type === "INCOME" && account.type === "CREDIT_CARD"}>
                 {account.name}{account.lastFour ? ` · ${account.lastFour}` : ""}
@@ -151,7 +153,7 @@ export function OperationForm({
         disabled={isPending || accounts.length === 0}
         className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#155e4b] px-5 text-sm font-semibold text-white transition hover:bg-[#0f493a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e4b] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
       >
-        {isPending ? "Guardando…" : "Guardar movimiento"}
+        {isPending ? dict.common.saving : dict.opForms.saveOperation}
       </button>
     </form>
   );
