@@ -45,6 +45,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Valida transporte y acciones con Zod, pero conserva las reglas financieras fuera de HTTP y React.
 - Usa transacciones PostgreSQL para operaciones financieras relacionadas.
 
+## Estado Actual (v1.0.0)
+
+- **Release `v1.0.0` (uso personal)** publicado en `main` con las 4 fases cerradas en código, PostgreSQL y E2E HTTP.
+- **Integridad y seguridad**: 8 migraciones PostgreSQL (incluyendo *constraint triggers* diferidos `FIN-03/05/07` y `RateLimit` persistido `SEC-02`), validación fail-closed de TLS en producción (`SEC-05`, `src/lib/db-config.ts`), cola offline aislada por propietario con limpieza al salir (`SEC-01`) y exportación en streaming CSV/JSON con tope acotado (`API-01`).
+- **Producto y UX**: 15 bancos mexicanos, 7 frecuencias de suscripción MX con pago en 1 clic, presupuestos conectados al gasto neto real, tutoriales interactivos en-app, soporte bilingüe instantáneo `es-MX`/`en-MX` y endpoint operativo `/api/health`.
+- **Despliegue**: `vercel.json` + `postinstall` (`prisma generate`) listos para despliegue automático con PostgreSQL administrado (`docs/operations-runbook.md`, `docs/deployment-and-mobile.md`).
+
 ## Verificación
 
 Antes de declarar una fase completa ejecuta, según corresponda:
@@ -52,8 +59,10 @@ Antes de declarar una fase completa ejecuta, según corresponda:
 ```bash
 npm run db:generate
 npm run db:verify
+npm run auth:verify
 npm test
 npm run lint
 npm run typecheck
 npm run build
+npm run test:e2e:http
 ```
