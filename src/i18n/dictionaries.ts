@@ -205,6 +205,10 @@ export type Dictionary = {
     firstStepsTitle: string;
     firstStepsDesc: string;
     firstStepsCta: string;
+    watchTutorialCta: string;
+    quickGuideStep1: string;
+    quickGuideStep2: string;
+    quickGuideStep3: string;
     cashDebit: string;
     incomeLabel: string;
     creditDebt: string;
@@ -385,6 +389,10 @@ export type Dictionary = {
     stepOfPrefix: string;
     stepOfMid: string;
     stepAriaPrefix: string;
+    play: string;
+    pause: string;
+    replay: string;
+    autoPlayHint: string;
     topics: {
       resumen: { label: string; steps: [{ title: string; text: string; tip: string }, { title: string; text: string; tip: string }, { title: string; text: string; tip: string }] };
       cartera: { label: string; steps: [{ title: string; text: string; tip: string }, { title: string; text: string; tip: string }, { title: string; text: string; tip: string }] };
@@ -883,10 +891,14 @@ export const esMX: Dictionary = {
     installDismissed: "Instalación cancelada. Puedes volver a intentarlo cuando gustes.",
   },
   dashboard: {
-    firstStepsTitle: "Empieza en 2 pasos",
+    firstStepsTitle: "Empieza en 3 pasos sencillos",
     firstStepsDesc:
-      "Crea tu primera cuenta en Cartera (efectivo, débito o tarjeta) y después registra tu primer gasto o escanea un ticket.",
-    firstStepsCta: "1. Abrir Cartera y crear cuenta",
+      "Si es tu primera vez aquí, mira el tutorial animado de 1 minuto o crea tu primera cuenta en Cartera.",
+    firstStepsCta: "1. Crear mi primera cuenta",
+    watchTutorialCta: "Ver tutorial animado (1 min)",
+    quickGuideStep1: "1. Agrega tu efectivo, banco o tarjeta en Cartera",
+    quickGuideStep2: "2. Anota un gasto rápido o tómale foto a un ticket",
+    quickGuideStep3: "3. Revisa tus gráficas y gastos hormiga automáticos",
     cashDebit: "Efectivo y débito",
     incomeLabel: "Ingresos:",
     creditDebt: "Deuda TDC",
@@ -1080,6 +1092,10 @@ export const esMX: Dictionary = {
     stepOfPrefix: "Paso",
     stepOfMid: "de",
     stepAriaPrefix: "Paso",
+    play: "Reproducir",
+    pause: "Pausar",
+    replay: "Repetir",
+    autoPlayHint: "Avanza solo paso a paso · puedes pausar cuando quieras",
     topics: {
       resumen: {
         label: "Resumen",
@@ -1654,10 +1670,14 @@ export const enMX: Dictionary = {
     installDismissed: "Installation canceled. You can try again anytime.",
   },
   dashboard: {
-    firstStepsTitle: "Get started in 2 steps",
+    firstStepsTitle: "Get started in 3 simple steps",
     firstStepsDesc:
-      "Create your first account in Wallet (cash, debit, or credit card), then log your first expense or scan a receipt.",
-    firstStepsCta: "1. Open Wallet & create account",
+      "New here? Watch the 1-minute animated walkthrough or create your first account inside Wallet.",
+    firstStepsCta: "1. Create my first account",
+    watchTutorialCta: "Watch animated guide (1 min)",
+    quickGuideStep1: "1. Add your cash, Mexican bank, or card in Wallet",
+    quickGuideStep2: "2. Log a quick expense or snap a receipt photo",
+    quickGuideStep3: "3. Check your live charts and daily-leak tracker",
     cashDebit: "Cash & debit",
     incomeLabel: "Income:",
     creditDebt: "Credit debt",
@@ -1851,6 +1871,10 @@ export const enMX: Dictionary = {
     stepOfPrefix: "Step",
     stepOfMid: "of",
     stepAriaPrefix: "Step",
+    play: "Play",
+    pause: "Pause",
+    replay: "Replay",
+    autoPlayHint: "Auto-advances step by step · pause anytime",
     topics: {
       resumen: {
         label: "Overview",

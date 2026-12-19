@@ -5,9 +5,11 @@ import {
   ArrowRight,
   BarChart3,
   Camera,
+  CheckCircle2,
   CreditCard,
   Flame,
   Layers,
+  PlayCircle,
   Plus,
   Repeat,
   Wallet,
@@ -16,6 +18,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 
 import { BankLogo } from "@/components/bank-logos";
+import { openInAppTutorials } from "@/components/in-app-tutorials-modal";
 import { useLocale } from "@/components/locale-provider";
 import { AnimatedMoneyFlip, AnimatedProgressBar, FadeInUp, StaggerGrid, StaggerItem } from "@/components/motion-primitives";
 import type { CategoryBreakdownPoint, UserAnalyticsDto } from "@/data/analytics";
@@ -53,19 +56,38 @@ export function DashboardExperience({
       {/* First-time guidance if no accounts yet */}
       {isNewUser ? (
         <FadeInUp>
-          <section className="rounded-2xl border border-[#d6e7df] bg-[#eaf3ef] p-5">
-            <h2 className="text-base font-bold text-[#155e4b]">{d.firstStepsTitle}</h2>
+          <section className="rounded-2xl border border-[#c7dfd4] bg-[#eaf3ef] p-5 sm:p-6">
+            <h2 className="text-base font-bold text-[#155e4b] sm:text-lg">{d.firstStepsTitle}</h2>
             <p className="mt-1 text-sm text-[#2c5347]">
               {d.firstStepsDesc}
             </p>
-            <div className="mt-4">
+            <ul className="mt-3.5 grid gap-2 text-xs font-medium text-[#181816] sm:grid-cols-3">
+              {[d.quickGuideStep1, d.quickGuideStep2, d.quickGuideStep3].map((stepText) => (
+                <li
+                  key={stepText}
+                  className="flex items-start gap-2 rounded-xl border border-[#d6e7df] bg-white/80 p-2.5"
+                >
+                  <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#155e4b]" />
+                  <span>{stepText}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex flex-wrap gap-2.5">
               <Link
                 href="/app/accounts"
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white hover:bg-[#0f493a]"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#155e4b] px-4 text-xs font-semibold text-white transition hover:bg-[#0f493a]"
               >
                 {d.firstStepsCta}
                 <ArrowRight aria-hidden="true" className="size-3.5" />
               </Link>
+              <button
+                type="button"
+                onClick={() => openInAppTutorials({ topic: "resumen", autoPlay: true })}
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#155e4b]/30 bg-white px-4 text-xs font-semibold text-[#155e4b] transition hover:bg-[#f7f6f2]"
+              >
+                <PlayCircle aria-hidden="true" className="size-4" />
+                {d.watchTutorialCta}
+              </button>
             </div>
           </section>
         </FadeInUp>

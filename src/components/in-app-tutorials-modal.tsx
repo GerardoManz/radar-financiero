@@ -10,6 +10,9 @@ import {
   Flame,
   HelpCircle,
   LayoutGrid,
+  Pause,
+  Play,
+  RotateCcw,
   Wallet,
   X,
 } from "lucide-react";
@@ -22,6 +25,15 @@ import { useLocale } from "./locale-provider";
 import { AnimatedProgressBar } from "./motion-primitives";
 
 export type TutorialTopicKey = "resumen" | "cartera" | "actividad" | "analisis";
+
+export const OPEN_IN_APP_TUTORIALS_EVENT = "radar:open-in-app-tutorials";
+
+const AUTO_ADVANCE_MS = 5500;
+
+export function openInAppTutorials(options?: { topic?: TutorialTopicKey; autoPlay?: boolean }) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(OPEN_IN_APP_TUTORIALS_EVENT, { detail: options ?? {} }));
+}
 
 const TOPIC_ICONS: ReadonlyArray<{
   key: TutorialTopicKey;
@@ -45,12 +57,26 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
   const [topicKey, setTopicKey] = useState<TutorialTopicKey>(() => resolveTopicFromPath(pathname));
   const [stepIdx, setStepIdx] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
 
-  function openContextual() {
-    setTopicKey(resolveTopicFromPath(pathname));
+  function openContextual(preferredTopic?: TutorialTopicKey, autoPlay = true) {
+    setTopicKey(preferredTopic ?? resolveTopicFromPath(pathname));
     setStepIdx(0);
+    setIsPlaying(autoPlay);
     setOpen(true);
   }
+
+  useEffect(() => {
+    const onOpenEvent = (event: Event) => {
+      const detail = (event as CustomEvent<{ topic?: TutorialTopicKey; autoPlay?: boolean }>).detail;
+      setTopicKey(detail?.topic ?? resolveTopicFromPath(pathname));
+      setStepIdx(0);
+      setIsPlaying(detail?.autoPlay ?? true);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_IN_APP_TUTORIALS_EVENT, onOpenEvent);
+    return () => window.removeEventListener(OPEN_IN_APP_TUTORIALS_EVENT, onOpenEvent);
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -63,18 +89,27 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
 
   const activeTopic = dict.tutorials.topics[topicKey] ?? dict.tutorials.topics.resumen;
   const currentStep = activeTopic.steps[stepIdx] ?? activeTopic.steps[0];
+  const isLastStep = stepIdx >= activeTopic.steps.length - 1;
+
+  useEffect(() => {
+    if (!open || !isPlaying || isLastStep) return;
+    const timer = window.setTimeout(() => {
+      setStepIdx((prev) => Math.min(activeTopic.steps.length - 1, prev + 1));
+    }, AUTO_ADVANCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, isPlaying, isLastStep, stepIdx, topicKey, activeTopic.steps.length]);
 
   return (
     <>
       <button
         type="button"
-        onClick={openContextual}
+        onClick={() => openContextual()}
         aria-label={dict.common.guideTitle}
         title={dict.common.guideTitle}
         className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#d6e7df] bg-[#eaf3ef] px-2.5 text-xs font-bold text-[#155e4b] transition hover:bg-[#dcece4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e4b]"
       >
         <HelpCircle aria-hidden="true" className="size-4 shrink-0" />
-        <span className="hidden sm:inline">{dict.common.guideButton}</span>
+        <span>{dict.common.guideButton}</span>
       </button>
 
       <AnimatePresence>
@@ -126,6 +161,7 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
                       onClick={() => {
                         setTopicKey(key);
                         setStepIdx(0);
+                        setIsPlaying(true);
                       }}
                       className={`relative flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition ${
                         active ? "text-white" : "text-[#5e5b52] hover:text-[#181816]"
@@ -145,23 +181,74 @@ export function InAppTutorialsButton({ pathname }: { pathname: string }) {
                 })}
               </div>
 
-              {/* 3 Step Dots */}
-              <div className="mt-4 grid grid-cols-3 gap-1.5">
-                {activeTopic.steps.map((st, idx) => (
-                  <button
-                    key={st.title}
-                    type="button"
-                    onClick={() => setStepIdx(idx)}
-                    aria-label={`${dict.tutorials.stepAriaPrefix} ${idx + 1}`}
-                    className="py-1"
-                  >
-                    <span
-                      className={`block h-1.5 rounded-full transition-colors ${
-                        idx <= stepIdx ? "bg-[#155e4b]" : "bg-[#eae6dc]"
-                      }`}
-                    />
-                  </button>
-                ))}
+              {/* 3 Animated Video-Style Progress Bars + Play/Pause */}
+              <div className="mt-4 space-y-2">
+                <div className="grid grid-cols-3 gap-1.5">
+                  {activeTopic.steps.map((st, idx) => (
+                    <button
+                      key={st.title}
+                      type="button"
+                      onClick={() => {
+                        setStepIdx(idx);
+                        setIsPlaying(false);
+                      }}
+                      aria-label={`${dict.tutorials.stepAriaPrefix} ${idx + 1}`}
+                      className="py-1"
+                    >
+                      <span className="relative block h-1.5 overflow-hidden rounded-full bg-[#eae6dc]">
+                        {idx < stepIdx ? (
+                          <span className="absolute inset-0 rounded-full bg-[#155e4b]" />
+                        ) : idx === stepIdx ? (
+                          <motion.span
+                            key={`${topicKey}-${stepIdx}-${isPlaying ? "play" : "pause"}`}
+                            initial={{ width: isPlaying && !isLastStep ? "0%" : "100%" }}
+                            animate={{ width: "100%" }}
+                            transition={
+                              isPlaying && !isLastStep
+                                ? { duration: AUTO_ADVANCE_MS / 1000, ease: "linear" }
+                                : { duration: 0.2 }
+                            }
+                            className="absolute inset-y-0 left-0 rounded-full bg-[#155e4b]"
+                          />
+                        ) : null}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[#5e5b52]">
+                  <span>{dict.tutorials.autoPlayHint}</span>
+                  {isLastStep ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStepIdx(0);
+                        setIsPlaying(true);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#d6e7df] bg-[#eaf3ef] px-2 py-0.5 font-semibold text-[#155e4b] hover:bg-[#dcece4]"
+                    >
+                      <RotateCcw aria-hidden="true" className="size-3" />
+                      {dict.tutorials.replay}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsPlaying((prev) => !prev)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#d6e7df] bg-[#eaf3ef] px-2 py-0.5 font-semibold text-[#155e4b] hover:bg-[#dcece4]"
+                    >
+                      {isPlaying ? (
+                        <>
+                          <Pause aria-hidden="true" className="size-3" />
+                          {dict.tutorials.pause}
+                        </>
+                      ) : (
+                        <>
+                          <Play aria-hidden="true" className="size-3" />
+                          {dict.tutorials.play}
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Animated Visual Illustration + Crisp 2-line Copy */}
